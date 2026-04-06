@@ -1,0 +1,38 @@
+using UnityEngine;
+
+public class WhaleMovement : MonoBehaviour
+{
+    public float swimSpeed = 2f;
+    public float bankAmount = 20f;
+    public float bankSmoothing = 3f;
+    public float turnSpeed = 40f;
+
+    [HideInInspector] public float currentSpeed = 0f;
+
+    float currentYaw = 0f;
+    float currentBank = 0f;
+    float targetBank = 0f;
+
+    void Update()
+    {
+        float turn = 0f;
+        if (UnityEngine.InputSystem.Keyboard.current.aKey.isPressed) turn = -1f;
+        if (UnityEngine.InputSystem.Keyboard.current.dKey.isPressed) turn =  1f;
+
+        float move = 0f;
+        if (UnityEngine.InputSystem.Keyboard.current.wKey.isPressed) move =  1f;
+        if (UnityEngine.InputSystem.Keyboard.current.sKey.isPressed) move = -1f;
+
+        currentSpeed = move * swimSpeed;
+
+        currentYaw += turn * turnSpeed * Time.deltaTime;
+
+        targetBank = -turn * bankAmount;
+        currentBank = Mathf.Lerp(currentBank, targetBank, bankSmoothing * Time.deltaTime);
+
+        transform.rotation = Quaternion.Euler(0f, currentYaw, currentBank);
+
+        Vector3 forward = Quaternion.Euler(0f, currentYaw, 0f) * Vector3.forward;
+        transform.position += forward * currentSpeed * Time.deltaTime;
+    }
+}
