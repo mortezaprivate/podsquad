@@ -40,16 +40,25 @@ def process_geojson_file(file_path: str) -> list[dict]:
     return result
 
 
-def create_csv_file() -> None:
-    """Creates a CSV file from the GeoJSON data."""
+def create_csv_file(file_path: str, save_path: str) -> None:
+    """
+    Creates a CSV file from the GeoJSON data.
+    
+    Parameters:
+        - The path to the GeoJSON file.
+        - The path to save the CSV file (with the .csv extension).
+
+    Returns:
+        - None
+    """
     # Obtain data
-    data = process_geojson_file("Backend/fishing intensity2.geojson")
+    data = process_geojson_file(file_path)
 
     # Convert to DataFrame
     df = pd.DataFrame(data)
 
     # Save to CSV file
-    df.to_csv("Backend/fishing_intensity.csv", index=False)
+    df.to_csv(save_path, index=False)
 
 
 if __name__ == "__main__":
