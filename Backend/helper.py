@@ -56,6 +56,7 @@ def create_csv_file(file_path: str, save_path: str) -> None:
         data = process_geojson_file(file_path)
         print(f"GeoJSON file sucessfully processed at: {save_path}")
     except Exception as e: 
+        # Checks if the GeoJSON file exists and was processed
         print(f"An error occurred while trying to process the GeoJSON file. {e}")
         return
 
@@ -65,15 +66,3 @@ def create_csv_file(file_path: str, save_path: str) -> None:
     # Save to CSV file
     df.to_csv(save_path, index=False)
     print(f"CSV file created successfully at: {save_path}")
-
-
-
-
-
-if __name__ == "__main__":
-    create_csv_file("aaa.geojson", "output.csv")
-
-
-
-
-# Add error handling
