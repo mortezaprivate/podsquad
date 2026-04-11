@@ -10,7 +10,7 @@ key = os.environ.get("SUPABASE_KEY")
 supabase = create_client(url, key)
 
 def get_table_data():
-    response = supabase.table("Plastic Data").select("*").execute()
+    response = supabase.table("Plastic Data").select("*").limit(10).execute()
     return response.data
 
 if __name__ == "__main__":
