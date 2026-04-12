@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PodSquad — Architecture Flowcharts</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0e17;
+      color: #c8d6e5;
+      padding: 2rem;
+    }
+    h1 {
+      text-align: center;
+      color: #48dbfb;
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+    .subtitle {
+      text-align: center;
+      color: #576574;
+      margin-bottom: 3rem;
+      font-size: 0.95rem;
+    }
+    section {
+      max-width: 1200px;
+      margin: 0 auto 3rem;
+      background: #111827;
+      border-radius: 12px;
+      padding: 2rem;
+      border: 1px solid #1e293b;
+    }
+    h2 {
+      color: #48dbfb;
+      margin-bottom: 0.4rem;
+      font-size: 1.3rem;
+    }
+    .section-desc {
+      color: #576574;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      padding: 1rem 0;
+    }
+    .mermaid svg {
+      max-width: 100%;
+    }
+    .legend {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid #1e293b;
+      font-size: 0.85rem;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+
+<h1>PodSquad Architecture</h1>
+<p class="subtitle">Whale Conservation Immersive Experience — DECO3801</p>
+
+<!-- ============================================================ -->
+<section>
+  <h2>1. Core System Architecture</h2>
+  <p class="section-desc">All managers communicate through the EventBus. No direct references between systems.</p>
+  <div class="mermaid">
+graph TD
+  subgraph Managers["Singleton Managers"]
+    GM["GameManager\n─────────\nGame state machine\nRun data\nScene loading"]
+    MM["MigrationManager\n─────────\nSpline path\nPlayer progress 0→1\nSegment transitions"]
+    EM["EncounterManager\n─────────\nTrigger zones\nActive encounters\nEncounter lifecycle"]
+    WM["WhaleManager\n─────────\nPlayer whale\nCompanion roster\nNPC spawning"]
+    UI["UIManager\n─────────\nHUD / Menus\nPurely reactive"]
+    AM["AudioManager\n─────────\nAmbient / SFX\nWhale calls\nUnderwater filter"]
+    SM["SaveManager\n─────────\nLeaderboard\nWhale names\nBest runs"]
+  end
+
+  EB["EventBus\n(static pub/sub)"]
+
+  GM <-->|subscribe / publish| EB
+  MM <-->|subscribe / publish| EB
+  EM <-->|subscribe / publish| EB
+  WM <-->|subscribe / publish| EB
+  UI <-->|subscribe / publish| EB
+  AM <-->|subscribe / publish| EB
+  SM <-->|subscribe / publish| EB
+
+  style EB fill:#1a5276,stroke:#48dbfb,color:#48dbfb,stroke-width:2px
+  style GM fill:#1e3a2f,stroke:#27ae60,color:#c8d6e5
+  style MM fill:#1e3a2f,stroke:#27ae60,color:#c8d6e5
+  style EM fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style WM fill:#1a2a4a,stroke:#3498db,color:#c8d6e5
+  style UI fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style AM fill:#2a1a3a,stroke:#9b59b6,color:#c8d6e5
+  style SM fill:#1a2a3a,stroke:#1abc9c,color:#c8d6e5
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>2. Player Whale Component Stack</h2>
+  <p class="section-desc">Single GameObject, multiple components with clear responsibilities.</p>
+  <div class="mermaid">
+graph LR
+  subgraph PlayerWhale["Player Whale GameObject"]
+    direction TB
+    WI["WhaleInput\n(NEW)\n─────────\nReads Input System\nExposes directions"]
+    WMov["WhaleMovement\n(REFACTOR)\n─────────\nSwim / Dive / Bank\nspeedMultiplier\nIsSubmerged"]
+    WV["WhaleVitals\n(NEW)\n─────────\nOxygen 0-100\nHealth (hearts)\ncanSurface flag"]
+    WC["WhaleCall\n(NEW)\n─────────\nSonar ping\nDistortion level\nBaby whispering"]
+    WSC["WhaleStateController\n(NEW)\n─────────\nSwimming / Diving\nEntangled / Stunned\nDead"]
+    WG["WhaleGenerator\n(KEEP)\n─────────\nProcedural mesh"]
+    WT["WhaleTail\n(KEEP)\n─────────\nSpeed-based anim"]
+  end
+
+  WI -->|move/dive/call inputs| WMov
+  WI -->|call input| WC
+  WI -->|interact input| WSC
+  WMov -->|position / IsSubmerged| WV
+  WV -->|health = 0| WSC
+  WSC -->|Entangled: lock movement| WMov
+  WSC -->|state| WT
+  WMov -->|currentSpeed| WT
+
+  OWS["OceanWavesStylised\n.SampleHeight()\n(make PUBLIC)"]
+  OWS -.->|surface height| WV
+
+  EB2["EventBus"]
+  WV -->|OxygenChanged\nHealthChanged| EB2
+  WC -->|CallSent\nCallDistorted| EB2
+  WSC -->|StateChanged\nWhaleKilled| EB2
+
+  style WI fill:#1a3a1a,stroke:#2ecc71,color:#c8d6e5
+  style WMov fill:#1a2a3a,stroke:#3498db,color:#c8d6e5
+  style WV fill:#3a1a1a,stroke:#e74c3c,color:#c8d6e5
+  style WC fill:#2a1a3a,stroke:#9b59b6,color:#c8d6e5
+  style WSC fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style WG fill:#1a2a2a,stroke:#576574,color:#c8d6e5
+  style WT fill:#1a2a2a,stroke:#576574,color:#c8d6e5
+  style OWS fill:#0a2a3a,stroke:#48dbfb,color:#48dbfb
+  style EB2 fill:#1a5276,stroke:#48dbfb,color:#48dbfb
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:#2ecc71"></span> New component</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#3498db"></span> Refactored</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#576574"></span> Keep as-is</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#e74c3c"></span> Core mechanic</div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>3. Encounter Framework</h2>
+  <p class="section-desc">ScriptableObject-driven encounters with trigger zones and phased controllers.</p>
+  <div class="mermaid">
+graph TD
+  subgraph Data["Data Layer (ScriptableObjects)"]
+    ED["EncounterDefinition\n─────────\nencounterID\ndisplayName\ntype (Threat/Rescue/Story)\neffects[]\nblocksNavLine\neducationalFactID"]
+    EE["EncounterEffect\n─────────\ntype: DamageOverTime |\nOxygenDrain | SpeedReduction |\nCallDistortion | PreventSurfacing |\nNavigationDisrupt\nmagnitude, radius"]
+  end
+
+  subgraph Trigger["Scene Layer"]
+    TZ["EncounterTriggerZone\n─────────\nCollider (isTrigger)\nReferences EncounterDefinition\nvisualWarningRadius"]
+  end
+
+  subgraph Controllers["Encounter Controllers"]
+    BC["BaseEncounterController\n(abstract)\n─────────\nOnEncounterStart()\nOnEncounterUpdate()\nOnEncounterEnd()\nApplyEffects()\nRemoveEffects()"]
+
+    BC --> FC["FishingEncounter\nStatic traps\nEntanglement"]
+    BC --> SC["ShippingEncounter\nMoving ships\nCall distortion\nCollision"]
+    BC --> RC["RescueEncounter\nDistressed NPC\nEscort to surface"]
+    BC --> WW["WhaleWatcherEncounter\nBoat + swimmer\nDisrupts rest"]
+    BC --> RB["RubbishEncounter\nDebris field\nBlocks surfacing"]
+    BC --> OG["OilGasEncounter\nSeismic pulses\nStun effect"]
+    BC --> SUB["SubmarineEncounter\nProximity death\nNav disruption"]
+  end
+
+  ED -->|defines| TZ
+  ED -->|contains| EE
+  TZ -->|OnTriggerEnter| EMGR["EncounterManager"]
+  EMGR -->|instantiates| BC
+
+  subgraph Phases["Encounter Phase Flow"]
+    direction LR
+    P1["Approaching\nWarning cues"] --> P2["Active\nEffects applied"]
+    P2 --> P3["Climax\nPeak danger"]
+    P3 --> P4["Resolving\nEffects fading"]
+    P4 --> P5["Complete\nFacts shown"]
+  end
+
+  BC -.->|follows| Phases
+
+  style ED fill:#1a2a4a,stroke:#3498db,color:#c8d6e5
+  style EE fill:#1a2a4a,stroke:#3498db,color:#c8d6e5
+  style TZ fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style BC fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style EMGR fill:#1a5276,stroke:#48dbfb,color:#48dbfb
+  style P1 fill:#1a2a1a,stroke:#27ae60,color:#c8d6e5
+  style P2 fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style P3 fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style P4 fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style P5 fill:#1a2a1a,stroke:#27ae60,color:#c8d6e5
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>4. Migration Path &amp; Map Structure</h2>
+  <p class="section-desc">Linear corridor with detour branches. Each segment is an additive scene.</p>
+  <div class="mermaid">
+graph LR
+  subgraph Migration["Migration Corridor (Main Spline)"]
+    direction LR
+    S1["GBR\nBreeding\nStart"]
+    S2["Hervey Bay\nWhale Watchers\nMeet companions"]
+    S3["Coastal Waters\nFishing\nShipping\nRubbish"]
+    S4["Open Ocean\nOil & Gas\nRescue events"]
+    S5["Southern Ocean\nSubmarine\nDeath zone"]
+    S6["Antarctica\nVictory\nFood rewards"]
+  end
+
+  S1 --> S2 --> S3 --> S4 --> S5 --> S6
+
+  D1["Detour: Rescue\nentangled whale"]
+  D2["Detour: Explore\nreef / collect companion"]
+  D3["Detour: Respond\nto distress call"]
+
+  S3 -.->|branch| D1 -.->|return| S3
+  S2 -.->|branch| D2 -.->|return| S2
+  S4 -.->|branch| D3 -.->|return| S4
+
+  NL["NavigationLineRenderer\n─────────\nLineRenderer sampling\nspline ahead of player\nFades near threats\nColour: warm → cool"]
+
+  MP["MigrationPath\n─────────\nSpline / waypoints\nGetPositionAtProgress(t)\nGetDirectionAtProgress(t)"]
+
+  MP -->|provides data| NL
+  MP -->|progress tracking| S1
+
+  style S1 fill:#2a1a0a,stroke:#e67e22,color:#c8d6e5
+  style S2 fill:#1a2a1a,stroke:#27ae60,color:#c8d6e5
+  style S3 fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style S4 fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style S5 fill:#3b0a0a,stroke:#c0392b,color:#c8d6e5
+  style S6 fill:#0a2a3a,stroke:#48dbfb,color:#48dbfb
+  style D1 fill:#1a1a2a,stroke:#9b59b6,color:#c8d6e5
+  style D2 fill:#1a1a2a,stroke:#9b59b6,color:#c8d6e5
+  style D3 fill:#1a1a2a,stroke:#9b59b6,color:#c8d6e5
+  style NL fill:#1a2a2a,stroke:#1abc9c,color:#c8d6e5
+  style MP fill:#1a2a4a,stroke:#3498db,color:#c8d6e5
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>5. Game Loop &amp; State Flow</h2>
+  <p class="section-desc">Player experience from start to finish.</p>
+  <div class="mermaid">
+graph TD
+  MENU["Main Menu\nName your whale"] --> START["GBR — Migration Begins\nBirth calf, tutorial"]
+  START --> SWIM["Swimming / Exploring\nFollow navigation line\nOxygen management"]
+
+  SWIM --> ENCOUNTER{"Encounter\ntrigger zone?"}
+  ENCOUNTER -->|No| PROGRESS["Continue along\nmigration path"]
+  ENCOUNTER -->|Yes| ETYPE{"Encounter\ntype?"}
+
+  ETYPE -->|Threat| THREAT["Threat Active\n─────────\nEffects applied\nNav line fades\nCalls distorted"]
+  ETYPE -->|Rescue| RESCUE["Rescue Active\n─────────\nHear distress call\nChoose to help\nEscort to surface"]
+  ETYPE -->|Story| STORY["Story Beat\n─────────\nMeet whale\nCollect companion\nLearn fact"]
+
+  THREAT --> SURVIVE{"Survive?"}
+  SURVIVE -->|Yes| EXIT["Exit encounter\nEffects removed\nFact displayed"]
+  SURVIVE -->|Companion dies| CLOSS["Companion lost\nMourning action"]
+  SURVIVE -->|Player dies| DEATH["Game Over\nFinal score"]
+
+  RESCUE --> SAVED{"Saved\nthe whale?"}
+  SAVED -->|Yes| NEWCOMP["New companion\njoins pod"]
+  SAVED -->|No / Skipped| EXIT
+
+  STORY --> NEWCOMP
+  NEWCOMP --> EXIT
+  CLOSS --> EXIT
+
+  EXIT --> PROGRESS
+  PROGRESS --> SEGMENT{"New\nsegment?"}
+  SEGMENT -->|Yes| LOAD["Load next\nadditive scene\nWater colour shifts"]
+  SEGMENT -->|No| SWIM
+  LOAD --> SWIM
+
+  PROGRESS --> DETOUR{"Detour\navailable?"}
+  DETOUR -->|Take detour| DBRANCH["Side path\nRescue / Explore"]
+  DETOUR -->|Stay on path| SWIM
+  DBRANCH --> EXIT
+
+  PROGRESS --> FINAL{"Reached\nAntarctica?"}
+  FINAL -->|Yes| VICTORY["Victory!\n─────────\nCompanions survived\nWhales rescued\nFinal score\nLeaderboard"]
+
+  DEATH --> MENU
+
+  style MENU fill:#1a2a4a,stroke:#3498db,color:#c8d6e5
+  style START fill:#2a1a0a,stroke:#e67e22,color:#c8d6e5
+  style SWIM fill:#1a2a1a,stroke:#27ae60,color:#c8d6e5
+  style THREAT fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style RESCUE fill:#2a1a3a,stroke:#9b59b6,color:#c8d6e5
+  style STORY fill:#1a2a2a,stroke:#1abc9c,color:#c8d6e5
+  style DEATH fill:#3b0a0a,stroke:#c0392b,color:#e74c3c
+  style VICTORY fill:#0a2a3a,stroke:#48dbfb,color:#48dbfb
+  style NEWCOMP fill:#1a2a2a,stroke:#1abc9c,color:#c8d6e5
+  style CLOSS fill:#2d1a1a,stroke:#e74c3c,color:#c8d6e5
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>6. Build Order &amp; Dependencies</h2>
+  <p class="section-desc">Phase 1 blocks everything. Phases 2A–2D run in parallel. Later phases depend on earlier ones.</p>
+  <div class="mermaid">
+graph TD
+  subgraph P1["Phase 1: Foundation (Week 1-2)"]
+    P1A["EventBus.cs\n~30 lines"]
+    P1B["GameManager.cs\nState machine"]
+    P1C["Folder reorganisation\nMove existing scripts"]
+    P1D["Extract WhaleInput\nfrom WhaleMovement"]
+    P1E["Make SampleHeight()\npublic"]
+  end
+
+  P1A --> P1B --> P1C --> P1D
+  P1A --> P1E
+
+  subgraph P2["Phase 2: Core Mechanics (Week 2-4) — PARALLEL"]
+    direction LR
+    P2A["Track A\nWhale Systems\n─────────\nWhaleVitals\nWhaleStateController\nWhaleCall\nHealth vignette"]
+    P2B["Track B\nMigration Path\n─────────\nMigrationPath\nMigrationManager\nNavLineRenderer"]
+    P2C["Track C\nUI\n─────────\nUIManager\nHUD (O2, hearts)\nNaming prompt"]
+    P2D["Track D\nOcean / Env\n─────────\nInfinite ocean\nUnderwaterEffect\nGBR environment"]
+  end
+
+  P1 --> P2A
+  P1 --> P2B
+  P1 --> P2C
+  P1 --> P2D
+
+  subgraph P3["Phase 3: Encounter Framework (Week 4-6)"]
+    P3A["EncounterDefinition\nEncounterEffect\n(ScriptableObjects)"]
+    P3B["EncounterTriggerZone\nEncounterManager"]
+    P3C["BaseEncounterController"]
+    P3D["First 3 encounters:\nFishing, Shipping, Rescue"]
+  end
+
+  P2A --> P3A --> P3B --> P3C --> P3D
+
+  subgraph P4["Phase 4: NPC Whales (Week 5-7)"]
+    P4A["NPCWhaleAI\nCompanionFormation"]
+    P4B["CompanionWhaleData\nNPCWhaleHealth"]
+    P4C["Calf + Distressed\nvariants"]
+  end
+
+  P2A --> P4A --> P4B --> P4C
+
+  subgraph P5["Phase 5: Remaining Encounters (Week 6-8)"]
+    direction LR
+    P5A["WhaleWatcher"]
+    P5B["Rubbish"]
+    P5C["Oil & Gas"]
+    P5D["Submarine"]
+    P5E["Death Zone"]
+  end
+
+  P3D --> P5A
+  P3D --> P5B
+  P3D --> P5C
+  P3D --> P5D
+  P3D --> P5E
+
+  subgraph P6["Phase 6: Polish (Week 8-10)"]
+    P6A["Leaderboard\nSaveManager\nScoring"]
+    P6B["AudioManager\nAll sound integration"]
+    P6C["Educational content\nCinematic cameras"]
+    P6D["Tutorial + Antarctic\narrival scenes"]
+  end
+
+  P5A --> P6A
+  P5A --> P6B
+  P4C --> P6C
+  P2B --> P6D
+
+  style P1A fill:#1a5276,stroke:#48dbfb,color:#48dbfb
+  style P1B fill:#1a5276,stroke:#48dbfb,color:#48dbfb
+  style P1C fill:#1a5276,stroke:#48dbfb,color:#48dbfb
+  style P1D fill:#1a5276,stroke:#48dbfb,color:#48dbfb
+  style P1E fill:#1a5276,stroke:#48dbfb,color:#48dbfb
+  style P2A fill:#1a3a2a,stroke:#27ae60,color:#c8d6e5
+  style P2B fill:#1a3a2a,stroke:#27ae60,color:#c8d6e5
+  style P2C fill:#1a3a2a,stroke:#27ae60,color:#c8d6e5
+  style P2D fill:#1a3a2a,stroke:#27ae60,color:#c8d6e5
+  style P3A fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style P3B fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style P3C fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style P3D fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  style P4A fill:#1a2a4a,stroke:#3498db,color:#c8d6e5
+  style P4B fill:#1a2a4a,stroke:#3498db,color:#c8d6e5
+  style P4C fill:#1a2a4a,stroke:#3498db,color:#c8d6e5
+  style P5A fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style P5B fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style P5C fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style P5D fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style P5E fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style P6A fill:#2a1a3a,stroke:#9b59b6,color:#c8d6e5
+  style P6B fill:#2a1a3a,stroke:#9b59b6,color:#c8d6e5
+  style P6C fill:#2a1a3a,stroke:#9b59b6,color:#c8d6e5
+  style P6D fill:#2a1a3a,stroke:#9b59b6,color:#c8d6e5
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:#48dbfb"></span> Phase 1 — Foundation (blocks all)</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#27ae60"></span> Phase 2 — Core Mechanics (parallel)</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f39c12"></span> Phase 3 — Encounter Framework</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#3498db"></span> Phase 4 — NPC Whales</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#e74c3c"></span> Phase 5 — All Encounters</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#9b59b6"></span> Phase 6 — Polish</div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>7. Folder Structure</h2>
+  <p class="section-desc">Recommended project organisation.</p>
+  <div class="mermaid">
+graph TD
+  ROOT["Assets/"] --> PROJ["_Project/"]
+
+  PROJ --> SCENES["Scenes/\nBootstrap, MainMenu\nSegment_GBR, Segment_HerveyBay\nSegment_OpenOcean, Segment_Antarctic"]
+  PROJ --> SCRIPTS["Scripts/"]
+  PROJ --> SHADERS["Shaders/\nOceanSurface, UnderwaterVolume\nHealthVignette"]
+  PROJ --> DATA["Data/ (SO assets)\nEncounters/, Segments/, Whales/"]
+  PROJ --> PREFABS["Prefabs/\nPlayer/, NPCs/\nEncounters/, Environment/, UI/"]
+  PROJ --> MATS["Materials/"]
+  PROJ --> AUDIO["Audio/\nMusic/, SFX/, Ambient/"]
+
+  SCRIPTS --> CORE["Core/\nGameManager, EventBus\nEvents/, SaveManager"]
+  SCRIPTS --> WHALE["Whale/\nPlayer/ (Input, Movement, Vitals, Call, State)\nNPC/ (AI, Health, Formation)\nShared/ (Generator, Tail)\nData/ (CompanionWhaleData)"]
+  SCRIPTS --> ENC["Encounters/\nFramework/ (Definition, Effect, TriggerZone, Base)\nControllers/ (Fishing, Shipping, Rescue...)\nEncounterManager"]
+  SCRIPTS --> MIG["Migration/\nMigrationManager, MigrationPath\nSegment, Waypoint\nNavLineRenderer, DetourTriggers"]
+  SCRIPTS --> OCEAN["Ocean/\nOceanWavesStylised, OceanFoam\nUnderwaterEffect"]
+  SCRIPTS --> CAM["Camera/\nWhaleCamera, CameraShake"]
+  SCRIPTS --> UIS["UI/\nUIManager, HUDController\nOxygenBar, HealthHearts\nNamingPrompt, Leaderboard\nPause, MainMenu, GameOver"]
+  SCRIPTS --> AUD["Audio/\nAudioManager\nUnderwaterAudioFilter\nWhaleCallAudio"]
+
+  style ROOT fill:#0a0e17,stroke:#576574,color:#c8d6e5
+  style PROJ fill:#111827,stroke:#48dbfb,color:#48dbfb
+  style SCRIPTS fill:#1a2a1a,stroke:#27ae60,color:#c8d6e5
+  style CORE fill:#1a5276,stroke:#48dbfb,color:#c8d6e5
+  style WHALE fill:#1a2a4a,stroke:#3498db,color:#c8d6e5
+  style ENC fill:#3b1a1a,stroke:#e74c3c,color:#c8d6e5
+  style MIG fill:#2d2a1a,stroke:#f39c12,color:#c8d6e5
+  </div>
+</section>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      darkMode: true,
+      background: '#111827',
+      primaryColor: '#1a2a4a',
+      primaryTextColor: '#c8d6e5',
+      primaryBorderColor: '#3498db',
+      lineColor: '#576574',
+      secondaryColor: '#1e3a2f',
+      tertiaryColor: '#2d2a1a',
+      fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif',
+      fontSize: '14px'
+    },
+    flowchart: {
+      curve: 'basis',
+      padding: 20,
+      nodeSpacing: 30,
+      rankSpacing: 50,
+      htmlLabels: true,
+      useMaxWidth: true
+    }
+  });
+</script>
+
+</body>
+</html>
