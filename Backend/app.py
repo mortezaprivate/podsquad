@@ -18,8 +18,8 @@ def test():
 
     example_data = {
         "ID": response.data[0]["OBJECTID"],
-        "Well Name": response.data[0]["WellName"],
-        "Rig Type": response.data[0]["Rig"],
+        "WellName": response.data[0]["WellName"],
+        "RigType": response.data[0]["Rig"],
         "Latitude": response.data[0]["y"],
         "Longitude": response.data[0]["x"]
     }
