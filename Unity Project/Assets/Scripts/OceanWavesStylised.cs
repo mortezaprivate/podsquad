@@ -7,6 +7,7 @@ public class OceanWavesStylised : MonoBehaviour
     [Header("Grid")]
     public int gridSize = 30;
     public float tileSize = 1f;
+    public Transform followTarget;
 
     [Header("Wave Settings")]
     public float waveHeight = 0.4f;
@@ -38,10 +39,12 @@ public class OceanWavesStylised : MonoBehaviour
         for (int z = 0; z < gridSize; z++)
         for (int x = 0; x < gridSize; x++)
         {
-            Vector3 a = new Vector3(x,     0, z    ) * tileSize;
-            Vector3 b = new Vector3(x,     0, z + 1) * tileSize;
-            Vector3 c = new Vector3(x + 1, 0, z    ) * tileSize;
-            Vector3 d = new Vector3(x + 1, 0, z + 1) * tileSize;
+            float halfSize = gridSize * tileSize * 0.5f;
+
+            Vector3 a = new Vector3(x,     0, z    ) * tileSize - new Vector3(halfSize, 0, halfSize);
+            Vector3 b = new Vector3(x,     0, z + 1) * tileSize - new Vector3(halfSize, 0, halfSize);
+            Vector3 c = new Vector3(x + 1, 0, z    ) * tileSize - new Vector3(halfSize, 0, halfSize);
+            Vector3 d = new Vector3(x + 1, 0, z + 1) * tileSize - new Vector3(halfSize, 0, halfSize);
 
             baseVerts[vi]   = a;
             baseVerts[vi+1] = b;
@@ -120,7 +123,9 @@ public class OceanWavesStylised : MonoBehaviour
         {
             Vector3 o = baseVerts[i];
 
-            o.y = SampleHeight(o.x, o.z, t);
+            // Use world-space position for wave sampling so waves don't slide when following
+            Vector3 worldPos = transform.TransformPoint(o);
+            o.y = SampleHeight(worldPos.x, worldPos.z, t);
 
             // --- OPTIONAL VERTEX SNAPPING (chunky low-poly look) ---
             if (enableVertexSnapping)
@@ -135,5 +140,13 @@ public class OceanWavesStylised : MonoBehaviour
 
         // Keep sharp edges (low-poly look)
         mesh.RecalculateNormals(0f);
+
+        // Follow the target on X,Z, snapped to tileSize to avoid popping
+        if (followTarget != null)
+        {
+            float sx = Mathf.Round(followTarget.position.x / tileSize) * tileSize;
+            float sz = Mathf.Round(followTarget.position.z / tileSize) * tileSize;
+            transform.position = new Vector3(sx, transform.position.y, sz);
+        }
     }
 }
