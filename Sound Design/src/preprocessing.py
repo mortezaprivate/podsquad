@@ -2,6 +2,8 @@ from pydub import AudioSegment
 from pydub.effects import low_pass_filter, normalize
 import os
 
+# Applies preprocessing to audio files to make them sound more like they're "underwater"
+
 INPUT_FILE = "assets\ships\ship_engine_loop.wav"
 OUTPUT_FILE = "assets\ships_underwater\ship_engine_loop.wav"
 

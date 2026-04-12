@@ -3,6 +3,7 @@ import pygame
 from audio_engine import AudioEngine
 from config import DEFAULT_EVENT_DURATIONS, FPS, SCREEN_HEIGHT, SCREEN_WIDTH
 
+# Demo application class
 
 class DemoApp:
     def __init__(self):
@@ -13,6 +14,7 @@ class DemoApp:
         self.clock = pygame.time.Clock()
         self.running = True
 
+    # Print demo controls to terminal
     def print_controls(self) -> None:
         print("\n--- Live Whale Audio Demo Controls ---")
         print("1 = Healthy ocean preset")
@@ -28,6 +30,7 @@ class DemoApp:
         print("--------------------------------------")
         self.audio.state.print_state()
 
+    # Handles keyboard presses and calls associated controls
     def handle_keydown(self, key: int) -> None:
         if key in (pygame.K_ESCAPE, pygame.K_q):
             self.running = False
@@ -50,6 +53,7 @@ class DemoApp:
         elif key == pygame.K_SPACE:
             self.audio.trigger_whale_call()
     
+    # Draws instructions/controls and demo state to demo window
     def draw(self) -> None:
         self.screen.fill((15, 30, 50))
 
@@ -72,9 +76,9 @@ class DemoApp:
             text = self.font.render(line, True, (230, 240, 255))
             self.screen.blit(text, (20, y))
             y += 28
-
         pygame.display.flip()
 
+    # Start and run game, and process events
     def run(self) -> None:
         self.audio.start_ambience()
         self.print_controls()
@@ -91,6 +95,7 @@ class DemoApp:
         
         self.audio.stop()
 
+# run main
 if __name__ == "__main__":
     app = DemoApp()
     app.run()
