@@ -6,6 +6,7 @@ public class WhaleMovement : MonoBehaviour
     public float bankAmount = 20f;
     public float bankSmoothing = 3f;
     public float turnSpeed = 40f;
+    public float verticalSpeed = 2f;
 
     [HideInInspector] public float currentSpeed = 0f;
 
@@ -23,6 +24,10 @@ public class WhaleMovement : MonoBehaviour
         if (UnityEngine.InputSystem.Keyboard.current.wKey.isPressed) move =  1f;
         if (UnityEngine.InputSystem.Keyboard.current.sKey.isPressed) move = -1f;
 
+        float vertical = 0f;
+        if (UnityEngine.InputSystem.Keyboard.current.spaceKey.isPressed) vertical =  1f;
+        if (UnityEngine.InputSystem.Keyboard.current.leftCtrlKey.isPressed) vertical = -1f;
+
         currentSpeed = move * swimSpeed;
 
         currentYaw += turn * turnSpeed * Time.deltaTime;
@@ -33,6 +38,7 @@ public class WhaleMovement : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, currentYaw, currentBank);
 
         Vector3 forward = Quaternion.Euler(0f, currentYaw, 0f) * Vector3.forward;
-        transform.position += forward * currentSpeed * Time.deltaTime;
+        transform.position += forward * currentSpeed * Time.deltaTime
+                            + Vector3.up * vertical * verticalSpeed * Time.deltaTime;
     }
 }

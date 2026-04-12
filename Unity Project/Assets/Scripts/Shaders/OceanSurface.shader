@@ -30,6 +30,7 @@ Shader "Custom/OceanSurface"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
@@ -57,6 +58,7 @@ Shader "Custom/OceanSurface"
                 float3 normalWS    : TEXCOORD1;
                 float3 viewDirWS   : TEXCOORD2;
                 float3 posWS       : TEXCOORD3;
+                float  fogFactor   : TEXCOORD4;
             };
 
             // Cheap hash noise
@@ -94,6 +96,7 @@ Shader "Custom/OceanSurface"
                 OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.viewDirWS = normalize(GetCameraPositionWS() - posWS);
                 OUT.posWS = posWS;
+                OUT.fogFactor = ComputeFogFactor(OUT.positionHCS.z);
 
                 return OUT;
             }
@@ -133,6 +136,8 @@ Shader "Custom/OceanSurface"
                 foamMask *= _FoamStrength;
 
                 float4 col = lerp(waterColor, _FoamColor, foamMask);
+
+                col.rgb = MixFog(col.rgb, IN.fogFactor);
 
                 return col;
             }
