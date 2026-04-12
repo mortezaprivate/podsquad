@@ -8,7 +8,7 @@ This project aims to develop an immersive, narrative-driven digital environment 
 ## How to Get Started
 ```
 1. Download and unzip files
-2. Download python libraries from the requirements.txt file. (Inside the Backend folder)
-3. Run the flask python file (app.py) and keep it running for the duration of the game.
-4. Open the unity project with version ____ and play
+2. Download python libraries from the requirements.txt file (Inside the Backend folder).
+3. Run the flask python file (app.py) and keep it running for the duration of the experience.
+4. Open the unity project with version 6000.4.0f1 and experience.
 ```
