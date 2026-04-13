@@ -71,7 +71,7 @@ public class OceanWavesStylised : MonoBehaviour
         return Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), sharpness);
     }
 
-    float SampleHeight(float x, float z, float t)
+    public float SampleHeight(float x, float z, float t)
     {
         float h = 0f;
 
