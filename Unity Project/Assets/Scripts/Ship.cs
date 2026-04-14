@@ -2,43 +2,35 @@ using UnityEngine;
 
 public class Ship : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    public float moveSpeed = 5f;
-    public float turnSpeed = 60f;
+public float moveSpeed = 5f;
 
-    [Header("Random Turning")]
-    public float changeDirectionTime = 2f;
-
-    private float timer;
-    private float turnDirection;
+    private Vector3 moveDirection;
 
     void Start()
     {
-       PickNewDirection(); 
+        moveDirection = transform.forward.normalized;
     }
 
-    // Update is called once per frame
     void Update()
     {
-        // Always move forward (local Z direction)
-        transform.Translate(Vector3.forward * moveSpeed * Time.deltaTime);
+        transform.position += moveDirection * moveSpeed * Time.deltaTime;
 
-        // Turn ship
-        transform.Rotate(Vector3.up, turnDirection * turnSpeed * Time.deltaTime);
+        float oceanSize = 30f;
+        Vector3 pos = transform.position;
 
-        // Timer for changing direction
-        timer += Time.deltaTime;
-
-        if (timer >= changeDirectionTime)
-        {
-            PickNewDirection();
-        }
+        //if (pos.x < -5 || pos.x > oceanSize + 5 ||
+        //    pos.z < -5 || pos.z > oceanSize + 5)
+       // {
+        //    Destroy(gameObject);
+       // }
     }
-    void PickNewDirection()
-    {
-        timer = 0f;
 
-        // Random left (-1) or right (+1) or straight (0)
-        turnDirection = Random.Range(-1f, 1f);
+    // IMPORTANT: must be public so other scripts (spawner) can set it
+    public void SetDirection(Vector3 dir)
+    {
+        moveDirection = dir.normalized;
+
+        // lock rotation ONCE so it faces movement direction
+        transform.forward = moveDirection;
     }
 }
