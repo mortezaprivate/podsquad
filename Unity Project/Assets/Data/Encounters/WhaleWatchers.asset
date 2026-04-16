@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4fc7a037ded3eb4e84919bb895a1839, type: 3}
+  m_Name: WhaleWatchers
+  m_EditorClassIdentifier: Assembly-CSharp::EncounterDefinition
+  encounterID: whale_watchers
+  displayName: Whale Watchers
+  description: A whale watching boat approaches.
+  encounterType: 1
+  isForced: 0
+  effects: []
+  duration: 0
+  encounterPrefab: {fileID: 2778608107710158333, guid: 503ec2edc9016854db614c440bfe5a28, type: 3}
+  ambientAudio: {fileID: 0}
+  approachCue: {fileID: 0}
+  educationalFact: Calf pods dive more when vessels are within 300m. Swimmers cause
+    50% less resting time. In Hervey Bay, when a swimmer left the water the whale
+    did not resume its undisturbed behaviour.
+  dataSource: 
+  factImage: {fileID: 0}
+  blocksNavLine: 0
+  navLineFadeRadius: 30
+  canKillCompanion: 0
+  companionDeathCause: 

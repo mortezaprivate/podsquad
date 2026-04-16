@@ -9,6 +9,8 @@ public class WhaleMovement : MonoBehaviour
     public float verticalSpeed = 2f;
 
     [HideInInspector] public float currentSpeed = 0f;
+    [HideInInspector] public float speedMultiplier = 1f;
+    [HideInInspector] public bool movementLocked = false;
 
     float currentYaw = 0f;
     float currentBank = 0f;
@@ -16,6 +18,8 @@ public class WhaleMovement : MonoBehaviour
 
     void Update()
     {
+        if (movementLocked) { currentSpeed = 0f; return; }
+
         float turn = 0f;
         if (UnityEngine.InputSystem.Keyboard.current.aKey.isPressed) turn = -1f;
         if (UnityEngine.InputSystem.Keyboard.current.dKey.isPressed) turn =  1f;
@@ -28,7 +32,7 @@ public class WhaleMovement : MonoBehaviour
         if (UnityEngine.InputSystem.Keyboard.current.spaceKey.isPressed) vertical =  1f;
         if (UnityEngine.InputSystem.Keyboard.current.leftCtrlKey.isPressed) vertical = -1f;
 
-        currentSpeed = move * swimSpeed;
+        currentSpeed = move * swimSpeed * speedMultiplier;
 
         currentYaw += turn * turnSpeed * Time.deltaTime;
 
@@ -39,6 +43,6 @@ public class WhaleMovement : MonoBehaviour
 
         Vector3 forward = Quaternion.Euler(0f, currentYaw, 0f) * Vector3.forward;
         transform.position += forward * currentSpeed * Time.deltaTime
-                            + Vector3.up * vertical * verticalSpeed * Time.deltaTime;
+                            + Vector3.up * vertical * verticalSpeed * speedMultiplier * Time.deltaTime;
     }
 }

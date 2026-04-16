@@ -66,11 +66,11 @@ Material:
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
     - _FoamScale: 4
-    - _FoamSoftness: 0.089
+    - _FoamSoftness: 0.35
     - _FoamSpeed: 0.3
-    - _FoamStrength: 1
-    - _FoamThreshold: 0.741
-    - _FresnelPower: 2.85
+    - _FoamStrength: 1.08
+    - _FoamThreshold: 0.74
+    - _FresnelPower: 2.6
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1
@@ -89,6 +89,6 @@ Material:
     - _DeepColor: {r: 0, g: 0.08490568, b: 0.16981131, a: 0.9}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _FoamColor: {r: 1, g: 1, b: 1, a: 1}
-    - _ShallowColor: {r: 0.028034877, g: 0.5459613, b: 0.6603774, a: 0.14117648}
+    - _ShallowColor: {r: 0.45882344, g: 0.98931724, b: 1, a: 0.54509807}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
