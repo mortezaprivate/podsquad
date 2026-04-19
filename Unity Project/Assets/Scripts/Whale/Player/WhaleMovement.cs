@@ -32,7 +32,15 @@ public class WhaleMovement : MonoBehaviour
         if (UnityEngine.InputSystem.Keyboard.current.spaceKey.isPressed) vertical =  1f;
         if (UnityEngine.InputSystem.Keyboard.current.leftCtrlKey.isPressed) vertical = -1f;
 
-        currentSpeed = move * swimSpeed * speedMultiplier;
+        // Check if the whale is sprinting via WhaleStamina
+        float sprintFactor = 1f;
+        WhaleStamina stamina = GetComponent<WhaleStamina>();
+        if (stamina != null && stamina.isSprinting)
+        {
+            sprintFactor = stamina.sprintMultiplier;
+        }
+
+        currentSpeed = move * swimSpeed * speedMultiplier * sprintFactor;
 
         currentYaw += turn * turnSpeed * Time.deltaTime;
 
