@@ -18,20 +18,9 @@ public class WhaleCall : MonoBehaviour
     [Header("Distortion (set by encounters, 0 = clear, 1 = fully masked)")]
     public float distortionLevel = 0f;
 
-    // ── AUDIO PLACEHOLDER ──────────────────────────────────────────────────
-    // Assign a whale song AudioClip here when audio assets are ready.
-    // Leave singSound empty and the call will fire silently with no errors.
-    [Header("── Audio Placeholder ─────────────────────────────────────────────")]
-    [Tooltip("Whale song AudioClip to play on each call. PLACEHOLDER: assign when audio is ready.")]
-    public AudioClip singSound;
-
-    [Tooltip("AudioSource to play through. Auto-created at runtime if left empty.")]
-    public AudioSource singAudioSource;
-
-    [Range(0f, 1f)]
-    [Tooltip("Volume for singSound (0–1).")]
-    public float singVolume = 0.8f;
-    // ───────────────────────────────────────────────────────────────────────
+    [Header("Audio")]
+    [SerializeField] private AudioClip[] singSounds;
+    [SerializeField] private float singVolume = 0.8f;
 
     [Header("Ripple Effect")]
     [Tooltip("Prefab with a WhaleSingRipple component. See WhaleSingRipple.cs for prefab setup steps.")]
@@ -108,13 +97,11 @@ public class WhaleCall : MonoBehaviour
         cooldownTimer = pingCooldown;
         OnPingSent?.Invoke();
 
-        // ── Audio placeholder ──────────────────────────────────────────────
-        // Replace singSound with a real AudioClip in the Inspector to hear the call.
-        if (singSound != null)
+        // ── Audio ─────────────────────────────────────────────────────────
+        if (singSounds != null && singSounds.Length > 0)
         {
-            if (singAudioSource == null)
-                singAudioSource = gameObject.AddComponent<AudioSource>();
-            singAudioSource.PlayOneShot(singSound, singVolume);
+            SoundFXManager.instance.PlayRandomSoundFXClipWithFade(singSounds, 
+                transform, singVolume, fadeInTime: 0.3f, fadeOutTime: 1f);
         }
         // ──────────────────────────────────────────────────────────────────
 
