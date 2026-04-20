@@ -1,0 +1,100 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+public class WhaleHealth : MonoBehaviour
+{
+    public float maxHealth = 100f;
+    public float currentHealth;
+    public float damageFromShip = 25f;
+    public float damageCooldown = 1.0f;
+    
+    private float lastDamageTime = -100f;
+    public Image healthBarUI;
+    private float maxBarWidth;
+
+    void Start()
+    {
+        // Starting Health
+        currentHealth = maxHealth;
+        
+        // Record the maximum width of the UI bar so we know how long 100% is
+        if (healthBarUI != null)
+        {
+            maxBarWidth = healthBarUI.rectTransform.rect.width;
+        }
+
+        UpdateHealthUI();
+    }
+
+    // Handles the damage taken by the whale from collisions.
+    public void TakeDamage(float damage)
+    {
+        // Cooldown for damage
+        if (Time.time < lastDamageTime + damageCooldown)
+        {
+            return;
+        }
+
+        // Record time when damage was taken
+        lastDamageTime = Time.time;
+
+        currentHealth -= damage;
+
+        // Prevent health from dropping below 0
+        if (currentHealth < 0)
+        {
+            currentHealth = 0;
+        }
+
+        UpdateHealthUI();
+
+        if (currentHealth <= 0)
+        {
+            Debug.Log("Whale has died!");
+        }
+    }
+
+    // Handles damage taken by the whale from drowning
+    public void TakeDrowningDamage(float damage)
+    {
+        currentHealth -= damage;
+
+        if (currentHealth < 0)
+        {
+            currentHealth = 0;
+        }
+
+        UpdateHealthUI();
+
+        if (currentHealth == 0)
+        {
+            Debug.Log("The whale has drowned!");
+        }
+    }
+
+    // Updates the visuals of the health bar
+    void UpdateHealthUI()
+    {
+        // Update the UI Bar width if assigned
+        if (healthBarUI != null)
+        {
+            // Percentage of health left
+            float percent = currentHealth / maxHealth;
+            
+            // Width of the bar
+            float targetWidth = maxBarWidth * percent;
+            
+            // Resize the width of the UI element
+            healthBarUI.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, targetWidth);
+        }
+    }
+
+    // Detects whether the whale has collided with any objects with tags
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.gameObject.CompareTag("Ship"))
+        {
+            TakeDamage(damageFromShip);
+        }
+    }
+}

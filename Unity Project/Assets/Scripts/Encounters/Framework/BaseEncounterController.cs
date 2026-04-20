@@ -49,8 +49,7 @@ public abstract class BaseEncounterController : MonoBehaviour
     protected virtual void ApplyEffects()
     {
         if (definition.effects == null || playerWhale == null) return;
-
-        var vitals = playerWhale.GetComponent<WhaleVitals>();
+        var health = playerWhale.GetComponent<WhaleHealth>();
         var call = playerWhale.GetComponent<WhaleCall>();
         var state = playerWhale.GetComponent<WhaleState>();
 
@@ -58,10 +57,6 @@ public abstract class BaseEncounterController : MonoBehaviour
         {
             switch (effect.type)
             {
-                case EffectType.OxygenDrain:
-                    if (vitals != null) vitals.oxygenDrainMultiplier += effect.magnitude;
-                    break;
-
                 case EffectType.SpeedReduction:
                     var movement = playerWhale.GetComponent<WhaleMovement>();
                     if (movement != null) movement.speedMultiplier *= (1f - effect.magnitude);
@@ -76,19 +71,11 @@ public abstract class BaseEncounterController : MonoBehaviour
                     });
                     break;
 
-                case EffectType.PreventSurfacing:
-                    if (vitals != null) vitals.canSurface = false;
-                    break;
-
                 case EffectType.NavigationDisrupt:
                     EventBus.Publish(new NavLineVisibilityEvent
                     {
                         visibility = 1f - effect.magnitude
                     });
-                    break;
-
-                case EffectType.InstantDamage:
-                    if (vitals != null) vitals.TakeDamage(Mathf.RoundToInt(effect.magnitude));
                     break;
             }
         }
@@ -101,16 +88,12 @@ public abstract class BaseEncounterController : MonoBehaviour
     {
         if (definition.effects == null || playerWhale == null) return;
 
-        var vitals = playerWhale.GetComponent<WhaleVitals>();
         var call = playerWhale.GetComponent<WhaleCall>();
 
         foreach (var effect in definition.effects)
         {
             switch (effect.type)
             {
-                case EffectType.OxygenDrain:
-                    if (vitals != null) vitals.oxygenDrainMultiplier -= effect.magnitude;
-                    break;
 
                 case EffectType.SpeedReduction:
                     var movement = playerWhale.GetComponent<WhaleMovement>();
@@ -121,9 +104,6 @@ public abstract class BaseEncounterController : MonoBehaviour
                     if (call != null) call.distortionLevel = 0f;
                     break;
 
-                case EffectType.PreventSurfacing:
-                    if (vitals != null) vitals.canSurface = true;
-                    break;
             }
         }
     }

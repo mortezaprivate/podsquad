@@ -13,6 +13,7 @@ public class WhaleInput : MonoBehaviour
     public float diveInput { get; private set; }
     public bool callPressed { get; private set; }
     public bool interactPressed { get; private set; }
+    public bool sprintHeld { get; private set; }
 
     void Update()
     {
@@ -30,6 +31,8 @@ public class WhaleInput : MonoBehaviour
         diveInput = 0f;
         if (kb.spaceKey.isPressed) diveInput = 1f;
         if (kb.leftCtrlKey.isPressed) diveInput = -1f;
+
+        sprintHeld = kb.leftShiftKey.isPressed;
 
         callPressed = kb.eKey.wasPressedThisFrame;
         interactPressed = kb.fKey.wasPressedThisFrame;
