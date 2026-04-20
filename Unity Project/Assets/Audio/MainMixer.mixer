@@ -14,6 +14,24 @@ AudioMixerEffectController:
   m_SendTarget: {fileID: 0}
   m_EnableWetMix: 0
   m_Bypass: 0
+--- !u!244 &-3334406387420709309
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 9b488a2001f2d1f41a1194d166a16ccd
+  m_EffectName: Lowpass
+  m_MixLevel: 15a3a015738b5b843a4247fe55d52a48
+  m_Parameters:
+  - m_ParameterName: Cutoff freq
+    m_GUID: 91954b0ebd9ec14449b37ce04dd92dc3
+  - m_ParameterName: Resonance
+    m_GUID: 442d126590d23b54dbf6465f15cf00a4
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
 --- !u!243 &-1451145133716884602
 AudioMixerGroupController:
   m_ObjectHideFlags: 0
@@ -55,11 +73,20 @@ AudioMixerController:
     name: masterVolume
   - guid: 1e0951e652d25f040811fbfde17ee8c1
     name: soundFXVolume
+  - guid: fd0412fcc5cb2d74a8f1d048e1213858
+    name: whaleCallVolume
+  - guid: 03e82a3104999a2409996121e5208bd6
+    name: whaleDistortionLevel
+  - guid: d65b1fdc2fb9cca41afb397569070b86
+    name: whaleHighPassCutoff
+  - guid: 91954b0ebd9ec14449b37ce04dd92dc3
+    name: whaleLowPassCutoff
   m_AudioMixerGroupViews:
   - guids:
     - ac96c8838f2aee840b3c824a1e26b1fe
     - f3fd48ecf3bc6a146888456212704f8b
     - 05cfd3906445f674f98149980092fab5
+    - f3ce5cbe9e82df24faa3ae375712e093
     name: View
   m_CurrentViewIndex: 0
   m_TargetSnapshot: {fileID: 24500006}
@@ -75,6 +102,7 @@ AudioMixerGroupController:
   m_Children:
   - {fileID: 2646526106232665536}
   - {fileID: -1451145133716884602}
+  - {fileID: 352189677980204284}
   m_Volume: 0241347ebad33814c9846b920cb9e268
   m_Pitch: bc2bd309be610bb449a96c7b31ec89e7
   m_Send: 00000000000000000000000000000000
@@ -109,6 +137,42 @@ AudioMixerSnapshotController:
   m_SnapshotID: b5ee59b4b61c8ec42a228a40d795e42b
   m_FloatValues: {}
   m_TransitionOverrides: {}
+--- !u!243 &352189677980204284
+AudioMixerGroupController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: WhaleCall
+  m_AudioMixer: {fileID: 24100000}
+  m_GroupID: f3ce5cbe9e82df24faa3ae375712e093
+  m_Children: []
+  m_Volume: fd0412fcc5cb2d74a8f1d048e1213858
+  m_Pitch: 5d41060a562553e4495d8cee7bd91870
+  m_Send: 00000000000000000000000000000000
+  m_Effects:
+  - {fileID: 1819627726838993371}
+  - {fileID: -3334406387420709309}
+  - {fileID: 6815821601993460948}
+  - {fileID: 8346790282364431176}
+  m_UserColorIndex: 0
+  m_Mute: 0
+  m_Solo: 0
+  m_BypassEffects: 0
+--- !u!244 &1819627726838993371
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: ebee0055b87b40b47a1a585c921bcc7e
+  m_EffectName: Attenuation
+  m_MixLevel: bddf64f7ea251b446a56a441dfe6bef4
+  m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
 --- !u!243 &2646526106232665536
 AudioMixerGroupController:
   m_ObjectHideFlags: 0
@@ -139,6 +203,40 @@ AudioMixerEffectController:
   m_EffectName: Attenuation
   m_MixLevel: 25a166f7611b7594f8394c7b0cdbf80d
   m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
+--- !u!244 &6815821601993460948
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 84212d597a651b744a223fbf70a565b3
+  m_EffectName: Distortion
+  m_MixLevel: 27c698f026eded3418bdb15e54594f39
+  m_Parameters:
+  - m_ParameterName: Level
+    m_GUID: 03e82a3104999a2409996121e5208bd6
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
+--- !u!244 &8346790282364431176
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: a1e7976527dafee419671a1d00351cbf
+  m_EffectName: Highpass
+  m_MixLevel: 29b06894f3ee7a2449fdd4c58803452b
+  m_Parameters:
+  - m_ParameterName: Cutoff freq
+    m_GUID: d65b1fdc2fb9cca41afb397569070b86
+  - m_ParameterName: Resonance
+    m_GUID: f65c3294f9296c94ab2b3f2e3c6a5c1f
   m_SendTarget: {fileID: 0}
   m_EnableWetMix: 0
   m_Bypass: 0

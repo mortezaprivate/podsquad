@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Audio;
 
 /// <summary>
 /// Echolocation / sonar ping mechanic. Player presses E (or clicks the HUD Call button) to ping.
@@ -20,7 +21,8 @@ public class WhaleCall : MonoBehaviour
 
     [Header("Audio")]
     [SerializeField] private AudioClip[] singSounds;
-    [SerializeField] private float singVolume = 0.8f;
+    [SerializeField] private AudioClip[] whisperSounds;
+    [SerializeField] private AudioMixer whaleAudioMixer;
 
     [Header("Ripple Effect")]
     [Tooltip("Prefab with a WhaleSingRipple component. See WhaleSingRipple.cs for prefab setup steps.")]
@@ -100,14 +102,14 @@ public class WhaleCall : MonoBehaviour
         // ── Audio ─────────────────────────────────────────────────────────
         if (singSounds != null && singSounds.Length > 0)
         {
-            SoundFXManager.instance.PlayRandomSoundFXClipWithFade(singSounds, 
-                transform, singVolume, fadeInTime: 0.3f, fadeOutTime: 1f);
+            UpdateWhaleAudioEffects();
+
+            // Play whale sound
+            SoundFXManager.instance.PlayWhaleCall(singSounds, transform, 1f, 0.3f, 1f);
         }
-        // ──────────────────────────────────────────────────────────────────
 
         // ── Ripple visual ──────────────────────────────────────────────────
         SpawnRipples();
-        // ──────────────────────────────────────────────────────────────────
 
         // Read current environment for the event payload and companion logic
         var envQuality = EnvironmentState.Instance != null
@@ -191,6 +193,36 @@ public class WhaleCall : MonoBehaviour
             Vector3 rippleOrigin = transform.position + Vector3.down * 0.5f;
 
             ripplePool[i].Activate(rippleOrigin, ringRadius, distort, frag, ringDur, delay);
+        }
+    }
+
+    // ── Whale Call Distortion ───────────────────────────────────────────────────────
+
+    // updates whale audio effects depending on distortion level
+    private void UpdateWhaleAudioEffects()
+    {
+        if (whaleAudioMixer == null) return;
+        if (EnvironmentState.Instance == null) return;
+
+        switch (EnvironmentState.Instance.quality)
+        {
+            case EnvironmentQuality.ProtectedWaters:
+                // Clear whale call
+                whaleAudioMixer.SetFloat("whaleLowPassCutoff", 22000f);
+                whaleAudioMixer.SetFloat("whaleHighPassCutoff", 10f);
+                whaleAudioMixer.SetFloat("whaleDistortionLevel", 0f);
+                whaleAudioMixer.SetFloat("whaleCallVolume", Mathf.Log10(0.8f) * 20f); 
+                break;
+
+            case EnvironmentQuality.WarmingWaters:
+                // Fixed degraded whale call
+                whaleAudioMixer.SetFloat("whaleLowPassCutoff", 1100f);
+                whaleAudioMixer.SetFloat("whaleHighPassCutoff", 50f);
+                whaleAudioMixer.SetFloat("whaleDistortionLevel", 0.2f);
+
+                float volume = 0.5f;
+                whaleAudioMixer.SetFloat("whaleCallVolume", Mathf.Log10(Mathf.Max(volume, 0.0001f)) * 20f);
+                break;
         }
     }
 }

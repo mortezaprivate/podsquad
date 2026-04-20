@@ -1,11 +1,14 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Audio;
 
 public class SoundFXManager : MonoBehaviour
 {
     public static SoundFXManager instance;
 
     [SerializeField] private AudioSource soundFXObject;
+    [SerializeField] private AudioMixerGroup defaultMixerGroup;
+    [SerializeField] private AudioMixerGroup whaleMixerGroup;
 
     private void Awake()
     {
@@ -19,7 +22,8 @@ public class SoundFXManager : MonoBehaviour
         }
     }
 
-    public AudioSource PlaySoundFXClip(AudioClip audioClip, Transform spawnTransform, float volume, float? duration = null)
+    public AudioSource PlaySoundFXClip(AudioClip audioClip, Transform spawnTransform, float volume, 
+        float? duration = null, AudioMixerGroup mixerGroup = null)
     {
         // Spawn in gameObject
         AudioSource audioSource = Instantiate(soundFXObject, spawnTransform.position, Quaternion.identity);
@@ -29,6 +33,9 @@ public class SoundFXManager : MonoBehaviour
 
         // Assign volume
         audioSource.volume = volume;
+
+        // Set output mixer group
+        audioSource.outputAudioMixerGroup = mixerGroup != null ? mixerGroup : defaultMixerGroup;
 
         // Play sound effect clip
         if (duration.HasValue)
@@ -48,7 +55,8 @@ public class SoundFXManager : MonoBehaviour
         return audioSource;
     }
 
-    public AudioSource PlayRandomSoundFXClip(AudioClip[] audioClips, Transform spawnTransform, float volume)
+    public AudioSource PlayRandomSoundFXClip(AudioClip[] audioClips, Transform spawnTransform, 
+        float volume, AudioMixerGroup mixerGroup = null)
     {
         // Check audio clips have been provided
         if (audioClips == null || audioClips.Length == 0)
@@ -59,11 +67,11 @@ public class SoundFXManager : MonoBehaviour
         // Assign a random index
         int rand = Random.Range(0, audioClips.Length);
 
-        return PlaySoundFXClip(audioClips[rand], spawnTransform, volume);
+        return PlaySoundFXClip(audioClips[rand], spawnTransform, volume, null, mixerGroup);
     }
 
     public AudioSource PlaySoundFXClipWithFade(AudioClip audioClip, Transform spawnTransform, float targetVolume,
-        float fadeInTime = 0f, float fadeOutTime = 0f, float? duration = null)
+        float fadeInTime = 0f, float fadeOutTime = 0f, float? duration = null, AudioMixerGroup mixerGroup = null)
     {
         if (audioClip == null)
         {
@@ -73,6 +81,7 @@ public class SoundFXManager : MonoBehaviour
 
         AudioSource audioSource = Instantiate(soundFXObject, spawnTransform.position, Quaternion.identity);
         audioSource.clip = audioClip;
+        audioSource.outputAudioMixerGroup = mixerGroup != null ? mixerGroup : defaultMixerGroup;
 
         bool useTimedPlayback = duration.HasValue;
 
@@ -89,7 +98,7 @@ public class SoundFXManager : MonoBehaviour
     }
 
     public AudioSource PlayRandomSoundFXClipWithFade(AudioClip[] audioClips, Transform spawnTransform, float targetVolume,
-        float fadeInTime = 0f, float fadeOutTime = 0f, float? duration = null)
+        float fadeInTime = 0f, float fadeOutTime = 0f, float? duration = null, AudioMixerGroup mixerGroup = null)
     {
         // Check audio clips have been provided
         if (audioClips == null || audioClips.Length == 0)
@@ -100,9 +109,14 @@ public class SoundFXManager : MonoBehaviour
         // Assign a random index
         int rand = Random.Range(0, audioClips.Length);
 
-        return PlaySoundFXClipWithFade(audioClips[rand], spawnTransform, targetVolume, fadeInTime, fadeOutTime, duration);
+        return PlaySoundFXClipWithFade(audioClips[rand], spawnTransform, targetVolume, fadeInTime, fadeOutTime, duration, mixerGroup);
     }
 
+    public AudioSource PlayWhaleCall(AudioClip[] audioClips, Transform spawnTransform, float targetVolume,
+        float fadeInTime = 0f, float fadeOutTime = 0f, float? duration = null)
+    {
+        return PlayRandomSoundFXClipWithFade(audioClips, spawnTransform, targetVolume, fadeInTime, fadeOutTime, duration, whaleMixerGroup);
+    }
 
 
     private IEnumerator StopAfterTime(AudioSource source, float time)
@@ -176,5 +190,17 @@ public class SoundFXManager : MonoBehaviour
             audioSource.volume = endVolume;
         }
     }
+
+    public AudioMixerGroup GetWhaleMixerGroup()
+    {
+        return whaleMixerGroup;
+    }
+
+
+    public AudioMixerGroup GetDefaultMixerGroup()
+    {
+        return defaultMixerGroup;
+    }
+
 
 }

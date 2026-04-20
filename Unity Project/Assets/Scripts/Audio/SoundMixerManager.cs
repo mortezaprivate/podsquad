@@ -17,6 +17,11 @@ public class NewMonoBehaviourScript : MonoBehaviour
         audioMixer.SetFloat("soundFXVolume", Mathf.Log10(level) * 20f);
     }
 
+    public void SetWhaleCallVolume(float level)
+    {
+        audioMixer.SetFloat("whaleCallVolume", Mathf.Log10(level) * 20f);
+    }
+
     public void SetAmbienceVolume(float level)
     {
         audioMixer.SetFloat("ambienceVolume", Mathf.Log10(level) * 20f);
