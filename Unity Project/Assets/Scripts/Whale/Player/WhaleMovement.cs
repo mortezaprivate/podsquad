@@ -5,7 +5,8 @@ public class WhaleMovement : MonoBehaviour
     public float swimSpeed = 2f;
     public float bankAmount = 20f;
     public float bankSmoothing = 3f;
-    public float turnSpeed = 40f;
+    public float turnSmoothing = 8f;
+    public float pitchSmoothing = 5f;
     public float verticalSpeed = 2f;
 
     [HideInInspector] public float currentSpeed = 0f;
@@ -13,6 +14,7 @@ public class WhaleMovement : MonoBehaviour
     [HideInInspector] public bool movementLocked = false;
 
     float currentYaw = 0f;
+    float currentPitch = 0f;
     float currentBank = 0f;
     float targetBank = 0f;
 
@@ -20,13 +22,24 @@ public class WhaleMovement : MonoBehaviour
     {
         if (movementLocked) { currentSpeed = 0f; return; }
 
-        float turn = 0f;
-        if (UnityEngine.InputSystem.Keyboard.current.aKey.isPressed) turn = -1f;
-        if (UnityEngine.InputSystem.Keyboard.current.dKey.isPressed) turn =  1f;
+        // --- Get camera direction from its actual forward (accounts for shoulder offset) ---
+        Camera mainCam = Camera.main;
+        WhaleCamera whaleCam = mainCam != null ? mainCam.GetComponent<WhaleCamera>() : null;
+        float cameraPitch = whaleCam != null ? whaleCam.currentPitch : 0f;
 
-        float move = 0f;
-        if (UnityEngine.InputSystem.Keyboard.current.wKey.isPressed) move =  1f;
-        if (UnityEngine.InputSystem.Keyboard.current.sKey.isPressed) move = -1f;
+        // Use the camera's real forward projected onto XZ so movement matches what the player sees
+        Vector3 camForwardFlat = mainCam != null
+            ? Vector3.ProjectOnPlane(mainCam.transform.forward, Vector3.up).normalized
+            : transform.forward;
+        float cameraYaw = Mathf.Atan2(camForwardFlat.x, camForwardFlat.z) * Mathf.Rad2Deg;
+
+        float moveZ = 0f;
+        if (UnityEngine.InputSystem.Keyboard.current.wKey.isPressed) moveZ =  1f;
+        if (UnityEngine.InputSystem.Keyboard.current.sKey.isPressed) moveZ = -1f;
+
+        float moveX = 0f;
+        if (UnityEngine.InputSystem.Keyboard.current.dKey.isPressed) moveX =  1f;
+        if (UnityEngine.InputSystem.Keyboard.current.aKey.isPressed) moveX = -1f;
 
         float vertical = 0f;
         if (UnityEngine.InputSystem.Keyboard.current.spaceKey.isPressed) vertical =  1f;
@@ -40,17 +53,48 @@ public class WhaleMovement : MonoBehaviour
             sprintFactor = stamina.sprintMultiplier;
         }
 
-        currentSpeed = move * swimSpeed * speedMultiplier * sprintFactor;
+        // Build camera-relative movement direction (horizontal)
+        Vector3 inputDir = new Vector3(moveX, 0f, moveZ).normalized;
+        Quaternion camRot = Quaternion.Euler(0f, cameraYaw, 0f);
+        Vector3 moveDir = camRot * inputDir;
 
-        currentYaw += turn * turnSpeed * Time.deltaTime;
+        currentSpeed = inputDir.magnitude * swimSpeed * speedMultiplier * sprintFactor;
 
-        targetBank = -turn * bankAmount;
+        // Pitch-driven vertical movement when moving forward/backward
+        float pitchVertical = 0f;
+        if (Mathf.Abs(moveZ) > 0.01f)
+        {
+            // Camera pitch > 0 means looking down = dive, < 0 means looking up = surface
+            pitchVertical = -Mathf.Sin(cameraPitch * Mathf.Deg2Rad) * Mathf.Abs(moveZ);
+        }
+
+        // Manual vertical override (Space/Ctrl) adds on top
+        float totalVertical = pitchVertical * swimSpeed * speedMultiplier * sprintFactor
+                            + vertical * verticalSpeed * speedMultiplier;
+
+        // Move the whale
+        transform.position += moveDir * swimSpeed * speedMultiplier * sprintFactor * Time.deltaTime
+                            + Vector3.up * totalVertical * Time.deltaTime;
+
+        // Rotate whale to face movement direction (smooth)
+        if (moveDir.sqrMagnitude > 0.001f)
+        {
+            float targetYaw = Mathf.Atan2(moveDir.x, moveDir.z) * Mathf.Rad2Deg;
+            currentYaw = Mathf.LerpAngle(currentYaw, targetYaw, turnSmoothing * Time.deltaTime);
+        }
+
+        // Pitch the whale body to match dive/surface angle
+        float targetPitch = 0f;
+        if (Mathf.Abs(moveZ) > 0.01f)
+        {
+            targetPitch = cameraPitch * Mathf.Sign(moveZ);
+        }
+        currentPitch = Mathf.LerpAngle(currentPitch, targetPitch, pitchSmoothing * Time.deltaTime);
+
+        // Bank on strafe
+        targetBank = -moveX * bankAmount;
         currentBank = Mathf.Lerp(currentBank, targetBank, bankSmoothing * Time.deltaTime);
 
-        transform.rotation = Quaternion.Euler(0f, currentYaw, currentBank);
-
-        Vector3 forward = Quaternion.Euler(0f, currentYaw, 0f) * Vector3.forward;
-        transform.position += forward * currentSpeed * Time.deltaTime
-                            + Vector3.up * vertical * verticalSpeed * speedMultiplier * Time.deltaTime;
+        transform.rotation = Quaternion.Euler(currentPitch, currentYaw, currentBank);
     }
 }
