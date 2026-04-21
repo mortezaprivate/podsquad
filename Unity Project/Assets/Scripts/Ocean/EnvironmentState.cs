@@ -110,4 +110,27 @@ public class EnvironmentState : MonoBehaviour
         quality = newQuality;
         OnQualityChanged?.Invoke(newQuality);
     }
+
+#if UNITY_EDITOR
+    private EnvironmentQuality _lastQuality;
+
+    private void OnValidate()
+    {
+        // This detects if you change the dropdown in the Inspector during Play Mode
+        if (Application.isPlaying && quality != _lastQuality)
+        {
+            _lastQuality = quality;
+            
+            // We delay the call slightly because Unity can complain if events
+            // are fired directly from inside OnValidate.
+            UnityEditor.EditorApplication.delayCall += () =>
+            {
+                if (this != null && Application.isPlaying)
+                {
+                    SetQuality(quality);
+                }
+            };
+        }
+    }
+#endif
 }

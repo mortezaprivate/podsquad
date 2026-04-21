@@ -44,6 +44,24 @@ public class UnderwaterDepth : MonoBehaviour
         RenderSettings.fogColor = surfaceFogColor;
     }
 
+    // ── Public bridge for EnvironmentVisuals ──────────────────────────────────
+    /// <summary>
+    /// Called by EnvironmentVisuals to push new fog colours during environment
+    /// transitions. The existing Update() loop will pick up the new values on
+    /// the next frame automatically.
+    /// </summary>
+    public void SetFogColors(Color shallow, Color deep, Color surface)
+    {
+        shallowFogColor = shallow;
+        deepFogColor    = deep;
+        surfaceFogColor = surface;
+
+        // If we're currently above water, apply the surface colour immediately
+        // so the change isn't deferred until the next Update.
+        if (!isUnderwater)
+            RenderSettings.fogColor = surfaceFogColor;
+    }
+
     private void Update()
     {
         if (cam == null) return;
