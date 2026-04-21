@@ -7,29 +7,32 @@ public class WhaleCamera : MonoBehaviour
     public Transform target;
 
     [Header("Distance")]
-    public float distance = 8f;
+    public float distance = 12f;
     public float distanceMin = 3f;
-    public float distanceMax = 20f;
+    public float distanceMax = 30f;
     public float zoomSpeed = 2f;
     public float zoomSmoothing = 8f;
 
+    [Header("Screen Offset (Fortnite-style)")]
+    [Tooltip("Pushes the focus point above the whale so it sits lower on screen.")]
+    public float lookAboveTarget = 3f;
+    [Tooltip("Horizontal offset — positive = camera shifts right (over-the-shoulder).")]
+    public float shoulderOffset = 1.5f;
+
     [Header("Pitch")]
     public float pitch = 30f;
-    public float pitchMin = 5f;
+    public float pitchMin = -45f;
     public float pitchMax = 80f;
 
-    [Header("Mouse Look (Right-Click)")]
+    [Header("Mouse Look")]
     public float mouseSensitivity = 3f;
-
-    [Header("Return Behind Whale")]
-    public float returnSpeed = 2f;
 
     [Header("Follow")]
     public float followSpeed = 5f;
 
-    float yaw;
+    [HideInInspector] public float yaw;
+    [HideInInspector] public float currentPitch { get { return pitch; } }
     float targetDistance;
-    bool isOrbiting;
 
     void Start()
     {
@@ -37,40 +40,21 @@ public class WhaleCamera : MonoBehaviour
 
         if (target != null)
             yaw = target.eulerAngles.y;
+
+        // Lock and hide the cursor (Fortnite-style)
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     void LateUpdate()
     {
         if (target == null) return;
 
-        // --- Right-click orbit ---
-        bool rightMouseDown = Mouse.current.rightButton.isPressed;
-
-        if (rightMouseDown)
-        {
-            isOrbiting = true;
-            Vector2 mouseDelta = Mouse.current.delta.ReadValue();
-            yaw   += mouseDelta.x * mouseSensitivity * 0.1f;
-            pitch -= mouseDelta.y * mouseSensitivity * 0.1f;
-            pitch  = Mathf.Clamp(pitch, pitchMin, pitchMax);
-        }
-        else
-        {
-            isOrbiting = false;
-        }
-
-        // --- Return behind whale when moving and not orbiting ---
-        if (!isOrbiting)
-        {
-            WhaleMovement whale = target.GetComponent<WhaleMovement>();
-            bool isMoving = whale != null && Mathf.Abs(whale.currentSpeed) > 0.01f;
-
-            if (isMoving)
-            {
-                float behindYaw = target.eulerAngles.y;
-                yaw = Mathf.LerpAngle(yaw, behindYaw, returnSpeed * Time.deltaTime);
-            }
-        }
+        // --- Mouse look (always active, cursor locked) ---
+        Vector2 mouseDelta = Mouse.current.delta.ReadValue();
+        yaw   += mouseDelta.x * mouseSensitivity * 0.1f;
+        pitch -= mouseDelta.y * mouseSensitivity * 0.1f;
+        pitch  = Mathf.Clamp(pitch, pitchMin, pitchMax);
 
         // --- Zoom ---
         float scroll = Mouse.current.scroll.ReadValue().y;
@@ -78,10 +62,25 @@ public class WhaleCamera : MonoBehaviour
         distance = Mathf.Lerp(distance, targetDistance, zoomSmoothing * Time.deltaTime);
 
         // --- Position & Look ---
+        // Offset the pivot point so the whale sits lower on screen
+        Vector3 pivotPoint = target.position + Vector3.up * lookAboveTarget;
+
         Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
-        Vector3 desiredPos = target.position - rot * Vector3.forward * distance;
+        Vector3 desiredPos = pivotPoint - rot * Vector3.forward * distance;
+
+        // Apply shoulder offset (shift camera right in its local space)
+        desiredPos += rot * Vector3.right * shoulderOffset;
 
         transform.position = Vector3.Lerp(transform.position, desiredPos, followSpeed * Time.deltaTime);
-        transform.LookAt(target.position);
+        transform.LookAt(pivotPoint);
+    }
+
+    void OnApplicationFocus(bool hasFocus)
+    {
+        if (hasFocus)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
     }
 }
