@@ -12,19 +12,22 @@ key = os.environ.get("SUPABASE_KEY")
 
 supabase = create_client(url, key)
 
-@app.route('/test')
-def test():
-    response = supabase.table("Offshore Petroleum Well").select("*").limit(3).execute()
+@app.route('/')
+def get_plastic_data():
 
-    example_data = {
-        "ID": response.data[0]["OBJECTID"],
-        "WellName": response.data[0]["WellName"],
-        "RigType": response.data[0]["Rig"],
-        "Latitude": response.data[0]["y"],
-        "Longitude": response.data[0]["x"]
-    }
+    TOP_LATITUDE = -39
+    BOTTOM_LATITUDE = -42
+    TOP_LONGITUDE = 164
+    BOTTOM_LONGITUDE = 144
 
-    return jsonify(example_data)
+    response = supabase.from_("Plastic Metadata").select('ID, ' \
+    'StartLatitude, ' \
+    'EndLatitude, ' \
+    'StartLongitude, ' \
+    'EndLongitude, '
+    '"Plastic Data"(Length, Colour, Type, PolymerType)').gt("EndLatitude", BOTTOM_LATITUDE).lt("StartLatitude", TOP_LATITUDE).gt("EndLongitude", BOTTOM_LONGITUDE).lt("StartLongitude", TOP_LONGITUDE).execute()
+
+    return jsonify(response.data)
 
 if __name__ == "__main__":
     app.run(debug=True)
