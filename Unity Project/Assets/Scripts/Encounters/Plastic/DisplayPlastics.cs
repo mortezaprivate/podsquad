@@ -3,11 +3,29 @@ using UnityEngine.Networking;
 using System.Collections;
 using TMPro;
 using System.Collections.Generic;
+using System;
 
 public class DisplayPlastics : MonoBehaviour
 {
-    public string url = "http://127.0.0.1:5000/getPlasticData";
-    public TextMeshProUGUI displayUI;
+    public string baseURL = "http://127.0.0.1:5000/getPlasticData";
+
+    [Header("Filter Bounds Sent To Backend")]
+    public float minLatitude;
+    public float maxLatitude;
+    public float minLongitude;
+    public float maxLongitude;
+
+    [Header("Shape Prefabs")]
+    public GameObject spherePrefab;
+    public GameObject rectanglePrefab;
+
+    [Header("Coordinate Scaler")]
+    public float coordinateScaler = 1f;
+
+    [Header("Map Origin")]
+    public float originLat = -39.31105f; // Set these to the center of your area
+    public float originLon = 163.59665f;
+
 
     void Start()
     {
@@ -16,15 +34,17 @@ public class DisplayPlastics : MonoBehaviour
 
     IEnumerator GetPlasticData()
     {
+        string url = $"{baseURL}?maxLat={maxLatitude}&minLat={minLatitude}&maxLon={maxLongitude}&minLon={minLongitude}";
         using UnityWebRequest webRequest = UnityWebRequest.Get(url);
         yield return webRequest.SendWebRequest();
 
         if (webRequest.result == UnityWebRequest.Result.Success)
         {
             string jsonResponse = webRequest.downloadHandler.text;
+            Debug.Log($"Received JSON: {jsonResponse}");
 
             PlasticWrapper wrapper = JsonUtility.FromJson<PlasticWrapper>(jsonResponse);
-            DisplayInGame(wrapper.items[0]);
+            SpawnShapes(wrapper);
         }
         else
         {
@@ -32,23 +52,76 @@ public class DisplayPlastics : MonoBehaviour
         }
     }
 
-    void DisplayInGame(PlasticItem item)
+        void SpawnShapes(PlasticWrapper wrapper)
     {
-        string details = "No details";
-        if (item.PlasticData != null && item.PlasticData.Count > 0)
+        foreach (PlasticItem item in wrapper.items)
         {
-            details = $"Color: {item.PlasticData[0].Colour}, Type: {item.PlasticData[0].Type}";
-        }
+            if (item.PlasticData == null || item.PlasticData.Count == 0)
+            {
+                Debug.LogWarning($"PlasticItem with ID {item.ID} has no PlasticData.");
+                continue;
+            }
 
-        string displayText = $"ID: {item.ID}\n" +
-                             $"Start Latitude: {item.StartLatitude}\n" +
-                             $"Length of first item: {item.PlasticData[0].Length}\n" +
-                             $"{details}";
-        
-        displayUI.text = displayText;
+            Debug.Log($"Spawning plastic with ID {item.ID} at coordinates ({item.StartLatitude}, {item.StartLongitude}) to ({item.EndLatitude}, {item.EndLongitude})");
+            float latDiff = item.StartLatitude - originLat;
+            float lonDiff = item.StartLongitude - originLon;
+            Vector3 spawn = new Vector3(lonDiff * coordinateScaler, 0, latDiff * coordinateScaler);
+
+            GameObject prefab;
+            string plasticType = item.PlasticData[0].Type.ToLower();
+            
+            if (plasticType == "hard")
+            {
+                prefab = rectanglePrefab;
+            }
+            else
+            {
+                prefab = spherePrefab;
+            }
+
+            GameObject spawnedObject = Instantiate(prefab, spawn, Quaternion.identity);
+
+            Color color = getColorFromString(item.PlasticData[0].Colour);
+
+            Renderer renderer = spawnedObject.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                renderer.material.color = color;
+            }
+            float plasticLength = item.PlasticData[0].Length;
+            float newScale = plasticLength / 10f; 
+            spawnedObject.transform.localScale = new Vector3(newScale, newScale, newScale);
+
+            spawnedObject.name = $"Plastic_{item.ID}_{plasticType}";
+
+        }
+    }
+
+
+
+    private Color getColorFromString(string color)
+    {
+        if (string.IsNullOrEmpty(color))
+            return Color.grey;
+
+        color = color.ToLower();
+        return color switch
+        {
+            "orange" => Color.red,
+            "purple" => Color.blue,
+            "red" => Color.red,
+            "yellow" => Color.yellow,
+            "green" => Color.green,
+            "brown" => Color.brown,
+            "black" => Color.black,
+            "blue" => Color.blue,
+            "white/transparent" => new Color(1f, 1f, 1f, 0.5f),
+            _ => Color.grey
+        };
     }
 }
 
+[Serializable]
 public class PlasticItem
 {
     public int ID;
@@ -60,6 +133,7 @@ public class PlasticItem
     public List<PlasticDetail> PlasticData; 
 }
 
+[Serializable]
 public class PlasticDetail
 {
     public string Colour;
@@ -68,6 +142,7 @@ public class PlasticDetail
     public string Type;
 }
 
+[Serializable]
 public class PlasticWrapper
 {
     public List<PlasticItem> items;
