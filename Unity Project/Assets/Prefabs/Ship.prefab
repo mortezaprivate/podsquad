@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4303392370826754627}
   - component: {fileID: 8790982760373236079}
   - component: {fileID: 874687287368164241}
+  - component: {fileID: 1979062176794385853}
   m_Layer: 0
   m_Name: Ship
   m_TagString: Untagged
@@ -29,8 +30,8 @@ Transform:
   m_GameObject: {fileID: 5663587664353718778}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.7141713, z: -0, w: 0.6999711}
-  m_LocalPosition: {x: -61.5, y: 3.8, z: 50.3}
-  m_LocalScale: {x: 10.78, y: 11.34, z: 69.85}
+  m_LocalPosition: {x: -61.5, y: 4, z: 50.3}
+  m_LocalScale: {x: 10.78, y: 15.44, z: 69.85}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -135,8 +136,23 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &1979062176794385853
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5663587664353718778}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7925302ef2d0abb4bbddbe9e0ebe8f6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ship
+  speed: 5
+  wavePrefab: {fileID: 7001107824531090824, guid: 01975fa05a1a6e24f9c0830b6b667d27, type: 3}
+  waveInterval: 1
