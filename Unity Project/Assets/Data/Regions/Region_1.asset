@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db396b87fd01d4835a4fe76d6783790c, type: 3}
+  m_Name: Region_1
+  m_EditorClassIdentifier: Assembly-CSharp::RegionDefinition
+  displayName: Great Barrier Reef
+  regionIndex: 1
+  description: 'biodiverse coral reef. Start of the migration.
+
+'
+  shallowColor: {r: 0.40000004, g: 0.8509804, b: 0.73934335, a: 1}
+  deepColor: {r: 0.4198113, g: 0.8621135, b: 1, a: 1}
+  underwaterShallowColor: {r: 0, g: 0.85882354, b: 0.81547225, a: 0.18}
+  underwaterDeepColor: {r: 0, g: 0.48235294, b: 0.443452, a: 0.8}
+  surfaceFogColor: {r: 0.7, g: 0.7, b: 0.72, a: 1}
+  underwaterFogShallow: {r: 0.44281775, g: 0.7804665, b: 0.8773585, a: 1}
+  underwaterFogDeep: {r: 0.01, g: 0.02, b: 0.04, a: 1}
+  fogDensity: 0.025

@@ -92,6 +92,25 @@ public class UnderwaterEffect : MonoBehaviour
         tintOverlay.color = new Color(target.r, target.g, target.b, currentAlpha);
     }
 
+    public void SetTintColors(Color shallow, Color deep)
+    {
+        shallowTint = shallow;
+        deepTint    = deep;
+    }
+
+    public void SetVolumeColors(Color shallow, Color deep)
+    {
+        if (volumeMat == null) return;
+        volumeMat.SetColor("_ShallowColor", shallow);
+        volumeMat.SetColor("_DeepColor",    deep);
+    }
+
+    public void GetVolumeColors(out Color shallow, out Color deep)
+    {
+        shallow = volumeMat != null ? volumeMat.GetColor("_ShallowColor") : shallowTint;
+        deep    = volumeMat != null ? volumeMat.GetColor("_DeepColor")    : deepTint;
+    }
+
     void OnDestroy()
     {
         if (volumeGO  != null) Destroy(volumeGO);

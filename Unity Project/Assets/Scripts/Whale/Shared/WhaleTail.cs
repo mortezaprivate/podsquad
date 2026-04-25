@@ -1,53 +1,63 @@
 using UnityEngine;
 
-[ExecuteInEditMode]
-[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class WhaleTail : MonoBehaviour
 {
-    public float flukeWidth = 1.1f;
-    public float flukeLength = 0.5f;
+    [Header("Tail Motion Settings")]
+    [Tooltip("Base oscillation frequency of the tail")]
     public float tailFreq = 0.8f;
+
+    [Tooltip("Maximum rotation angle (degrees)")]
     public float tailAmount = 25f;
 
+    [Tooltip("Axis of rotation (e.g. X = up/down flapping, Y = side, Z = twist)")]
+    public Vector3 rotationAxis = Vector3.right;
+
+    [Tooltip("Multiplier for how much speed affects tail movement")]
+    public float speedInfluence = 2f;
+
+    [Header("Pivot Adjustment")]
+    [Tooltip("Offset from the original pivot point (local space)")]
+    public Vector3 pivotOffset = Vector3.zero;
+
+    // Reference to movement script (used to get speed)
     WhaleMovement whaleMovement;
 
-    void OnEnable() => BuildMesh();
-    void OnValidate() => BuildMesh();
+    // Original rotation so animation is applied relative to it
+    Quaternion initialLocalRotation;
+
+    // Original local position (used when applying pivot offset)
+    Vector3 initialLocalPosition;
 
     void Start()
     {
+        // Get movement component from parent
         whaleMovement = GetComponentInParent<WhaleMovement>();
-    }
 
-    void BuildMesh()
-    {
-        Mesh mesh = new Mesh();
-
-        Vector3[] verts = new Vector3[]
-        {
-            new Vector3(0,                   0,  0),
-            new Vector3( flukeWidth,         0, -flukeLength),
-            new Vector3( flukeWidth * 0.3f,  0, -flukeLength * 0.6f),
-            new Vector3(-flukeWidth * 0.3f,  0, -flukeLength * 0.6f),
-            new Vector3(-flukeWidth,         0, -flukeLength),
-        };
-
-        int[] tris = new int[] { 0,1,2, 0,2,3, 0,3,4 };
-
-        mesh.vertices  = verts;
-        mesh.triangles = tris;
-        mesh.RecalculateNormals();
-        GetComponent<MeshFilter>().mesh = mesh;
+        // Store initial transform state
+        initialLocalRotation = transform.localRotation;
+        initialLocalPosition = transform.localPosition;
     }
 
     void Update()
     {
-        if (!Application.isPlaying) return;
-
+        // Get whale speed (fallback to 0 if missing)
         float speed = whaleMovement != null ? Mathf.Abs(whaleMovement.currentSpeed) : 0f;
-        float normalised = Mathf.Clamp01(speed / 2f);
 
-        float pitch = Mathf.Sin(Time.time * tailFreq * Mathf.PI * 2f) * tailAmount * normalised;
-        transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        // Normalize speed to 0–1 range
+        float normalised = Mathf.Clamp01(speed / speedInfluence);
+
+        // Create oscillating angle using sine wave
+        float angle = Mathf.Sin(Time.time * tailFreq * Mathf.PI * 2f)
+                      * tailAmount
+                      * normalised;
+
+        // Apply pivot offset BEFORE rotation
+        transform.localPosition = initialLocalPosition + pivotOffset;
+
+        // Apply rotation around chosen axis
+        Quaternion rotation = Quaternion.AngleAxis(angle, rotationAxis.normalized);
+
+        // Combine with initial rotation so it animates relative to original pose
+        transform.localRotation = initialLocalRotation * rotation;
     }
 }
