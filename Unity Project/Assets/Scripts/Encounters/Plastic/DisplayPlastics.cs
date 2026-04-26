@@ -26,7 +26,7 @@ public class DisplayPlastics : MonoBehaviour
     public float coordinateScaler = 1;
 
     [Header("Map Origin")]
-    public float originLat = -39.31105f; // Set these to the center of your area
+    public float originLat = -39.31105f;
     public float originLon = 163.59665f;
 
 
@@ -37,15 +37,18 @@ public class DisplayPlastics : MonoBehaviour
 
     IEnumerator GetPlasticData()
     {
+        // URL that calls to the backend
         string url = $"{baseURL}?maxLat={maxLatitude}&minLat={minLatitude}&maxLon={maxLongitude}&minLon={minLongitude}";
         using UnityWebRequest webRequest = UnityWebRequest.Get(url);
         yield return webRequest.SendWebRequest();
 
+        // If request was successful
         if (webRequest.result == UnityWebRequest.Result.Success)
         {
             string jsonResponse = webRequest.downloadHandler.text;
             Debug.Log($"Received JSON: {jsonResponse}");
 
+            // Spawn shapes based on data
             PlasticWrapper wrapper = JsonUtility.FromJson<PlasticWrapper>(jsonResponse);
             SpawnShapes(wrapper);
         }
@@ -55,21 +58,25 @@ public class DisplayPlastics : MonoBehaviour
         }
     }
 
-        void SpawnShapes(PlasticWrapper wrapper)
+    void SpawnShapes(PlasticWrapper wrapper)
     {
+        // Iterate through each plastic item
         foreach (PlasticItem item in wrapper.items)
         {
+            // Item has no data
             if (item.PlasticData == null || item.PlasticData.Count == 0)
             {
                 Debug.LogWarning($"PlasticItem with ID {item.ID} has no PlasticData.");
                 continue;
             }
 
+            // Spawns plastic at the specific coordinate depending on the lat and long
             Debug.Log($"Spawning plastic with ID {item.ID} at coordinates ({item.StartLatitude}, {item.StartLongitude}) to ({item.EndLatitude}, {item.EndLongitude})");
             float latDiff = item.StartLatitude - originLat;
             float lonDiff = item.StartLongitude - originLon;
             Vector3 spawn = new Vector3(lonDiff * coordinateScaler, 0, latDiff * coordinateScaler);
 
+            // Determines the type of plastic and the corresponding prefab
             GameObject prefab;
             string plasticType = item.PlasticData[0].Type.ToLower();
 
@@ -98,6 +105,7 @@ public class DisplayPlastics : MonoBehaviour
 
             GameObject spawnedObject = Instantiate(prefab, spawn, Quaternion.identity);
 
+            // Sets the colour and scale depending on the data from the backend
             Color color = getColorFromString(item.PlasticData[0].Colour);
 
             Renderer renderer = spawnedObject.GetComponent<Renderer>();
@@ -110,12 +118,11 @@ public class DisplayPlastics : MonoBehaviour
             spawnedObject.transform.localScale = new Vector3(newScale, newScale, newScale);
 
             spawnedObject.name = $"Plastic_{item.ID}_{plasticType}";
-
         }
     }
 
 
-
+    // Helper to get unity colour from string
     private Color getColorFromString(string color)
     {
         if (string.IsNullOrEmpty(color))

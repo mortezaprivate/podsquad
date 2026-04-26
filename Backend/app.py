@@ -3,7 +3,6 @@ import requests
 from supabase import create_client
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
-import json
 
 app = Flask(__name__)
 
@@ -17,6 +16,7 @@ supabase = create_client(url, key)
 @app.route('/getPlasticData', methods=['GET'])
 def get_plastic_data():
 
+    # Get parameters from unity
     top_latitude = request.args.get('maxLat', type=float)
     bottom_latitude = request.args.get('minLat', type=float)
     top_longitude = request.args.get('maxLon', type=float)
@@ -24,6 +24,7 @@ def get_plastic_data():
 
     print(f"Received request with parameters: maxLat={top_latitude}, minLat={bottom_latitude}, maxLon={top_longitude}, minLon={bottom_longitude}")
 
+    # Get data based on parameters from database
     response = supabase.from_("PlasticMetadata").select('ID, ' \
     'StartLatitude, ' \
     'EndLatitude, ' \
@@ -59,9 +60,6 @@ def get_ocean_conditions():
 
     return jsonify(result)
     
-
-
-
 
 if __name__ == "__main__":
     app.run(debug=True)
