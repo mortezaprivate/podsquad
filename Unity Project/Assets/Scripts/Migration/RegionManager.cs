@@ -49,6 +49,12 @@ public class RegionManager : MonoBehaviour
 
         CurrentIndex  = index;
         CurrentRegion = regions[index];
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.SetRegionByIndex(index);
+        }
+
         OnRegionChanged?.Invoke(CurrentRegion);
         Debug.Log($"[RegionManager] Entered {CurrentRegion.displayName}");
     }

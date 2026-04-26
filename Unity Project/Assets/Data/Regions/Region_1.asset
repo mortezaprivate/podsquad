@@ -17,11 +17,19 @@ MonoBehaviour:
   description: 'biodiverse coral reef. Start of the migration.
 
 '
-  shallowColor: {r: 0.40000004, g: 0.8509804, b: 0.73934335, a: 1}
-  deepColor: {r: 0.4198113, g: 0.8621135, b: 1, a: 1}
-  underwaterShallowColor: {r: 0, g: 0.85882354, b: 0.81547225, a: 0.18}
-  underwaterDeepColor: {r: 0, g: 0.48235294, b: 0.443452, a: 0.8}
-  surfaceFogColor: {r: 0.7, g: 0.7, b: 0.72, a: 1}
-  underwaterFogShallow: {r: 0.44281775, g: 0.7804665, b: 0.8773585, a: 1}
-  underwaterFogDeep: {r: 0.01, g: 0.02, b: 0.04, a: 1}
+  shallowColor: {r: 0.40000004, g: 0.7, b: 0.85, a: 0.5019608}
+  deepColor: {r: 0.1, g: 0.3, b: 0.6, a: 0.69803923}
+  foamColor: {r: 1, g: 1, b: 1, a: 1}
+  fogShallow: {r: 0.22, g: 0.42, b: 0.56, a: 1}
+  fogDeep: {r: 0.01, g: 0.02, b: 0.04, a: 1}
+  fogSurface: {r: 0.7, g: 0.7, b: 0.72, a: 1}
+  tintShallow: {r: 0.04, g: 0.22, b: 0.32, a: 0.18039216}
+  tintDeep: {r: 0, g: 0.04, b: 0.1, a: 0.8}
+  volumeShallow: {r: 0.05, g: 0.4, b: 0.5, a: 0.2509804}
+  volumeDeep: {r: 0, g: 0.06, b: 0.18, a: 0.9019608}
+  causticStrength: 0.2
+  shaftStrength: 0.1
   fogDensity: 0.025
+  enableParticles: 0
+  particleColor: {r: 0.6, g: 0.55, b: 0.3, a: 0.4}
+  particleRate: 0

@@ -16,9 +16,6 @@ public class WhaleCall : MonoBehaviour
     public float pingCooldown = 3f;
     public float whisperRange = 15f;      // mother-calf short-range call
 
-    [Header("Distortion (set by encounters, 0 = clear, 1 = fully masked)")]
-    public float distortionLevel = 0f;
-
     [Header("Audio")]
     [SerializeField] private AudioClip[] singSounds;
     [SerializeField] private AudioClip[] whisperSounds;
@@ -33,6 +30,17 @@ public class WhaleCall : MonoBehaviour
 
     [Tooltip("Seconds of stagger delay between concentric rings (outermost spawns last).")]
     public float rippleStagger = 0.28f;
+
+    private float DistortionLevel
+    {
+        get
+        {
+            if (GameManager.Instance == null || GameManager.Instance.environment == null)
+                return 0f;
+
+            return GameManager.Instance.environment.DistortionLevel;
+        }
+    }
 
     // C# events
     public event Action         OnPingSent;
@@ -112,15 +120,15 @@ public class WhaleCall : MonoBehaviour
         SpawnRipples();
 
         // Read current environment for the event payload and companion logic
-        var envQuality = EnvironmentState.Instance != null
-            ? EnvironmentState.Instance.quality
-            : EnvironmentQuality.ProtectedWaters;
+        RegionDefinition currentRegion = GameManager.Instance != null
+            ? GameManager.Instance.environment.CurrentRegionDefinition
+            : null;
 
         EventBus.Publish(new WhaleCallSentEvent
         {
-            origin  = transform.position,
-            range   = pingRange,
-            quality = envQuality
+            origin = transform.position,
+            range = pingRange,
+            region = currentRegion
         });
 
         // Find companions in range — distortion suppresses responses randomly
@@ -130,7 +138,7 @@ public class WhaleCall : MonoBehaviour
             var npcAI = hit.GetComponent<NPCWhaleAI>();
             if (npcAI == null) continue;
 
-            if (UnityEngine.Random.value < distortionLevel)
+            if (UnityEngine.Random.value < DistortionLevel)
                 continue;
 
             string whaleName = npcAI.whaleName;
@@ -176,20 +184,19 @@ public class WhaleCall : MonoBehaviour
         if (ripplePrefab == null) return;
         EnsureRipplePool();
 
-        var   env      = EnvironmentState.Instance;
-        float maxR     = env != null ? env.RippleMaxRadius    : 20f;
-        float distort  = env != null ? env.DistortionStrength : 0f;
-        float frag     = env != null ? env.Fragmentation      : 0f;
-        float dur      = env != null ? env.RippleDuration     : 2.5f;
+        var ripple = WhaleRippleController.Instance;
+
+        float maxR = ripple != null ? ripple.RippleMaxRadius : 20f;
+        float distort = ripple != null ? ripple.DistortionStrength : 0f;
+        float frag = ripple != null ? ripple.Fragmentation : 0f;
+        float dur = ripple != null ? ripple.RippleDuration : 2.5f;
 
         for (int i = 0; i < rippleRingCount; i++)
         {
-            float delay      = i * rippleStagger;
-            // Inner rings slightly smaller; outer rings slightly larger
+            float delay = i * rippleStagger;
             float ringRadius = maxR * (0.65f + i * 0.18f);
-            float ringDur    = dur + delay * 0.25f;
+            float ringDur = dur + delay * 0.25f;
 
-            // Spawn ripples below the whale so they don't clip through the body
             Vector3 rippleOrigin = transform.position + Vector3.down * 0.5f;
 
             ripplePool[i].Activate(rippleOrigin, ringRadius, distort, frag, ringDur, delay);
@@ -202,27 +209,36 @@ public class WhaleCall : MonoBehaviour
     private void UpdateWhaleAudioEffects()
     {
         if (whaleAudioMixer == null) return;
-        if (EnvironmentState.Instance == null) return;
 
-        switch (EnvironmentState.Instance.quality)
-        {
-            case EnvironmentQuality.ProtectedWaters:
-                // Clear whale call
-                whaleAudioMixer.SetFloat("whaleLowPassCutoff", 22000f);
-                whaleAudioMixer.SetFloat("whaleHighPassCutoff", 10f);
-                whaleAudioMixer.SetFloat("whaleDistortionLevel", 0f);
-                whaleAudioMixer.SetFloat("whaleCallVolume", Mathf.Log10(0.8f) * 20f); 
-                break;
+        float d = Mathf.Clamp01(DistortionLevel);
 
-            case EnvironmentQuality.WarmingWaters:
-                // Fixed degraded whale call
-                whaleAudioMixer.SetFloat("whaleLowPassCutoff", 1100f);
-                whaleAudioMixer.SetFloat("whaleHighPassCutoff", 50f);
-                whaleAudioMixer.SetFloat("whaleDistortionLevel", 0.2f);
+        // Make the effect come in gently at first, then stronger later
+        float shaped = d * d;
 
-                float volume = 0.5f;
-                whaleAudioMixer.SetFloat("whaleCallVolume", Mathf.Log10(Mathf.Max(volume, 0.0001f)) * 20f);
-                break;
-        }
+        // Low-pass should feel logarithmic, not linear
+        float lowPassCutoff = Mathf.Lerp(
+            Mathf.Log10(22000f),
+            Mathf.Log10(1100f),
+            shaped
+        );
+
+        lowPassCutoff = Mathf.Pow(10f, lowPassCutoff);
+
+        // High-pass can stay gentler
+        float highPassCutoff = Mathf.Lerp(10f, 80f, shaped);
+
+        // Distortion should stay subtle until higher distortion levels
+        float audioDistortion = Mathf.Lerp(0f, 0.25f, shaped);
+
+        // Volume drop should not be too dramatic too early
+        float volume = Mathf.Lerp(0.8f, 0.3f, shaped);
+
+        whaleAudioMixer.SetFloat("whaleLowPassCutoff", lowPassCutoff);
+        whaleAudioMixer.SetFloat("whaleHighPassCutoff", highPassCutoff);
+        whaleAudioMixer.SetFloat("whaleDistortionLevel", audioDistortion);
+        whaleAudioMixer.SetFloat(
+            "whaleCallVolume",
+            Mathf.Log10(Mathf.Max(volume, 0.0001f)) * 20f
+        );
     }
 }

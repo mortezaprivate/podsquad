@@ -5,10 +5,54 @@ using UnityEngine.SceneManagement;
 
 public enum GameState { MainMenu, Playing, Paused, GameOver, Victory }
 
-/// <summary>
-/// Central game manager. Holds game state, player whale reference,
-/// companion roster, and migration progress. Encounters talk to this directly.
-/// </summary>
+[Serializable]
+public class EnvironmentState
+{
+    [Header("Region Definitions")]
+    [Tooltip("Assign Region_1 through Region_5 assets in order")]
+    public RegionDefinition[] regionDefinitions = new RegionDefinition[5];
+
+    public RegionDefinition CurrentRegionDefinition { get; set; }
+
+    [Header("Environment")]
+    public float WaterTemperature = 24f;
+
+    [Range(0f, 1f)]
+    public float PollutionLevel = 0f;
+
+    [Range(0f, 1f)]
+    public float BoatNoiseLevel = 0f;
+    
+    public float DistortionLevel
+    {
+        get
+        {
+            return Mathf.Clamp01(
+                PollutionLevel * 0.3f +
+                BoatNoiseLevel * 0.70f
+            );
+        }
+    }
+
+    public float CommunicationQuality
+    {
+        get
+        {
+            return 1f - DistortionLevel;
+        }
+    }
+
+    public bool CanReceiveReturnCall
+    {
+        get
+        {
+            return CommunicationQuality > 0.4f;
+        }
+    }
+}
+
+// Central game manager. Holds game state, player whale reference,
+// companion roster, and migration progress. Encounters talk to this directly.
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
@@ -24,6 +68,15 @@ public class GameManager : MonoBehaviour
     [Header("Migration")]
     public float migrationProgress = 0f;  // 0 = GBR, 1 = Antarctica
     public int currentSegmentIndex = 0;
+
+    [Header("Environment Variables")]
+    public EnvironmentState environment = new EnvironmentState();
+
+    [Header("Whale Gameplay State")]
+    public float playerDepth = 0f;          // positive = deeper
+    public bool isPlayerSurfaced = false;
+    public float motherBabyDistance = 0f;
+    public float whaleStressLevel = 0f;     // 0 to 1 (most stressed)
 
     // Companion roster
     readonly List<CompanionData> companions = new();
@@ -45,7 +98,7 @@ public class GameManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    // --- State ---
+    // --- Gameplay State ---
 
     public void SetState(GameState newState)
     {
@@ -60,6 +113,45 @@ public class GameManager : MonoBehaviour
                 totalCompanions = companions.Count
             });
         }
+    }
+
+    // --- Environment ---
+
+    public void SetRegionByIndex(int index)
+    {
+        if (index < 0 || index >= 5)
+        {
+            Debug.LogWarning($"Invalid region index: {index}");
+            return;
+        }
+
+        if (environment.regionDefinitions != null &&
+             index >= 0 &&
+             index < environment.regionDefinitions.Length &&
+             environment.regionDefinitions[index] != null)
+        {
+            environment.CurrentRegionDefinition = environment.regionDefinitions[index];
+        }
+    }
+
+    public void SetPollutionLevel(float value)
+    {
+        environment.PollutionLevel = Mathf.Clamp01(value);
+    }
+
+    public void SetBoatNoiseLevel(float value)
+    {
+        environment.BoatNoiseLevel = Mathf.Clamp01(value);
+    }
+
+    public void SetWhaleStressLevel(float value)
+    {
+        whaleStressLevel = Mathf.Clamp01(value);
+    }
+
+    public void SetWaterTemperature(float value)
+    {
+        environment.WaterTemperature = value;
     }
 
     // --- Companions ---
