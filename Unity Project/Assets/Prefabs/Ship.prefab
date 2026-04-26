@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 8790982760373236079}
   - component: {fileID: 874687287368164241}
   - component: {fileID: 1979062176794385853}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Ship
   m_TagString: Untagged
   m_Icon: {fileID: 0}

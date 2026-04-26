@@ -5,6 +5,7 @@ TagManager:
   serializedVersion: 3
   tags:
   - Ship
+  - Wave
   layers:
   - Default
   - TransparentFX
@@ -13,8 +14,8 @@ TagManager:
   - Water
   - UI
   - 
-  - 
-  - 
+  - Wave
+  - Ship
   - 
   - 
   - 

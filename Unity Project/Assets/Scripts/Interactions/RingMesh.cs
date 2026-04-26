@@ -41,7 +41,14 @@ public class RingMesh : MonoBehaviour
         mesh.triangles = triangles;
         mesh.RecalculateNormals();
 
+        // Assign mesh to rendered
         GetComponent<MeshFilter>().mesh = mesh;
+        // Assign mesh to collider
+        MeshCollider mc = GetComponent<MeshCollider>();
+        if (mc != null)
+        {
+            mc.sharedMesh = mesh;
+        }
         
     }
 
