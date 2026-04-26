@@ -28,7 +28,7 @@ def get_plastic_data():
     'EndLatitude, ' \
     'StartLongitude, ' \
     'EndLongitude, '
-    '"PlasticData"(Length, Colour, Type, PolymerType)').gt("EndLatitude", bottom_latitude).lt("StartLatitude", top_latitude).gt("EndLongitude", bottom_longitude).lt("StartLongitude", top_longitude).limit(10).execute()
+    '"PlasticData"(Length, Colour, Type, PolymerType)').gt("EndLatitude", bottom_latitude).lt("StartLatitude", top_latitude).gt("EndLongitude", bottom_longitude).lt("StartLongitude", top_longitude).execute()
 
     return jsonify({"items": response.data})
 

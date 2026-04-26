@@ -16,11 +16,14 @@ public class DisplayPlastics : MonoBehaviour
     public float maxLongitude;
 
     [Header("Shape Prefabs")]
-    public GameObject spherePrefab;
-    public GameObject rectanglePrefab;
+    public GameObject softPlasticPrefab;
+    public GameObject hardPlasticPrefab;
+    public GameObject styrofoamPrefab;
+    public GameObject linePrefab;
+    public GameObject pelletPrefab;
 
     [Header("Coordinate Scaler")]
-    public float coordinateScaler = 1f;
+    public float coordinateScaler = 1;
 
     [Header("Map Origin")]
     public float originLat = -39.31105f; // Set these to the center of your area
@@ -69,14 +72,28 @@ public class DisplayPlastics : MonoBehaviour
 
             GameObject prefab;
             string plasticType = item.PlasticData[0].Type.ToLower();
-            
-            if (plasticType == "hard")
+
+            switch (plasticType)
             {
-                prefab = rectanglePrefab;
-            }
-            else
-            {
-                prefab = spherePrefab;
+                case "soft":
+                    prefab = softPlasticPrefab;
+                    break;
+                case "hard":
+                    prefab = hardPlasticPrefab;
+                    break;
+                case "styrofoam":
+                    prefab = styrofoamPrefab;
+                    break;
+                case "line":
+                    prefab = linePrefab;
+                    break;
+                case "pellet":
+                    prefab = pelletPrefab;
+                    break;
+                default:
+                    Debug.LogWarning($"Unknown plastic type '{plasticType}' for item ID {item.ID}. Using soft plastic prefab as default.");
+                    prefab = softPlasticPrefab;
+                    break;
             }
 
             GameObject spawnedObject = Instantiate(prefab, spawn, Quaternion.identity);
