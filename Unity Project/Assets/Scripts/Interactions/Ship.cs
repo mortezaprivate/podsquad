@@ -29,10 +29,11 @@ public class Ship : MonoBehaviour
 
     void SpawnWave()
     {
-        Vector3 spawnPos = transform.position;
+        Vector3 spawnPos = transform.position + transform.forward * 5f;
         spawnPos.y = 0f; // Keep waves on water level
+        // Debug.Log("Wave SpawnPos = " + spawnPos);
 
-        Instantiate(wavePrefab, spawnPos, transform.rotation);
+        Instantiate(wavePrefab, spawnPos, Quaternion.identity); // transform.rotation);
     }
 
 
