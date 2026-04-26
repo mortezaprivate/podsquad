@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class WhaleMovement : MonoBehaviour
 {
+    public bool rotationLocked = false;
     public float swimSpeed = 2f;
     public float bankAmount = 20f;
     public float bankSmoothing = 3f;
@@ -20,6 +21,8 @@ public class WhaleMovement : MonoBehaviour
 
     void Update()
     {
+        // Morteza: Modified this bit for the whale to escape the wave
+        // Morteza: If this is a problem then let me know so we can find another solution
         if (movementLocked) { currentSpeed = 0f; return; }
 
         // --- Get camera direction from its actual forward (accounts for shoulder offset) ---
@@ -95,6 +98,10 @@ public class WhaleMovement : MonoBehaviour
         targetBank = -moveX * bankAmount;
         currentBank = Mathf.Lerp(currentBank, targetBank, bankSmoothing * Time.deltaTime);
 
-        transform.rotation = Quaternion.Euler(currentPitch, currentYaw, currentBank);
+        // Morteza added here again for the same reason as outlined at the top
+        if (!rotationLocked)
+        {
+            transform.rotation = Quaternion.Euler(currentPitch, currentYaw, currentBank);
+        }
     }
 }
