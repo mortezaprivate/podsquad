@@ -45,10 +45,10 @@ def get_ocean_conditions():
     response = requests.get(bom_url, headers=headers)
     data = response.json()
 
-    # BOM JSON is nested deeply. Let's grab the most recent observation:
+    # Get most recent observation data
     latest_data = data['observations']['data'][0]
 
-    # Extract only what we need for Unity
+    # Get specific data
     result = {
         "station": latest_data['name'],
         "temperature": latest_data['air_temp'],
@@ -56,15 +56,12 @@ def get_ocean_conditions():
         "wind_direction": latest_data['wind_dir'],
         "pressure": latest_data['press']
     }
-    print(result)
-    # return jsonify(result)
 
-    # except Exception as e:
-    #     return jsonify({"error": str(e)}), 500
+    return jsonify(result)
     
 
 
 
 
 if __name__ == "__main__":
-    get_ocean_conditions()
+    app.run(debug=True)
