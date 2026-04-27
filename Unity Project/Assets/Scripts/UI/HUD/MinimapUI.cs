@@ -65,8 +65,7 @@ public class MinimapUI : MonoBehaviour
         {
             playerMarker.sizeDelta = markerSize;
             var img = playerMarker.GetComponent<Image>();
-            if (img != null && img.sprite == null)
-                img.sprite = whaleSprite != null ? whaleSprite : BuildWhaleSprite();
+            
         }
     }
 
@@ -174,83 +173,7 @@ public class MinimapUI : MonoBehaviour
         LayoutRegionOverlays();
     }
 
-    // ---------- Sprite generation: overhead cartoon whale ----------
 
-        static Sprite BuildWhaleSprite()
-    {
-        const int S = 96;
-        var tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
-        tex.filterMode = FilterMode.Bilinear;
-        tex.wrapMode   = TextureWrapMode.Clamp;
-
-        var px = new Color[S * S];
-        for (int i = 0; i < px.Length; i++) px[i] = Color.clear;
-
-        // Palette (slightly richer contrast)
-        Color bodyTop   = new Color(0.26f, 0.48f, 0.70f, 1f);
-        Color bodyMid   = new Color(0.32f, 0.55f, 0.78f, 1f);
-        Color belly     = new Color(0.82f, 0.90f, 0.96f, 1f);
-        Color dark      = new Color(0.12f, 0.22f, 0.34f, 1f);
-        Color outline   = new Color(0.03f, 0.06f, 0.10f, 1f);
-        Color eyeC      = new Color(0.02f, 0.02f, 0.05f, 1f);
-
-        // ---------- 1. OUTLINE ----------
-        FillEllipseAA(px, S, 48f, 50f, 18f, 33f, outline); // body
-
-        // longer fins (humpbacks have big ones)
-        FillEllipseAA(px, S, 22f, 52f, 18f, 6f, outline, -28f);
-        FillEllipseAA(px, S, 74f, 52f, 18f, 6f, outline,  28f);
-
-        // flukes (wider + slight angle)
-        FillFlukeAA(px, S, 32f, 18f, 15f, 7f, -28f, outline);
-        FillFlukeAA(px, S, 64f, 18f, 15f, 7f,  28f, outline);
-
-        // ---------- 2. BODY BASE ----------
-        FillEllipseAA(px, S, 48f, 50f, 16f, 31f, bodyMid);
-
-        // top shading (gives volume)
-        FillEllipseAA(px, S, 48f, 58f, 14f, 22f, bodyTop);
-
-        // head taper (layer smaller ellipses toward top)
-        FillEllipseAA(px, S, 48f, 68f, 11f, 16f, bodyMid);
-        FillEllipseAA(px, S, 48f, 76f, 8f, 10f, bodyMid);
-
-        // ---------- 3. BELLY ----------
-        FillEllipseAA(px, S, 48f, 52f, 7f, 22f, belly);
-
-        // ---------- 4. PEDUNCLE (tail stem) ----------
-        FillEllipseAA(px, S, 48f, 28f, 5f, 7f, dark);
-
-        // ---------- 5. FLUKES ----------
-        FillFlukeAA(px, S, 32f, 18f, 13f, 5.5f, -28f, dark);
-        FillFlukeAA(px, S, 64f, 18f, 13f, 5.5f,  28f, dark);
-
-        // notch (cut out center)
-        FillEllipseAA(px, S, 48f, 18f, 3f, 2f, Color.clear);
-
-        // ---------- 6. PECTORAL FINS ----------
-        FillEllipseAA(px, S, 22f, 52f, 16f, 5f, bodyMid, -28f);
-        FillEllipseAA(px, S, 74f, 52f, 16f, 5f, bodyMid,  28f);
-
-        // ---------- 7. DETAILS ----------
-        // blowhole
-        FillEllipseAA(px, S, 48f, 74f, 2.2f, 1.0f, dark);
-
-        // eye
-        FillEllipseAA(px, S, 42f, 70f, 1.6f, 1.6f, eyeC);
-
-        // subtle ridges (very faint, stylised throat pleats)
-        Color ridge = new Color(0.2f, 0.35f, 0.5f, 0.25f);
-        FillEllipseAA(px, S, 46f, 60f, 1.2f, 6f, ridge);
-        FillEllipseAA(px, S, 50f, 60f, 1.2f, 6f, ridge);
-
-        // slight asymmetry spot (makes it feel less procedural)
-        FillEllipseAA(px, S, 53f, 62f, 1.5f, 1.5f, dark);
-
-        tex.SetPixels(px);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
-    }
 
     // 1px hollow rectangle border, used by region overlays for visibility
     static Sprite BuildBorderSprite(Color border)
