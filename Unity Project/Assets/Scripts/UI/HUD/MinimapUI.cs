@@ -21,6 +21,8 @@ public class MinimapUI : MonoBehaviour
     [Header("Marker")]
     [SerializeField] Vector2 markerSize = new Vector2(26f, 26f);
     [SerializeField] bool    rotateWithHeading = true;
+    [Tooltip("Drag a whale overhead PNG sprite here. Falls back to a procedural sprite if empty.")]
+    [SerializeField] Sprite  whaleSprite;
 
     [Header("Region Overlays (top→bottom: Region_1 … Region_5)")]
     [Tooltip("One semi-transparent Image per region, child of MapImage")]
@@ -64,7 +66,7 @@ public class MinimapUI : MonoBehaviour
             playerMarker.sizeDelta = markerSize;
             var img = playerMarker.GetComponent<Image>();
             if (img != null && img.sprite == null)
-                img.sprite = BuildWhaleSprite();
+                img.sprite = whaleSprite != null ? whaleSprite : BuildWhaleSprite();
         }
     }
 
@@ -109,7 +111,7 @@ public class MinimapUI : MonoBehaviour
         {
             Vector3 fwd = playerTransform.forward;
             float heading = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
-            playerMarker.localRotation = Quaternion.Euler(0f, 0f, -heading);
+            playerMarker.localRotation = Quaternion.Euler(0f, 0f, -heading + 180f);
         }
     }
 
@@ -174,7 +176,7 @@ public class MinimapUI : MonoBehaviour
 
     // ---------- Sprite generation: overhead cartoon whale ----------
 
-    static Sprite BuildWhaleSprite()
+        static Sprite BuildWhaleSprite()
     {
         const int S = 96;
         var tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
@@ -184,51 +186,66 @@ public class MinimapUI : MonoBehaviour
         var px = new Color[S * S];
         for (int i = 0; i < px.Length; i++) px[i] = Color.clear;
 
-        // Palette
-        Color body    = new Color(0.32f, 0.55f, 0.78f, 1f);
-        Color belly   = new Color(0.82f, 0.90f, 0.96f, 1f);
-        Color dark    = new Color(0.16f, 0.28f, 0.42f, 1f);
-        Color outline = new Color(0.04f, 0.08f, 0.14f, 1f);
-        Color eyeC    = new Color(0.04f, 0.04f, 0.08f, 1f);
-        Color spotsC  = new Color(0.20f, 0.36f, 0.55f, 1f);
+        // Palette (slightly richer contrast)
+        Color bodyTop   = new Color(0.26f, 0.48f, 0.70f, 1f);
+        Color bodyMid   = new Color(0.32f, 0.55f, 0.78f, 1f);
+        Color belly     = new Color(0.82f, 0.90f, 0.96f, 1f);
+        Color dark      = new Color(0.12f, 0.22f, 0.34f, 1f);
+        Color outline   = new Color(0.03f, 0.06f, 0.10f, 1f);
+        Color eyeC      = new Color(0.02f, 0.02f, 0.05f, 1f);
 
-        // Whale points UP (north). Texture y=0 is bottom, y=S-1 is top.
-        // Tail at low y, head at high y.
+        // ---------- 1. OUTLINE ----------
+        FillEllipseAA(px, S, 48f, 50f, 18f, 33f, outline); // body
 
-        // 1. Outline pass — slightly larger than fill, drawn first
-        FillEllipseAA(px, S, 48f, 50f, 17f, 32f, outline);          // body outline
-        FillFlukeAA  (px, S, 32f, 18f, 14f,  7f, -32f, outline);    // L fluke outline
-        FillFlukeAA  (px, S, 64f, 18f, 14f,  7f,  32f, outline);    // R fluke outline
-        FillEllipseAA(px, S, 26f, 50f, 14f,  7f, outline, -22f);    // L pectoral outline
-        FillEllipseAA(px, S, 70f, 50f, 14f,  7f, outline,  22f);    // R pectoral outline
+        // longer fins (humpbacks have big ones)
+        FillEllipseAA(px, S, 22f, 52f, 18f, 6f, outline, -28f);
+        FillEllipseAA(px, S, 74f, 52f, 18f, 6f, outline,  28f);
 
-        // 2. Tail flukes (dark blue)
-        FillFlukeAA(px, S, 32f, 18f, 12f, 5.5f, -32f, dark);
-        FillFlukeAA(px, S, 64f, 18f, 12f, 5.5f,  32f, dark);
+        // flukes (wider + slight angle)
+        FillFlukeAA(px, S, 32f, 18f, 15f, 7f, -28f, outline);
+        FillFlukeAA(px, S, 64f, 18f, 15f, 7f,  28f, outline);
 
-        // 3. Pectoral fins (body color, slightly smaller than outline)
-        FillEllipseAA(px, S, 26f, 50f, 12f, 5.5f, body, -22f);
-        FillEllipseAA(px, S, 70f, 50f, 12f, 5.5f, body,  22f);
+        // ---------- 2. BODY BASE ----------
+        FillEllipseAA(px, S, 48f, 50f, 16f, 31f, bodyMid);
 
-        // 4. Body (main color)
-        FillEllipseAA(px, S, 48f, 50f, 15f, 30f, body);
+        // top shading (gives volume)
+        FillEllipseAA(px, S, 48f, 58f, 14f, 22f, bodyTop);
 
-        // 5. Belly highlight — tear-drop, narrower than body, biased forward
+        // head taper (layer smaller ellipses toward top)
+        FillEllipseAA(px, S, 48f, 68f, 11f, 16f, bodyMid);
+        FillEllipseAA(px, S, 48f, 76f, 8f, 10f, bodyMid);
+
+        // ---------- 3. BELLY ----------
         FillEllipseAA(px, S, 48f, 52f, 7f, 22f, belly);
 
-        // 6. Subtle dorsal mottling — three small darker spots along upper body
-        FillEllipseAA(px, S, 44f, 64f, 1.6f, 1.6f, spotsC);
-        FillEllipseAA(px, S, 52f, 60f, 1.6f, 1.6f, spotsC);
-        FillEllipseAA(px, S, 47f, 56f, 1.4f, 1.4f, spotsC);
+        // ---------- 4. PEDUNCLE (tail stem) ----------
+        FillEllipseAA(px, S, 48f, 28f, 5f, 7f, dark);
 
-        // 7. Blowhole — small dark dash near the top
-        FillEllipseAA(px, S, 48f, 72f, 2.2f, 1.0f, dark);
+        // ---------- 5. FLUKES ----------
+        FillFlukeAA(px, S, 32f, 18f, 13f, 5.5f, -28f, dark);
+        FillFlukeAA(px, S, 64f, 18f, 13f, 5.5f,  28f, dark);
 
-        // 8. Eye — small dark dot on the left side, near the head
-        FillEllipseAA(px, S, 42f, 70f, 1.7f, 1.7f, eyeC);
+        // notch (cut out center)
+        FillEllipseAA(px, S, 48f, 18f, 3f, 2f, Color.clear);
 
-        // 9. Tail-stem darkening to suggest peduncle (between body and flukes)
-        FillEllipseAA(px, S, 48f, 26f, 4.5f, 6f, dark);
+        // ---------- 6. PECTORAL FINS ----------
+        FillEllipseAA(px, S, 22f, 52f, 16f, 5f, bodyMid, -28f);
+        FillEllipseAA(px, S, 74f, 52f, 16f, 5f, bodyMid,  28f);
+
+        // ---------- 7. DETAILS ----------
+        // blowhole
+        FillEllipseAA(px, S, 48f, 74f, 2.2f, 1.0f, dark);
+
+        // eye
+        FillEllipseAA(px, S, 42f, 70f, 1.6f, 1.6f, eyeC);
+
+        // subtle ridges (very faint, stylised throat pleats)
+        Color ridge = new Color(0.2f, 0.35f, 0.5f, 0.25f);
+        FillEllipseAA(px, S, 46f, 60f, 1.2f, 6f, ridge);
+        FillEllipseAA(px, S, 50f, 60f, 1.2f, 6f, ridge);
+
+        // slight asymmetry spot (makes it feel less procedural)
+        FillEllipseAA(px, S, 53f, 62f, 1.5f, 1.5f, dark);
 
         tex.SetPixels(px);
         tex.Apply();
