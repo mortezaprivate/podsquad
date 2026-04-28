@@ -28,8 +28,8 @@ public static class FixMinimapOverlays
             }
         }
 
-        minimap.RebuildOverlayLayout();
+        minimap.RefreshAll();
         EditorUtility.SetDirty(minimap);
-        Debug.Log("[Minimap] Overlay layout refreshed.");
+        Debug.Log("[Minimap] Overlay layout refreshed (trigger positions auto-detected).");
     }
 }
