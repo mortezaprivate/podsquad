@@ -70,11 +70,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ToonPostProcessFeature
   m_Active: 1
   settings:
-    outlineThickness: 2.58
-    depthThreshold: 0.0336
+    outlineThickness: 2.28
+    depthThreshold: 0.0258
     normalThreshold: 1
     outlineColor: {r: 0.05, g: 0.05, b: 0.1, a: 0.85}
-    celSteps: 10.23
+    celSteps: 9.84
     celStrength: 0.099
 --- !u!114 &7833122117494664109
 MonoBehaviour:
