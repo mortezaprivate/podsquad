@@ -9,8 +9,7 @@ public struct WhaleCallSentEvent
 {
     public Vector3 origin;
     public float range;
-    /// <summary>Environment quality at the moment the call was fired.</summary>
-    public EnvironmentQuality quality;
+    public RegionDefinition region;
 }
 
 public struct WhaleCallResponseEvent

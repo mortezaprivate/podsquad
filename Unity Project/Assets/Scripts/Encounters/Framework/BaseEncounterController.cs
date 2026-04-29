@@ -50,7 +50,6 @@ public abstract class BaseEncounterController : MonoBehaviour
     {
         if (definition.effects == null || playerWhale == null) return;
         var health = playerWhale.GetComponent<WhaleHealth>();
-        var call = playerWhale.GetComponent<WhaleCall>();
         var state = playerWhale.GetComponent<WhaleState>();
 
         foreach (var effect in definition.effects)
@@ -63,10 +62,17 @@ public abstract class BaseEncounterController : MonoBehaviour
                     break;
 
                 case EffectType.CallDistortion:
-                    if (call != null) call.distortionLevel = effect.magnitude;
+                    if (GameManager.Instance != null)
+                    {
+                        // ****** Need to adjust for different events
+                        GameManager.Instance.SetBoatNoiseLevel(effect.magnitude);
+                    }
+
                     EventBus.Publish(new CallDistortedEvent
                     {
-                        distortionLevel = effect.magnitude,
+                        distortionLevel = GameManager.Instance != null
+                            ? GameManager.Instance.environment.DistortionLevel
+                            : effect.magnitude,
                         source = definition.encounterID
                     });
                     break;
@@ -88,8 +94,6 @@ public abstract class BaseEncounterController : MonoBehaviour
     {
         if (definition.effects == null || playerWhale == null) return;
 
-        var call = playerWhale.GetComponent<WhaleCall>();
-
         foreach (var effect in definition.effects)
         {
             switch (effect.type)
@@ -101,7 +105,11 @@ public abstract class BaseEncounterController : MonoBehaviour
                     break;
 
                 case EffectType.CallDistortion:
-                    if (call != null) call.distortionLevel = 0f;
+                    if (GameManager.Instance != null)
+                    {
+                        // ***** Need to adjust for different events
+                        GameManager.Instance.SetBoatNoiseLevel(0f);
+                    }
                     break;
 
             }

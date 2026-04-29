@@ -1,40 +1,35 @@
 using UnityEngine;
 using UnityEditor;
-using UnityEngine.UI;
 
+// Re-runs MinimapUI's overlay layout in Edit mode after you tweak regionBands
+// or resize the minimap panel. The overlay positions/sizes are computed at
+// runtime in MinimapUI.Awake — this just lets you preview them in the editor.
 public static class FixMinimapOverlays
 {
-    [MenuItem("Tools/Fix Minimap Overlays")]
-    static void Fix()
+    [MenuItem("Tools/Refresh Minimap Layout")]
+    static void Refresh()
     {
-        var mapImageGO = GameObject.Find("MapImage");
-        if (mapImageGO == null) { Debug.LogError("MapImage not found"); return; }
-
-        // Expected: 5 children that are the region overlays
-        float[] minY = { 0.8f, 0.6f, 0.4f, 0.2f, 0.0f };
-        float[] maxY = { 1.0f, 0.8f, 0.6f, 0.4f, 0.2f };
-
-        int count = mapImageGO.transform.childCount;
-        Debug.Log($"MapImage has {count} children");
-
-        for (int i = 0; i < count && i < 5; i++)
+        var minimap = Object.FindObjectOfType<MinimapUI>(true);
+        if (minimap == null)
         {
-            var child = mapImageGO.transform.GetChild(i);
-            child.name = $"RegionOverlay_{i + 1}";
-
-            var rt = child.GetComponent<RectTransform>();
-            if (rt != null)
-            {
-                rt.anchorMin = new Vector2(0f, minY[i]);
-                rt.anchorMax = new Vector2(1f, maxY[i]);
-                rt.offsetMin = Vector2.zero;
-                rt.offsetMax = Vector2.zero;
-            }
-
-            Debug.Log($"Fixed child {i}: {child.name}, anchorMin Y={minY[i]}, anchorMax Y={maxY[i]}");
+            Debug.LogError("[Minimap] No MinimapUI found in scene.");
+            return;
         }
 
-        EditorUtility.SetDirty(mapImageGO);
-        Debug.Log("Minimap overlays fixed!");
+        // Ensure children are named RegionOverlay_1..N for clarity
+        var mapImageGO = GameObject.Find("MapImage");
+        if (mapImageGO != null)
+        {
+            int idx = 1;
+            foreach (Transform child in mapImageGO.transform)
+            {
+                if (child.name.StartsWith("RegionOverlay") && idx <= 5)
+                    child.name = $"RegionOverlay_{idx++}";
+            }
+        }
+
+        minimap.RefreshAll();
+        EditorUtility.SetDirty(minimap);
+        Debug.Log("[Minimap] Overlay layout refreshed (trigger positions auto-detected).");
     }
 }
