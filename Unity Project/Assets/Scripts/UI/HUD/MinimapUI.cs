@@ -174,6 +174,13 @@ public class MinimapUI : MonoBehaviour
 
     // ──────────────────────────────────────────── Region-length detection ───
 
+    // Per-region start Z — updated every time the region changes.
+    // With sequential world layout: regionStartZ[i] = i * regionLength
+    void UpdateJourneyStart(int regionIndex)
+    {
+        journeyStartZ = regionIndex * regionLength;
+    }
+
     void DetectRegionLength()
     {
 #if UNITY_2022_2_OR_NEWER
@@ -188,17 +195,19 @@ public class MinimapUI : MonoBehaviour
             return;
         }
 
+        // With sequential world layout each trigger is at region_index * perRegionLength + perRegionLength.
+        // Dividing total span by region count gives us the per-region length.
         float maxZ = triggers.Max(t => t.transform.position.z);
-        if (maxZ > journeyStartZ + 1f)
+        int   count = triggers.Length;
+        if (count > 0 && maxZ > journeyStartZ + 1f)
         {
-            regionLength = maxZ - journeyStartZ;
+            regionLength = maxZ / count;   // e.g. 796 / 5 = 159.2
             Debug.Log($"[MinimapUI] Auto-detected regionLength = {regionLength:F2} " +
-                      $"(ExitTrigger at world Z = {maxZ:F2})");
+                      $"(total span {maxZ:F2}, {count} regions)");
         }
         else
         {
-            Debug.LogWarning($"[MinimapUI] All RegionTriggers near origin (Z≈{maxZ:F1}). " +
-                             "Place ExitTrigger objects at their real world positions.");
+            Debug.LogWarning($"[MinimapUI] Could not auto-detect regionLength (maxZ={maxZ:F1}, count={count}).");
         }
     }
 
@@ -207,6 +216,10 @@ public class MinimapUI : MonoBehaviour
     void HandleRegionChanged(RegionDefinition region)
     {
         currentRegionIndex = region.regionIndex - 1;
+
+        // Keep journeyStartZ in sync with sequential world layout
+        if (useJourneyProgress)
+            UpdateJourneyStart(currentRegionIndex);
 
         ApplyOverlayColors(currentRegionIndex);
 
