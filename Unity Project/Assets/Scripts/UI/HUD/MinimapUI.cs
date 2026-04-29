@@ -100,6 +100,12 @@ public class MinimapUI : MonoBehaviour
 
     void Awake()
     {
+        panelRect = GetComponent<RectTransform>();
+        smallAnchorMin = panelRect.anchorMin;
+        smallAnchorMax = panelRect.anchorMax;
+        smallOffsetMin = panelRect.offsetMin;
+        smallOffsetMax = panelRect.offsetMax;
+
         if (mapImage == null) return;
         mapRect = mapImage.rectTransform;
 
@@ -129,6 +135,30 @@ public class MinimapUI : MonoBehaviour
             }
         }
     }
+
+    [Header("Expanded View Settings")]
+    [Tooltip("Width of the panel when expanded")]
+    [SerializeField] float expandedWidth = 400f;
+    [Tooltip("Padding from top/bottom/right when expanded")]
+    [SerializeField] float expandedPadding = 40f;
+    [Tooltip("Animation speed for expanding/collapsing")]
+    [SerializeField] float expandSpeed = 5f;
+
+    RectTransform panelRect;
+    Vector2 smallAnchorMin;
+    Vector2 smallAnchorMax;
+    Vector2 smallOffsetMin;
+    Vector2 smallOffsetMax;
+    float expandProgress = 0f;
+
+
+    [Header("Zoom Settings")]
+    [Tooltip("How much to zoom in when centered on the player in normal play.")]
+    [SerializeField] float zoomScale = 4f;
+
+    [Tooltip("Toggle the large map view.")]
+    public bool isZoomedOut = false;
+
 
     void OnEnable()  => RegionManager.OnRegionChanged += HandleRegionChanged;
     void OnDisable() => RegionManager.OnRegionChanged -= HandleRegionChanged;
@@ -277,23 +307,42 @@ public class MinimapUI : MonoBehaviour
 
     void Update()
     {
-        if (playerTransform == null || mapRect == null || playerMarker == null) return;
+        if (playerTransform == null || mapRect == null || playerMarker == null || panelRect == null) return;
+
+        if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.mKey.wasPressedThisFrame)
+        {
+            isZoomedOut = !isZoomedOut;
+        }
+
+        // Expand/Collapse animation
+        float targetProgress = isZoomedOut ? 1f : 0f;
+        expandProgress = Mathf.MoveTowards(expandProgress, targetProgress, expandSpeed * Time.deltaTime);
+        float t = Mathf.SmoothStep(0f, 1f, expandProgress);
+
+        Vector2 largeAnchorMin = new Vector2(1, 0);
+        Vector2 largeAnchorMax = new Vector2(1, 1);
+        Vector2 largeOffsetMax = new Vector2(-expandedPadding, -expandedPadding);
+        Vector2 largeOffsetMin = new Vector2(-expandedWidth - expandedPadding, expandedPadding);
+
+        panelRect.anchorMin = Vector2.Lerp(smallAnchorMin, largeAnchorMin, t);
+        panelRect.anchorMax = Vector2.Lerp(smallAnchorMax, largeAnchorMax, t);
+        panelRect.offsetMin = Vector2.Lerp(smallOffsetMin, largeOffsetMin, t);
+        panelRect.offsetMax = Vector2.Lerp(smallOffsetMax, largeOffsetMax, t);
 
         ComputeSpriteSize();
+        // Update overlays so their rects scale properly during panel expansion
+        LayoutRegionOverlays();
 
         Vector3 world = playerTransform.position;
 
-        float tx = Mathf.Clamp01(Mathf.InverseLerp(worldMin.x, worldMax.x, world.x));
+        // Flipped X mapping to fix chirality (mirrored map) so turning feels correct
+        float tx = Mathf.Clamp01(Mathf.InverseLerp(worldMax.x, worldMin.x, world.x));
 
         float tz;
         if (useJourneyProgress && regionLength > 0f)
         {
-            // How far through this region's physical Z range (0 = spawn, 1 = ExitTrigger)
             float withinRegion = Mathf.Clamp01((world.z - journeyStartZ) / regionLength);
-
-            // Map into the active band's animated UV range
             var (bandMin, bandMax) = GetBandRect(currentRegionIndex);
-            // Top of band = start of region, bottom = exit trigger
             tz = Mathf.Lerp(bandMax, bandMin, withinRegion);
         }
         else
@@ -301,17 +350,38 @@ public class MinimapUI : MonoBehaviour
             tz = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, world.z));
         }
 
-        playerMarker.anchoredPosition = new Vector2(
+        Vector2 markerPos = new Vector2(
             (tx - 0.5f) * spriteSize.x,
             (tz - 0.5f) * spriteSize.y);
+            
+        playerMarker.anchoredPosition = markerPos;
+
+        float heading = 0f;
+        if (playerTransform != null)
+        {
+            Vector3 fwd = playerTransform.forward;
+            heading = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
+        }
 
         if (rotateWithHeading)
         {
-            Vector3 fwd     = playerTransform.forward;
-            float   heading = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
-            // heading + 180: sprite has head at top; +Z (south/forward) → head down
-            playerMarker.localRotation = Quaternion.Euler(0f, 0f, heading + 180f);
+            // Corrected rotation to ensure the marker points in the direction of movement
+            playerMarker.localRotation = Quaternion.Euler(0f, 0f, 180f - heading);
         }
+
+        // Handle Zoom, Rotation, and Centering Smoothly
+        float currentZoom = Mathf.Lerp(zoomScale, 1f, t);
+        mapRect.localScale = new Vector3(currentZoom, currentZoom, 1f);
+        
+        // Target map rotation exactly counters heading to keep whale pointing UP
+        float targetMapRot = heading + 180f;
+        float currentMapRot = Mathf.LerpAngle(targetMapRot, 0f, t);
+        mapRect.localRotation = Quaternion.Euler(0f, 0f, currentMapRot);
+
+        Vector3 rotatedOffset = Quaternion.Euler(0f, 0f, currentMapRot) * (new Vector3(markerPos.x, markerPos.y, 0f) * currentZoom);
+        Vector2 targetMapPos = new Vector2(-rotatedOffset.x, -rotatedOffset.y);
+        
+        mapRect.anchoredPosition = Vector2.Lerp(targetMapPos, Vector2.zero, t);
     }
 
     // ─────────────────────────────────────────────────────── Overlay layout ───
