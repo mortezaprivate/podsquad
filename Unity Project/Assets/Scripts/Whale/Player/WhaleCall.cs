@@ -63,7 +63,7 @@ public class WhaleCall : MonoBehaviour
     {
         cooldownTimer -= Time.deltaTime;
 
-        if (input != null && input.callPressed && cooldownTimer <= 0f)
+        if (IsGameplayActive() && input != null && input.callPressed && cooldownTimer <= 0f)
             SendPing();
     }
 
@@ -75,7 +75,7 @@ public class WhaleCall : MonoBehaviour
     /// </summary>
     public void TryCall()
     {
-        if (cooldownTimer <= 0f)
+        if (IsGameplayActive() && cooldownTimer <= 0f)
             SendPing();
     }
 
@@ -104,6 +104,9 @@ public class WhaleCall : MonoBehaviour
 
     void SendPing()
     {
+        if (!IsGameplayActive())
+            return;
+
         cooldownTimer = pingCooldown;
         OnPingSent?.Invoke();
 
@@ -150,6 +153,13 @@ public class WhaleCall : MonoBehaviour
                 whaleName = whaleName
             });
         }
+    }
+
+    bool IsGameplayActive()
+    {
+        return GameManager.Instance == null ||
+               (GameManager.Instance.state != GameState.GameOver &&
+                GameManager.Instance.state != GameState.Paused);
     }
 
     // ── Ripple pool ───────────────────────────────────────────────────────

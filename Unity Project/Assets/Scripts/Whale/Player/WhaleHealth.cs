@@ -6,16 +6,24 @@ public class WhaleHealth : MonoBehaviour
     public float maxHealth = 100f;
     public float currentHealth;
     public float damageFromShip = 25f;
+
+    public float damageFromPlastic = 10f;
     public float damageCooldown = 1.0f;
     
     private float lastDamageTime = -100f;
     public Image healthBarUI;
+    public GameOverScreenUI gameOverScreen;
     private float maxBarWidth;
 
     void Start()
     {
         // Starting Health
         currentHealth = maxHealth;
+
+        if (gameOverScreen == null)
+        {
+            gameOverScreen = FindObjectOfType<GameOverScreenUI>();
+        }
         
         // Record the maximum width of the UI bar so we know how long 100% is
         if (healthBarUI != null)
@@ -68,7 +76,7 @@ public class WhaleHealth : MonoBehaviour
 
         if (currentHealth == 0)
         {
-            Debug.Log("The whale has drowned!");
+            Debug.Log("Whale has drowned!");
         }
     }
 
@@ -95,6 +103,9 @@ public class WhaleHealth : MonoBehaviour
         if (other.gameObject.CompareTag("Ship"))
         {
             TakeDamage(damageFromShip);
+        } else if (other.gameObject.CompareTag("Plastic"))
+        {
+            TakeDamage(damageFromPlastic);
         }
     }
 }
