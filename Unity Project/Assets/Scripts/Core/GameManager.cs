@@ -105,8 +105,16 @@ public class GameManager : MonoBehaviour
         state = newState;
         OnStateChanged?.Invoke(newState);
 
+
+        // Game over
         if (newState == GameState.GameOver || newState == GameState.Victory)
         {
+
+            if (GameOverScreenUI.Instance != null)
+                {
+                    GameOverScreenUI.Instance.Show();
+                }
+            
             EventBus.Publish(new MigrationCompleteEvent
             {
                 companionsSurvived = CountLivingCompanions(),

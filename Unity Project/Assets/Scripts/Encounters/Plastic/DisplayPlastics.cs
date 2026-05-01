@@ -105,6 +105,8 @@ public class DisplayPlastics : MonoBehaviour
 
             GameObject spawnedObject = Instantiate(prefab, spawn, Quaternion.identity);
 
+            spawnedObject.tag = "Plastic";
+
             // Sets the colour and scale depending on the data from the backend
             Color color = getColorFromString(item.PlasticData[0].Colour);
 
