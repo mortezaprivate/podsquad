@@ -105,6 +105,8 @@ public class GameManager : MonoBehaviour
         state = newState;
         OnStateChanged?.Invoke(newState);
 
+
+        // Game over
         if (newState == GameState.GameOver || newState == GameState.Victory)
         {
 
