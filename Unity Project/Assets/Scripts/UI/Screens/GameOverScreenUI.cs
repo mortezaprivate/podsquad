@@ -12,7 +12,6 @@ public class GameOverScreenUI : MonoBehaviour
     [SerializeField] Button exitButton;
 
     CanvasGroup canvasGroup;
-    bool isShowing;
 
     void Awake()
     {
@@ -33,25 +32,18 @@ public class GameOverScreenUI : MonoBehaviour
     }
 
     public void Show()
-    {
-        if (isShowing) return;
-        isShowing = true;
-        
+    {        
+        // Stop time and show cursor
         Time.timeScale = 0f;
         SetCursorState(visible: true);
-
-        if (GameManager.Instance != null)
-        {
-            GameManager.Instance.SetState(GameState.GameOver);
-        }
-
         ToggleVisibility(true);
     }
 
     public void RestartGame()
     {
+        // Resume time and hide cursor to resume
         Time.timeScale = 1f;
-        SetCursorState(visible: false);
+        SetCursorState(false);
 
         if (GameManager.Instance != null)
         {

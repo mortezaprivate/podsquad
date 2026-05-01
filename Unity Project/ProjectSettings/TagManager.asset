@@ -6,6 +6,7 @@ TagManager:
   tags:
   - Ship
   - Wave
+  - Plastic
   layers:
   - Default
   - TransparentFX
