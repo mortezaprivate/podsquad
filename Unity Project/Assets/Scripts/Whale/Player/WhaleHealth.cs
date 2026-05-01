@@ -58,6 +58,7 @@ public class WhaleHealth : MonoBehaviour
 
         if (currentHealth <= 0)
         {
+            gameOverScreen.Show();
             Debug.Log("Whale has died!");
         }
     }
@@ -76,6 +77,7 @@ public class WhaleHealth : MonoBehaviour
 
         if (currentHealth == 0)
         {
+            gameOverScreen.Show();
             Debug.Log("Whale has drowned!");
         }
     }

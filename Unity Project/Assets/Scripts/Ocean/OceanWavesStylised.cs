@@ -23,6 +23,8 @@ public class OceanWavesStylised : MonoBehaviour
     int[] tris;
     float[] heightCache;
 
+    public Material oceanMaterial;
+
     void OnEnable() => BuildMesh();
     
     void OnValidate() 
@@ -83,6 +85,13 @@ public class OceanWavesStylised : MonoBehaviour
         mesh.vertices  = verts;
         mesh.triangles = tris;
         mesh.RecalculateNormals(0f);
+
+        // Assign material for the ocean surface (Helps with restarting the game)
+        MeshRenderer renderer = GetComponent<MeshRenderer>();
+        if (renderer != null && oceanMaterial != null)
+        {
+            renderer.sharedMaterial = oceanMaterial;
+        }
     }
 
     public float SampleHeight(float x, float z, float t)

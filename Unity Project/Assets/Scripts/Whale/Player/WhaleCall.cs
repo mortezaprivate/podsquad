@@ -155,6 +155,7 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
+    // This checks gameplay state in case game is already over
     bool IsGameplayActive()
     {
         return GameManager.Instance == null ||
