@@ -35,8 +35,8 @@ public class BabyWhaleFollower : MonoBehaviour
 
     [Header("Whisper")]
     [SerializeField] private AudioClip[] whisperSounds;
-    //public WhisperVisual whisperVisualPrefab;
-    //public Transform whisperOrigin;
+    public WhisperVisual whisperVisualPrefab;
+    public Transform whisperOrigin;
 
 
     void Start()
@@ -160,7 +160,6 @@ public class BabyWhaleFollower : MonoBehaviour
                 // Play whisper response
                 SoundFXManager.instance.PlayWhaleCall(whisperSounds, transform, 0.6f, 0.3f, 1f);
 
-                /*
                 if (whisperVisualPrefab != null && whisperOrigin != null)
                 {
                     WhisperVisual visual = Instantiate(
@@ -173,7 +172,6 @@ public class BabyWhaleFollower : MonoBehaviour
                     visual.transform.localPosition = Vector3.zero;
                     visual.transform.localRotation = Quaternion.identity;
                 }
-                */
             }
         }
     }

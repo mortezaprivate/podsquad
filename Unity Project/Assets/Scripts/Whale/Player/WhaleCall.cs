@@ -23,8 +23,8 @@ public class WhaleCall : MonoBehaviour
 
     [Header("Whisper")]
     public BabyWhaleFollower babyWhale;
-    //public WhisperVisual whisperVisualPrefab;
-    //public Transform whisperOrigin;
+    public WhisperVisual whisperVisualPrefab;
+    public Transform whisperOrigin;
 
     [Header("Ripple Effect")]
     [Tooltip("Prefab with a WhaleSingRipple component. See WhaleSingRipple.cs for prefab setup steps.")]
@@ -106,7 +106,7 @@ public class WhaleCall : MonoBehaviour
         {
             UpdateWhaleAudioEffects();
 
-            //SpawnWhisperVisual(whisperOrigin);
+            SpawnWhisperVisual(whisperOrigin);
 
             // Returns the actual clip played
             AudioClip playedClip = SoundFXManager.instance.PlayWhaleCall(whisperSounds, transform, 0.6f, 0.3f, 1f);
@@ -245,7 +245,7 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
-    /*
+    
     void SpawnWhisperVisual(Transform origin)
     {
         if (whisperVisualPrefab == null || origin == null) return;
@@ -259,8 +259,9 @@ public class WhaleCall : MonoBehaviour
         visual.transform.SetParent(origin);
         visual.transform.localPosition = Vector3.zero;
         visual.transform.localRotation = Quaternion.identity;
+        visual.transform.localScale = Vector3.one * 2f;
     }
-    */
+    
 
     // ── Whale Call Distortion ───────────────────────────────────────────────────────
 

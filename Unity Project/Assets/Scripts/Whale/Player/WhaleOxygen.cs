@@ -61,7 +61,7 @@ public class WhaleOxygen : MonoBehaviour
             // JUST surfaced (transition check)
             if (wasUnderwater && Time.time - lastSurfacingSoundTime >= surfacingSoundCooldown)
             {
-                SoundFXManager.instance.PlayRandomSoundFXClipWithFade(surfacingSounds, transform, 0.6f, 0.3f, 1f, null, soundFXAudioMixer);
+                SoundFXManager.instance.PlayRandomSoundFXClipWithFade(surfacingSounds, transform, 0.4f, 0.3f, 1f, null, soundFXAudioMixer);
                 lastSurfacingSoundTime = Time.time;
             }
 
