@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class WhaleMovement : MonoBehaviour
@@ -10,6 +11,10 @@ public class WhaleMovement : MonoBehaviour
     public float pitchSmoothing = 5f;
     public float verticalSpeed = 2f;
 
+    // Below is related to the fish net entanglement
+    public bool isStuck = false;
+    public bool isBeingPushed = false;
+    public bool isBeingCut = false;
     [HideInInspector] public float currentSpeed = 0f;
     [HideInInspector] public float speedMultiplier = 1f;
     [HideInInspector] public bool movementLocked = false;
@@ -24,6 +29,34 @@ public class WhaleMovement : MonoBehaviour
         // Morteza: Modified this bit for the whale to escape the wave
         // Morteza: If this is a problem then let me know so we can find another solution
         if (movementLocked) { currentSpeed = 0f; return; }
+
+        // Morteza: the below block of code relates to the whale being stuck in the fishing net
+        // If Whale is stuck, ignore all movement input
+        if (isStuck)
+        {
+            currentSpeed = 0f;
+            return;
+        }
+
+        // If helper whale is pushing us upward
+        if (isBeingPushed)
+        {
+            transform.position += Vector3.up * 0.5f * Time.deltaTime;
+            return;
+        }
+
+        // If humans are cutting the net
+        if (isBeingCut)
+        {
+            // Small wiggle animation
+            transform.rotation = Quaternion.Euler(
+                Mathf.Sin(Time.time * 5f) * 5f,
+                currentYaw,
+                currentBank
+            );
+            return;
+        }
+        // Morteza: codes relating to fish net entanglement ends here
 
         // --- Get camera direction from its actual forward (accounts for shoulder offset) ---
         Camera mainCam = Camera.main;
@@ -104,4 +137,49 @@ public class WhaleMovement : MonoBehaviour
             transform.rotation = Quaternion.Euler(currentPitch, currentYaw, currentBank);
         }
     }
+
+    public void EnterStuckState()
+    {
+        isStuck = true;
+        movementLocked = true;
+        rotationLocked = true;
+
+        // Optional: play animation or sound
+        Debug.Log("Whale is now stuck in the net.");
+    }
+
+    public void PlayDistressAnimation()
+    {
+        // Simple wiggle or tail slap
+        Debug.Log("Whale distress call triggered.");
+    }
+
+    public void BeginSurfacePush()
+    {
+        isStuck = false;
+        isBeingPushed = true;
+        movementLocked = true;
+        rotationLocked = true;
+
+        Debug.Log("Helper whale is pushing the whale upward.");
+    }
+
+    public void PlayCuttingAnimation()
+    {
+        isBeingCut = true;
+        Debug.Log("Humans are cutting the net.");
+    }
+
+    public void ExitStuckState()
+    {
+        isStuck = false;
+        isBeingPushed = false;
+        isBeingCut = false;
+
+        movementLocked = false;
+        rotationLocked = false;
+
+        Debug.Log("Whale is free again!");
+    }
+
 }
