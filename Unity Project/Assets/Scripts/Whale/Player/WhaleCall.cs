@@ -12,7 +12,7 @@ using UnityEngine.Audio;
 public class WhaleCall : MonoBehaviour
 {
     [Header("Ping Settings")]
-    public float pingRange    = 80f;
+    public float pingRange = 80f;
     public float pingCooldown = 3f;
     public float whisperRange = 15f;      // mother-calf short-range call
 
@@ -20,6 +20,11 @@ public class WhaleCall : MonoBehaviour
     [SerializeField] private AudioClip[] singSounds;
     [SerializeField] private AudioClip[] whisperSounds;
     [SerializeField] private AudioMixer whaleAudioMixer;
+
+    [Header("Whisper")]
+    public BabyWhaleFollower babyWhale;
+    //public WhisperVisual whisperVisualPrefab;
+    //public Transform whisperOrigin;
 
     [Header("Ripple Effect")]
     [Tooltip("Prefab with a WhaleSingRipple component. See WhaleSingRipple.cs for prefab setup steps.")]
@@ -43,12 +48,12 @@ public class WhaleCall : MonoBehaviour
     }
 
     // C# events
-    public event Action         OnPingSent;
+    public event Action OnPingSent;
     public event Action<string> OnResponseReceived;  // companion name
 
     // ── Internal ──────────────────────────────────────────────────────────
-    WhaleInput       input;
-    float            cooldownTimer;
+    WhaleInput input;
+    float cooldownTimer;
     WhaleSingRipple[] ripplePool;
 
     // ── Lifecycle ──────────────────────────────────────────────────────────
@@ -63,8 +68,11 @@ public class WhaleCall : MonoBehaviour
     {
         cooldownTimer -= Time.deltaTime;
 
-        if (IsGameplayActive() && input != null && input.callPressed && cooldownTimer <= 0f)
+        if (input != null && input.callPressed && cooldownTimer <= 0f)
             SendPing();
+
+        if (input != null && input.interactPressed && cooldownTimer <= 0f)
+            SendWhisper();
     }
 
     // ── Public API ────────────────────────────────────────────────────────
@@ -75,38 +83,69 @@ public class WhaleCall : MonoBehaviour
     /// </summary>
     public void TryCall()
     {
-        if (IsGameplayActive() && cooldownTimer <= 0f)
+        if (cooldownTimer <= 0f)
             SendPing();
     }
 
     /// <summary>
-    /// Short-range "whisper" to calf. Triggered by interact input (F key) near calf.
+    /// Short-range whisper from the mother whale to the baby whale.
+    /// Triggered by interact input (F key) near calf.
     /// </summary>
     public void SendWhisper()
     {
-        var hits = Physics.OverlapSphere(transform.position, whisperRange);
-        foreach (var hit in hits)
+        if (babyWhale == null)
         {
-            var npcAI = hit.GetComponent<NPCWhaleAI>();
-            if (npcAI != null && npcAI.whaleType == "calf")
-            {
-                OnResponseReceived?.Invoke(npcAI.whaleName);
-                EventBus.Publish(new WhaleCallResponseEvent
-                {
-                    origin    = hit.transform.position,
-                    whaleName = npcAI.whaleName
-                });
-            }
+            Debug.LogWarning("Baby whale reference not assigned on WhaleCall.");
+            return;
         }
+
+        float delay = 0f;
+
+        // ── Audio ─────────────────────────────────────────────────────────
+        if (whisperSounds != null && whisperSounds.Length > 0)
+        {
+            UpdateWhaleAudioEffects();
+
+            //SpawnWhisperVisual(whisperOrigin);
+
+            // Returns the actual clip played
+            AudioClip playedClip = SoundFXManager.instance.PlayWhaleCall(whisperSounds, transform, 0.6f, 0.3f, 1f);
+
+            if (playedClip != null)
+                delay = playedClip.length;
+        }
+
+        if (!babyWhale.CanWhisper())
+        {
+            Debug.Log("Baby whale is too far away to respond.");
+            return;
+        }
+
+        StartCoroutine(DelayedWhisperResponse(delay));
     }
+
+    System.Collections.IEnumerator DelayedWhisperResponse(float delay)
+    {
+        float reactionDelay = UnityEngine.Random.Range(0.4f, 0.8f);
+
+        yield return new WaitForSeconds(delay + reactionDelay);
+
+        babyWhale.Whisper();
+
+        OnResponseReceived?.Invoke("Baby Whale");
+
+        EventBus.Publish(new WhaleCallResponseEvent
+        {
+            origin = babyWhale.transform.position,
+            whaleName = "Baby Whale"
+        });
+    }
+
 
     // ── Core ping logic ───────────────────────────────────────────────────
 
     void SendPing()
     {
-        if (!IsGameplayActive())
-            return;
-
         cooldownTimer = pingCooldown;
         OnPingSent?.Invoke();
 
@@ -149,18 +188,10 @@ public class WhaleCall : MonoBehaviour
 
             EventBus.Publish(new WhaleCallResponseEvent
             {
-                origin    = hit.transform.position,
+                origin = hit.transform.position,
                 whaleName = whaleName
             });
         }
-    }
-
-    // This checks gameplay state in case game is already over
-    bool IsGameplayActive()
-    {
-        return GameManager.Instance == null ||
-               (GameManager.Instance.state != GameState.GameOver &&
-                GameManager.Instance.state != GameState.Paused);
     }
 
     // ── Ripple pool ───────────────────────────────────────────────────────
@@ -213,6 +244,23 @@ public class WhaleCall : MonoBehaviour
             ripplePool[i].Activate(rippleOrigin, ringRadius, distort, frag, ringDur, delay);
         }
     }
+
+    /*
+    void SpawnWhisperVisual(Transform origin)
+    {
+        if (whisperVisualPrefab == null || origin == null) return;
+
+        WhisperVisual visual = Instantiate(
+            whisperVisualPrefab,
+            origin.position,
+            origin.rotation
+        );
+
+        visual.transform.SetParent(origin);
+        visual.transform.localPosition = Vector3.zero;
+        visual.transform.localRotation = Quaternion.identity;
+    }
+    */
 
     // ── Whale Call Distortion ───────────────────────────────────────────────────────
 

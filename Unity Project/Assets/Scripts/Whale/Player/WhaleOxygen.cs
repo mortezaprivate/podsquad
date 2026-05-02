@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 public class WhaleOxygen : MonoBehaviour
 {
@@ -7,8 +8,17 @@ public class WhaleOxygen : MonoBehaviour
     public float oxygenDrainRate = 15f;
     public float oxygenRefillRate = 30f;
     public float drownDamageRate = 15f;
+    public float oceanSurfaceOffset = 1.1f;
     public Transform oceanSurface;
     public UnityEngine.UI.Image oxygenBarUI;
+
+    public AudioClip[] surfacingSounds;
+    public float surfacingSoundCooldown = 2f;
+    public AudioMixerGroup soundFXAudioMixer;
+
+
+    private bool wasUnderwater = false;
+    private float lastSurfacingSoundTime = -999f;
     
     // Flag to prevent the console from spamming 
     private bool outOfOxygenLogged = false;
@@ -35,21 +45,34 @@ public class WhaleOxygen : MonoBehaviour
             return;
         }
 
-        // Check position of the whale and ocean
-        if (transform.position.y < oceanSurface.position.y)
+        // Determine state
+        bool isUnderwater = transform.position.y < (oceanSurface.position.y - oceanSurfaceOffset);
+
+        if (isUnderwater)
         {
-            // Whale is under water, so drain
+            // Drain oxygen
             currentOxygen -= oxygenDrainRate * Time.deltaTime;
+
+            // Track that we are underwater
+            wasUnderwater = true;
         }
         else
         {
-            // Whale is above water, so refill
+            // JUST surfaced (transition check)
+            if (wasUnderwater && Time.time - lastSurfacingSoundTime >= surfacingSoundCooldown)
+            {
+                SoundFXManager.instance.PlayRandomSoundFXClipWithFade(surfacingSounds, transform, 0.6f, 0.3f, 1f, null, soundFXAudioMixer);
+                lastSurfacingSoundTime = Time.time;
+            }
+
+            wasUnderwater = false;
+
+            // Refill oxygen
             currentOxygen += oxygenRefillRate * Time.deltaTime;
-            
-            // Reset flag when above 0
+
             if (currentOxygen > 0)
             {
-               outOfOxygenLogged = false; 
+                outOfOxygenLogged = false;
             }
         }
 

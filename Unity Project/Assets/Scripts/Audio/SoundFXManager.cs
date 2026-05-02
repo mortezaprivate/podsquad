@@ -22,7 +22,7 @@ public class SoundFXManager : MonoBehaviour
         }
     }
 
-    public AudioSource PlaySoundFXClip(AudioClip audioClip, Transform spawnTransform, float volume, 
+    public AudioClip PlaySoundFXClip(AudioClip audioClip, Transform spawnTransform, float volume, 
         float? duration = null, AudioMixerGroup mixerGroup = null)
     {
         // Spawn in gameObject
@@ -52,10 +52,10 @@ public class SoundFXManager : MonoBehaviour
             Destroy(audioSource.gameObject, audioClip.length);
         }
 
-        return audioSource;
+        return audioSource.clip;
     }
 
-    public AudioSource PlayRandomSoundFXClip(AudioClip[] audioClips, Transform spawnTransform, 
+    public AudioClip PlayRandomSoundFXClip(AudioClip[] audioClips, Transform spawnTransform, 
         float volume, AudioMixerGroup mixerGroup = null)
     {
         // Check audio clips have been provided
@@ -70,7 +70,7 @@ public class SoundFXManager : MonoBehaviour
         return PlaySoundFXClip(audioClips[rand], spawnTransform, volume, null, mixerGroup);
     }
 
-    public AudioSource PlaySoundFXClipWithFade(AudioClip audioClip, Transform spawnTransform, float targetVolume,
+    public AudioClip PlaySoundFXClipWithFade(AudioClip audioClip, Transform spawnTransform, float targetVolume,
         float fadeInTime = 0f, float fadeOutTime = 0f, float? duration = null, AudioMixerGroup mixerGroup = null)
     {
         if (audioClip == null)
@@ -94,10 +94,10 @@ public class SoundFXManager : MonoBehaviour
 
         StartCoroutine(HandlePlayback(audioSource, targetVolume, fadeInTime, fadeOutTime, duration));
 
-        return audioSource;
+        return audioSource.clip;
     }
 
-    public AudioSource PlayRandomSoundFXClipWithFade(AudioClip[] audioClips, Transform spawnTransform, float targetVolume,
+    public AudioClip PlayRandomSoundFXClipWithFade(AudioClip[] audioClips, Transform spawnTransform, float targetVolume,
         float fadeInTime = 0f, float fadeOutTime = 0f, float? duration = null, AudioMixerGroup mixerGroup = null)
     {
         // Check audio clips have been provided
@@ -112,7 +112,7 @@ public class SoundFXManager : MonoBehaviour
         return PlaySoundFXClipWithFade(audioClips[rand], spawnTransform, targetVolume, fadeInTime, fadeOutTime, duration, mixerGroup);
     }
 
-    public AudioSource PlayWhaleCall(AudioClip[] audioClips, Transform spawnTransform, float targetVolume,
+    public AudioClip PlayWhaleCall(AudioClip[] audioClips, Transform spawnTransform, float targetVolume,
         float fadeInTime = 0f, float fadeOutTime = 0f, float? duration = null)
     {
         return PlayRandomSoundFXClipWithFade(audioClips, spawnTransform, targetVolume, fadeInTime, fadeOutTime, duration, whaleMixerGroup);

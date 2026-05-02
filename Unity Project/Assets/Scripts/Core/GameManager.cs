@@ -71,6 +71,7 @@ public class GameManager : MonoBehaviour
 
     [Header("Environment Variables")]
     public EnvironmentState environment = new EnvironmentState();
+    private float maxBoatNoiseThisFrame = 0f;
 
     [Header("Whale Gameplay State")]
     public float playerDepth = 0f;          // positive = deeper
@@ -96,6 +97,19 @@ public class GameManager : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+    }
+
+    void Update()
+    {
+        float target = maxBoatNoiseThisFrame;
+
+        environment.BoatNoiseLevel = Mathf.Lerp(
+            environment.BoatNoiseLevel,
+            target,
+            Time.deltaTime * 2f
+        );
+
+        maxBoatNoiseThisFrame = 0f;
     }
 
     // --- Gameplay State ---
@@ -160,6 +174,11 @@ public class GameManager : MonoBehaviour
     public void SetWaterTemperature(float value)
     {
         environment.WaterTemperature = value;
+    }
+
+    public void AddBoatNoiseContribution(float value)
+    {
+        maxBoatNoiseThisFrame = Mathf.Max(maxBoatNoiseThisFrame, value);
     }
 
     // --- Companions ---
