@@ -34,6 +34,7 @@ public class WhaleMovement : MonoBehaviour
         // If Whale is stuck, ignore all movement input
         if (isStuck)
         {
+            Debug.Log("isStuck has been activated");
             currentSpeed = 0f;
             return;
         }
@@ -41,6 +42,7 @@ public class WhaleMovement : MonoBehaviour
         // If helper whale is pushing us upward
         if (isBeingPushed)
         {
+            Debug.Log("isBeingPushed has been activated");
             transform.position += Vector3.up * 0.5f * Time.deltaTime;
             return;
         }
@@ -48,6 +50,7 @@ public class WhaleMovement : MonoBehaviour
         // If humans are cutting the net
         if (isBeingCut)
         {
+            Debug.Log("isBeingCut has been activated");
             // Small wiggle animation
             transform.rotation = Quaternion.Euler(
                 Mathf.Sin(Time.time * 5f) * 5f,
