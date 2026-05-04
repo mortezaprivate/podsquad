@@ -11,6 +11,8 @@ using UnityEngine.Audio;
 /// </summary>
 public class WhaleCall : MonoBehaviour
 {
+
+    public WhaleDistressManager distressManager;
     [Header("Ping Settings")]
     public float pingRange = 80f;
     public float pingCooldown = 3f;
@@ -146,6 +148,7 @@ public class WhaleCall : MonoBehaviour
 
     void SendPing()
     {
+        distressManager.RegisterCall();
         cooldownTimer = pingCooldown;
         OnPingSent?.Invoke();
 
