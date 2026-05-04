@@ -18,3 +18,25 @@ MonoBehaviour:
 
 
 '
+  shallowColor: {r: 0.20, g: 0.55, b: 0.62, a: 0.42}
+  deepColor: {r: 0.04, g: 0.12, b: 0.32, a: 0.72}
+  foamColor: {r: 0.95, g: 0.96, b: 1, a: 1}
+  fogShallow: {r: 0.12, g: 0.35, b: 0.50, a: 1}
+  fogDeep: {r: 0.02, g: 0.04, b: 0.12, a: 1}
+  fogSurface: {r: 0.70, g: 0.76, b: 0.82, a: 1}
+  tintShallow: {r: 0.04, g: 0.12, b: 0.22, a: 0.12}
+  tintDeep: {r: 0.01, g: 0.04, b: 0.12, a: 0.50}
+  volumeShallow: {r: 0.06, g: 0.28, b: 0.42, a: 0.22}
+  volumeDeep: {r: 0.01, g: 0.06, b: 0.18, a: 0.78}
+  causticStrength: 0.15
+  shaftStrength: 0.20
+  fogDensity: 0.018
+  visibilityDepth: 120
+  underwaterFogStart: 0
+  underwaterFogEnd: 130
+  underwaterFogDensity: 0.008
+  maxTintDepth: 45
+  waterTintIntensity: 0.30
+  enableParticles: 0
+  particleColor: {r: 0.6, g: 0.6, b: 0.65, a: 0.3}
+  particleRate: 0

@@ -17,19 +17,25 @@ MonoBehaviour:
   description: 'zone. Boat traffic and tourist encounters.
 
 '
-  shallowColor: {r: 0.4117647, g: 0.9490196, b: 1, a: 1}
-  deepColor: {r: 0.33610713, g: 0.4393217, b: 0.8584906, a: 1}
-  foamColor: {r: 1, g: 1, b: 1, a: 1}
-  fogShallow: {r: 0.22, g: 0.42, b: 0.56, a: 1}
-  fogDeep: {r: 0.01, g: 0.02, b: 0.04, a: 1}
-  fogSurface: {r: 0.7, g: 0.7, b: 0.72, a: 1}
-  tintShallow: {r: 0.04, g: 0.22, b: 0.32, a: 0.18}
-  tintDeep: {r: 0, g: 0.04, b: 0.1, a: 0.8}
-  volumeShallow: {r: 0.05, g: 0.4, b: 0.5, a: 0.25}
-  volumeDeep: {r: 0, g: 0.06, b: 0.18, a: 0.9}
-  causticStrength: 0.2
-  shaftStrength: 0.1
-  fogDensity: 0.042
-  enableParticles: 0
-  particleColor: {r: 0.6, g: 0.55, b: 0.3, a: 0.4}
-  particleRate: 0
+  shallowColor: {r: 0.25, g: 0.58, b: 0.65, a: 0.50}
+  deepColor: {r: 0.08, g: 0.22, b: 0.42, a: 0.72}
+  foamColor: {r: 0.92, g: 0.90, b: 0.85, a: 1}
+  fogShallow: {r: 0.16, g: 0.38, b: 0.48, a: 1}
+  fogDeep: {r: 0.02, g: 0.05, b: 0.10, a: 1}
+  fogSurface: {r: 0.68, g: 0.72, b: 0.74, a: 1}
+  tintShallow: {r: 0.05, g: 0.18, b: 0.25, a: 0.18}
+  tintDeep: {r: 0.01, g: 0.05, b: 0.10, a: 0.65}
+  volumeShallow: {r: 0.06, g: 0.32, b: 0.42, a: 0.28}
+  volumeDeep: {r: 0.01, g: 0.07, b: 0.16, a: 0.85}
+  causticStrength: 0.20
+  shaftStrength: 0.15
+  fogDensity: 0.03
+  visibilityDepth: 80
+  underwaterFogStart: 0
+  underwaterFogEnd: 85
+  underwaterFogDensity: 0.018
+  maxTintDepth: 35
+  waterTintIntensity: 0.50
+  enableParticles: 1
+  particleColor: {r: 0.50, g: 0.48, b: 0.38, a: 0.25}
+  particleRate: 12

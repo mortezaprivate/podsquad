@@ -18,6 +18,9 @@ public class UnderwaterEffect : MonoBehaviour
     public float maxTintDepth    = 25f;
     public float transitionSpeed = 4f;
 
+    [Tooltip("Overall strength of the tint overlay (0 = no tint, 1 = full). Driven per-region.")]
+    public float waterTintIntensity = 1f;
+
     [Header("Volume Size")]
     public float volumeWidth  = 1000f;
     public float volumeHeight = 60f;
@@ -86,7 +89,7 @@ public class UnderwaterEffect : MonoBehaviour
 
         float  depthT      = Mathf.Clamp01(depth / maxTintDepth);
         Color  target      = Color.Lerp(shallowTint, deepTint, depthT);
-        float  targetAlpha = underwater ? target.a : 0f;
+        float  targetAlpha = underwater ? target.a * waterTintIntensity : 0f;
         currentAlpha       = Mathf.Lerp(currentAlpha, targetAlpha, transitionSpeed * Time.deltaTime);
 
         tintOverlay.color = new Color(target.r, target.g, target.b, currentAlpha);

@@ -30,6 +30,25 @@ public class RegionDefinition : ScriptableObject
     [Header("Above-Water Atmosphere")]
     [Range(0f, 0.15f)] public float fogDensity = 0.025f;
 
+    [Header("Water Quality")]
+    [Tooltip("Maximum underwater visibility distance (metres). Lower = murkier water.")]
+    [Range(5f, 200f)] public float visibilityDepth = 60f;
+
+    [Tooltip("Depth at which the underwater fog begins (metres below surface).")]
+    [Range(0f, 50f)] public float underwaterFogStart = 0f;
+
+    [Tooltip("Depth at which the underwater fog fully saturates (metres below surface).")]
+    [Range(5f, 200f)] public float underwaterFogEnd = 80f;
+
+    [Tooltip("Exponential fog density used when submerged. Higher = thicker water.")]
+    [Range(0f, 0.2f)] public float underwaterFogDensity = 0.02f;
+
+    [Tooltip("Depth at which the screen tint reaches full intensity.")]
+    [Range(5f, 100f)] public float maxTintDepth = 25f;
+
+    [Tooltip("Overall strength of the underwater colour tint overlay.")]
+    [Range(0f, 1f)] public float waterTintIntensity = 1f;
+
     [Header("Particles")]
     public bool enableParticles = false;
     public Color particleColor = new Color(0.60f, 0.55f, 0.30f, 0.40f);

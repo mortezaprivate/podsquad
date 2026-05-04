@@ -153,12 +153,20 @@ public class EnvironmentVisuals : MonoBehaviour
         if (underwaterDepth != null)
         {
             underwaterDepth.SetFogColors(v.fogShallow, v.fogDeep, v.fogSurface);
+            underwaterDepth.SetWaterQuality(
+                v.visibilityDepth,
+                v.underwaterFogStart,
+                v.underwaterFogEnd,
+                v.underwaterFogDensity
+            );
         }
 
         if (underwaterEffect != null)
         {
             underwaterEffect.shallowTint = v.tintShallow;
             underwaterEffect.deepTint = v.tintDeep;
+            underwaterEffect.maxTintDepth = v.maxTintDepth;
+            underwaterEffect.waterTintIntensity = v.waterTintIntensity;
         }
 
         TryGrabVolumeMaterial();
@@ -221,6 +229,14 @@ public struct RegionVisualSnapshot
 
     public float fogDensity;
 
+    // Water quality
+    public float visibilityDepth;
+    public float underwaterFogStart;
+    public float underwaterFogEnd;
+    public float underwaterFogDensity;
+    public float maxTintDepth;
+    public float waterTintIntensity;
+
     public bool enableParticles;
     public Color particleColor;
     public float particleRate;
@@ -244,6 +260,13 @@ public struct RegionVisualSnapshot
         shaftStrength = r.shaftStrength;
 
         fogDensity = r.fogDensity;
+
+        visibilityDepth = r.visibilityDepth;
+        underwaterFogStart = r.underwaterFogStart;
+        underwaterFogEnd = r.underwaterFogEnd;
+        underwaterFogDensity = r.underwaterFogDensity;
+        maxTintDepth = r.maxTintDepth;
+        waterTintIntensity = r.waterTintIntensity;
 
         enableParticles = r.enableParticles;
         particleColor = r.particleColor;
@@ -275,6 +298,13 @@ public struct RegionVisualSnapshot
             shaftStrength = Mathf.Lerp(a.shaftStrength, b.shaftStrength, t),
 
             fogDensity = Mathf.Lerp(a.fogDensity, b.fogDensity, t),
+
+            visibilityDepth = Mathf.Lerp(a.visibilityDepth, b.visibilityDepth, t),
+            underwaterFogStart = Mathf.Lerp(a.underwaterFogStart, b.underwaterFogStart, t),
+            underwaterFogEnd = Mathf.Lerp(a.underwaterFogEnd, b.underwaterFogEnd, t),
+            underwaterFogDensity = Mathf.Lerp(a.underwaterFogDensity, b.underwaterFogDensity, t),
+            maxTintDepth = Mathf.Lerp(a.maxTintDepth, b.maxTintDepth, t),
+            waterTintIntensity = Mathf.Lerp(a.waterTintIntensity, b.waterTintIntensity, t),
 
             enableParticles = t >= 0.5f ? b.enableParticles : a.enableParticles,
             particleColor = Color.Lerp(a.particleColor, b.particleColor, t),
