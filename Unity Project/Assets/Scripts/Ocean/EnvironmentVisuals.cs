@@ -30,8 +30,16 @@ public class EnvironmentVisuals : MonoBehaviour
     // ── Transition ────────────────────────────────────────────────────────────
 
     [Header("Transition")]
-    [Tooltip("Seconds for a full quality-to-quality visual crossfade.")]
+    [Tooltip("Seconds for a full quality-to-quality visual crossfade (used after crossing; " +
+             "lookahead blending is position-driven and ignores this during approach).")]
     public float transitionDuration = 3f;
+
+    [Tooltip("Start blending the next region's visuals this many world units before the boundary. " +
+             "Set 0 to disable and use trigger-only blending.")]
+    public float blendStartDistance = 120f;
+
+    [Tooltip("Player/whale transform for look-ahead blending. Auto-found via 'Player' tag if left empty.")]
+    [SerializeField] Transform playerTransform;
 
     // ── Private state ─────────────────────────────────────────────────────────
 
@@ -45,6 +53,9 @@ public class EnvironmentVisuals : MonoBehaviour
     private RegionVisualSnapshot targetVisuals;
 
     private float transitionT = 1f;  // 1 = fully arrived at target
+
+    // Tracks which next-region index we've started a lookahead blend for (-1 = none).
+    private int m_lookaheadRegionIndex = -1;
 
     // Cached shader property IDs
     static readonly int ShallowColorId     = Shader.PropertyToID("_ShallowColor");
@@ -78,6 +89,12 @@ public class EnvironmentVisuals : MonoBehaviour
         // Try to grab the volume material now that UnderwaterEffect.Start() has run.
         TryGrabVolumeMaterial();
 
+        if (playerTransform == null)
+        {
+            var p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) playerTransform = p.transform;
+        }
+
         RegionManager.OnRegionChanged += OnRegionChanged;
 
         if (RegionManager.Instance != null && RegionManager.Instance.CurrentRegion != null)
@@ -94,25 +111,71 @@ public class EnvironmentVisuals : MonoBehaviour
 
     private void Update()
     {
-        if (transitionT >= 1f) return;
+        float posT = GetLookaheadT();
 
-        transitionT = Mathf.Clamp01(
-            transitionT + Time.deltaTime / Mathf.Max(0.001f, transitionDuration)
-        );
-
-        RegionVisualSnapshot lerped = RegionVisualSnapshot.Lerp(
-            currentVisuals,
-            targetVisuals,
-            transitionT
-        );
-
-        ApplyVisuals(lerped);
+        if (posT >= 0f)
+        {
+            // Position-driven: advance t only forward (player can't un-approach the boundary).
+            transitionT = Mathf.Max(transitionT, posT);
+        }
+        else if (transitionT < 1f)
+        {
+            // Time-driven: used after crossing the boundary or when lookahead is disabled.
+            transitionT = Mathf.Clamp01(
+                transitionT + Time.deltaTime / Mathf.Max(0.001f, transitionDuration)
+            );
+        }
 
         if (transitionT >= 1f)
         {
-            currentRegion = targetRegion;
+            currentRegion  = targetRegion;
             currentVisuals = targetVisuals;
+            return;
         }
+
+        float eased = Mathf.SmoothStep(0f, 1f, transitionT);
+        ApplyVisuals(RegionVisualSnapshot.Lerp(currentVisuals, targetVisuals, eased));
+    }
+
+    // Returns position-based t [0, 1] when the player is inside the blend zone
+    // approaching the next region boundary; returns -1 when not applicable.
+    private float GetLookaheadT()
+    {
+        if (blendStartDistance <= 0f || playerTransform == null) return -1f;
+
+        var rm = RegionManager.Instance;
+        if (rm == null) return -1f;
+
+        int nextIdx = rm.CurrentIndex + 1;
+        if (nextIdx >= rm.regions.Length || rm.regions[nextIdx] == null)
+        {
+            m_lookaheadRegionIndex = -1;
+            return -1f;
+        }
+
+        float boundaryZ = (rm.CurrentIndex + 1) * rm.regionLength;
+        float dist      = boundaryZ - playerTransform.position.z;
+
+        // Outside the blend zone or already past the boundary.
+        if (dist <= 0f || dist > blendStartDistance)
+        {
+            if (m_lookaheadRegionIndex == nextIdx)
+                m_lookaheadRegionIndex = -1;
+            return -1f;
+        }
+
+        // Entering the blend zone for this next region for the first time.
+        var nextRegion = rm.regions[nextIdx];
+        if (m_lookaheadRegionIndex != nextIdx)
+        {
+            currentVisuals         = RegionVisualSnapshot.Lerp(currentVisuals, targetVisuals, transitionT);
+            targetRegion           = nextRegion;
+            targetVisuals          = new RegionVisualSnapshot(nextRegion);
+            transitionT            = 0f;
+            m_lookaheadRegionIndex = nextIdx;
+        }
+
+        return 1f - Mathf.Clamp01(dist / blendStartDistance);
     }
 
     private void OnDestroy()
@@ -127,15 +190,18 @@ public class EnvironmentVisuals : MonoBehaviour
     {
         if (newRegion == null) return;
 
-        currentVisuals = RegionVisualSnapshot.Lerp(
-            currentVisuals,
-            targetVisuals,
-            transitionT
-        );
+        m_lookaheadRegionIndex = -1;
 
-        targetRegion = newRegion;
-        targetVisuals = new RegionVisualSnapshot(newRegion);
-        transitionT = 0f;
+        // Lookahead already set this region as the target and is mid-blend —
+        // let it continue rather than restarting from zero.
+        if (targetRegion == newRegion && transitionT < 1f)
+            return;
+
+        // Snapshot wherever we currently are and start a fresh blend toward the new region.
+        currentVisuals = RegionVisualSnapshot.Lerp(currentVisuals, targetVisuals, transitionT);
+        targetRegion   = newRegion;
+        targetVisuals  = new RegionVisualSnapshot(newRegion);
+        transitionT    = 0f;
     }
 
 

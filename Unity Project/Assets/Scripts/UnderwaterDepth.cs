@@ -15,7 +15,8 @@ public class UnderwaterDepth : MonoBehaviour
     [Header("Underwater Fog")]
     [SerializeField] private Color shallowFogColor = new Color(0.22f, 0.42f, 0.56f, 1f);
     [SerializeField] private Color deepFogColor = new Color(0.01f, 0.02f, 0.04f, 1f);
-    [SerializeField] private float maxDepth = 40f;
+    [Tooltip("Should match OceanSeabed.depthEnd (absolute value) so fog grades all the way to the deepest point")]
+    [SerializeField] private float maxDepth = 220f;
 
     [Header("Post Processing Volume")]
     [SerializeField] private Volume postProcessingVolume;

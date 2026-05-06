@@ -20,7 +20,8 @@ public class UnderwaterEffect : MonoBehaviour
 
     [Header("Volume Size")]
     public float volumeWidth  = 1000f;
-    public float volumeHeight = 60f;
+    [Tooltip("Must exceed the deepest seabed point so the cube bottom never appears as a floor")]
+    public float volumeHeight = 260f;
 
     Image      tintOverlay;
     GameObject volumeGO;

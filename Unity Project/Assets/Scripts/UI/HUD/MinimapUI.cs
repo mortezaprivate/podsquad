@@ -53,6 +53,11 @@ public class MinimapUI : MonoBehaviour
     public Vector2 worldMin = new Vector2(-20f, 140f);
     public Vector2 worldMax = new Vector2( 20f, -12f);
 
+    [Header("Map Alignment")]
+    [Tooltip("Normalized area of the sprite that represents the playable route. " +
+             "x/y are bottom-left; width/height are 0..1 sprite fractions.")]
+    [SerializeField] Rect playableMapArea = new Rect(0f, 0f, 1f, 1f);
+
     // ──────────────────────────────────────────────────────────── Marker ───
 
     [Header("Marker")]
@@ -165,8 +170,39 @@ public class MinimapUI : MonoBehaviour
 
     void Start()
     {
+        SyncFromRegionManager();
+
         if (RegionManager.Instance?.CurrentRegion != null)
             HandleRegionChanged(RegionManager.Instance.CurrentRegion);
+    }
+
+    void SyncFromRegionManager()
+    {
+        var rm = RegionManager.Instance;
+        if (rm == null) return;
+
+        // Pull region count and geometry directly from RegionManager so the
+        // minimap automatically scales when those values change.
+        int newTotal = (rm.regions != null && rm.regions.Length > 0) ? rm.regions.Length : totalRegions;
+        if (newTotal != totalRegions)
+        {
+            totalRegions = newTotal;
+            InitBandHeights(currentRegionIndex, animated: false);
+        }
+
+        // Z length — prefer RegionManager over auto-detect / manual override
+        if (rm.regionLength > 0f)
+        {
+            regionLength = rm.regionLength;
+            autoDetectRegionLength = false; // no need to scan triggers any more
+        }
+
+        // X bounds: RegionManager stores half-width so full range is ±regionHalfWidth
+        worldMin.x = -rm.regionHalfWidth;
+        worldMax.x =  rm.regionHalfWidth;
+
+        ComputeSpriteSize();
+        LayoutRegionOverlays();
     }
 
     // ────────────────────────────────── Band-height helpers ─────────────────
@@ -350,9 +386,7 @@ public class MinimapUI : MonoBehaviour
             tz = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, world.z));
         }
 
-        Vector2 markerPos = new Vector2(
-            (tx - 0.5f) * spriteSize.x,
-            (tz - 0.5f) * spriteSize.y);
+        Vector2 markerPos = MapUvToLocal(tx, tz);
             
         playerMarker.anchoredPosition = markerPos;
 
@@ -415,19 +449,44 @@ public class MinimapUI : MonoBehaviour
             if (overlay == null) continue;
 
             var (yMin, yMax) = GetBandRect(i);
-            float h       = (yMax - yMin) * spriteSize.y;
-            float yCenter = ((yMin + yMax) * 0.5f - 0.5f) * spriteSize.y;
+            Rect routeRect = GetPlayableMapArea();
+
+            float overlayYMin = routeRect.yMin + yMin * routeRect.height;
+            float overlayYMax = routeRect.yMin + yMax * routeRect.height;
+            float h           = (overlayYMax - overlayYMin) * spriteSize.y;
+            float xCenter     = (routeRect.center.x - 0.5f) * spriteSize.x;
+            float yCenter     = ((overlayYMin + overlayYMax) * 0.5f - 0.5f) * spriteSize.y;
 
             var rt = overlay.rectTransform;
             rt.anchorMin        = new Vector2(0.5f, 0.5f);
             rt.anchorMax        = new Vector2(0.5f, 0.5f);
             rt.pivot            = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta        = new Vector2(spriteSize.x, h);
-            rt.anchoredPosition = new Vector2(0f, yCenter);
+            rt.sizeDelta        = new Vector2(spriteSize.x * routeRect.width, h);
+            rt.anchoredPosition = new Vector2(xCenter, yCenter);
 
             if (drawOverlayBorders && overlay.sprite == null)
                 overlay.sprite = BuildBorderSprite(overlayBorderColor);
         }
+    }
+
+    Rect GetPlayableMapArea()
+    {
+        float x = Mathf.Clamp01(playableMapArea.x);
+        float y = Mathf.Clamp01(playableMapArea.y);
+        float w = Mathf.Clamp(playableMapArea.width, 0.001f, 1f - x);
+        float h = Mathf.Clamp(playableMapArea.height, 0.001f, 1f - y);
+        return new Rect(x, y, w, h);
+    }
+
+    Vector2 MapUvToLocal(float tx, float ty)
+    {
+        Rect routeRect = GetPlayableMapArea();
+        float mapX = routeRect.xMin + Mathf.Clamp01(tx) * routeRect.width;
+        float mapY = routeRect.yMin + Mathf.Clamp01(ty) * routeRect.height;
+
+        return new Vector2(
+            (mapX - 0.5f) * spriteSize.x,
+            (mapY - 0.5f) * spriteSize.y);
     }
 
     // ──────────────────────────────────────── Public / editor-tool hooks ───
