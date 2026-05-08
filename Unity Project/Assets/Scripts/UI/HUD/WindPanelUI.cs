@@ -1,5 +1,9 @@
 using UnityEngine;
+using UnityEngine.Networking;
+using System.Collections;
 using TMPro;
+using System.Collections.Generic;
+using System;
 
 public class WindPanelUI : MonoBehaviour
 {
@@ -10,14 +14,14 @@ public class WindPanelUI : MonoBehaviour
     public Transform playerCamera;
 
     [Header("Live Data")]
-    public string windDirection = "SE";
+    public string windDirection = "S";
     public float windSpeed = 33f;
 
     private float worldAngle;
 
     void Start()
     {
-        UpdateCurrentUI();
+        StartCoroutine(GetLiveData());
     }
 
     void Update()
@@ -63,5 +67,38 @@ public class WindPanelUI : MonoBehaviour
         }
 
         return 0;
+    }
+
+        IEnumerator GetLiveData()
+    {
+        // URL that calls to the backend
+        string url = "http://127.0.0.1:5000/getOceanConditions";
+        using UnityWebRequest webRequest = UnityWebRequest.Get(url);
+        yield return webRequest.SendWebRequest();
+
+        // If request was successful
+        if (webRequest.result == UnityWebRequest.Result.Success)
+        {
+            string jsonResponse = webRequest.downloadHandler.text;
+            Debug.Log($"Received JSON: {jsonResponse}");
+            OceanConditions oceanConditions = JsonUtility.FromJson<OceanConditions>(jsonResponse);
+            windDirection = oceanConditions.wind_direction;
+            windSpeed = oceanConditions.wind_speed;
+            UpdateCurrentUI();
+        }
+        else
+        {
+            Debug.LogError($"Error: {webRequest.error}");
+        }
+    }
+
+    [Serializable]
+    public class OceanConditions
+    {
+        public string station;
+        public float temperature;
+        public float wind_speed;
+        public string wind_direction;
+        public float pressure;
     }
 }
