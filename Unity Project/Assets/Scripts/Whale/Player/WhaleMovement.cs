@@ -135,6 +135,7 @@ public class WhaleMovement : MonoBehaviour
         }
     }
 
+    // Data depending on source
     void SyncCurrentFromSource()
     {
         if (currentSource == null)
@@ -148,6 +149,7 @@ public class WhaleMovement : MonoBehaviour
         windSpeed = currentSource.windSpeed;
     }
 
+    // Angle depending on direction
     Vector3 DirectionToVector(string dir)
     {
         switch (dir)
@@ -164,9 +166,12 @@ public class WhaleMovement : MonoBehaviour
         return Vector3.zero;
     }
 
+    // Movement depending on angle
     Vector3 CompassAngleToVector(float degrees)
     {
         float radians = degrees * Mathf.Deg2Rad;
+
+        // Normalized to ensure all movement is equal
         return new Vector3(-Mathf.Sin(radians), 0f, -Mathf.Cos(radians)).normalized;
     }
 }

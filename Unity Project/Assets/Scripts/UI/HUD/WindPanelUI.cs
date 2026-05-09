@@ -41,6 +41,7 @@ public class WindPanelUI : MonoBehaviour
         );
     }
 
+    // Updates UI to show to the user
     public void UpdateCurrentUI()
     {
         worldAngle  = GetAngle(windDirection);
@@ -52,6 +53,7 @@ public class WindPanelUI : MonoBehaviour
             windSpeed + " km/h";
     }
 
+    // Clear data to default
     void ClearCurrent()
     {
         windDirection = "None";
@@ -59,6 +61,7 @@ public class WindPanelUI : MonoBehaviour
         UpdateCurrentUI();
     }
 
+    // Angle for arrow
     float GetAngle(string dir)
     {
         switch (dir)
