@@ -26,10 +26,27 @@ public class CompassBarUI : MonoBehaviour
     [SerializeField] float cardinalFontSize = 17f;
     [SerializeField] float interFontSize    = 10f;
 
+    [Header("Whale Target")]
+    [SerializeField] bool showWhaleTarget = true;
+    [SerializeField] float whaleTargetVisibleSeconds = 8f;
+    [SerializeField] Color whaleTargetColor = new Color(0.55f, 0.95f, 1.00f, 1.00f);
+    [SerializeField] Vector2 whaleTargetSize = new Vector2(12f, 12f);
+    [SerializeField] float whaleTargetYOffset = 13f;
+    [SerializeField] Sprite whaleTargetSprite;
+    [SerializeField] bool rotateWhaleTargetIcon = false;
+
     RectTransform m_stripRect;
     RectMask2D    m_mask;
     RectTransform m_maskRect;
     Transform     m_camTransform;
+
+    RectTransform m_whaleTargetMarker;
+    Image m_whaleTargetImage;
+
+    bool m_hasWhaleTarget;
+    Vector3 m_whaleTargetWorldPosition;
+    float m_whaleTargetTimer;
+    float m_whaleTargetFlashTimer;
 
     // Bearings: Atan2(fwd.x, fwd.z) → S=0, W=+90, N=±180, E=-90
     static readonly (float deg, string label, bool cardinal)[] k_Markers =
@@ -87,6 +104,20 @@ public class CompassBarUI : MonoBehaviour
 
         // Centre marker sits outside the mask so it's never clipped.
         BuildCenterMarker();
+
+        BuildWhaleTargetMarker();
+    }
+
+    void OnEnable()
+    {
+        EventBus.Subscribe<WhaleCallResponseEvent>(OnWhaleCallResponse);
+        EventBus.Subscribe<WhaleJoinedPodEvent>(OnWhaleJoinedPod);
+    }
+
+    void OnDisable()
+    {
+        EventBus.Unsubscribe<WhaleCallResponseEvent>(OnWhaleCallResponse);
+        EventBus.Unsubscribe<WhaleJoinedPodEvent>(OnWhaleJoinedPod);
     }
 
     void Start()
@@ -111,6 +142,8 @@ public class CompassBarUI : MonoBehaviour
         if (source == null) return;
         float heading = Mathf.Atan2(source.forward.x, source.forward.z) * Mathf.Rad2Deg;
         m_stripRect.anchoredPosition = new Vector2(-heading * pixelsPerDegree, 0f);
+
+        UpdateWhaleTargetMarker(source, heading);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
@@ -185,5 +218,126 @@ public class CompassBarUI : MonoBehaviour
     {
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
         rt.offsetMin = offsetMin;   rt.offsetMax = offsetMax;
+    }
+
+    // ----------------------- NPC Whale Stuff -----------------------
+
+    void OnWhaleCallResponse(WhaleCallResponseEvent response)
+    {
+        if (!showWhaleTarget)
+            return;
+
+        SetWhaleTarget(response.origin);
+    }
+
+    public void SetWhaleTarget(Vector3 worldPosition)
+    {
+        m_whaleTargetWorldPosition = worldPosition;
+        m_hasWhaleTarget = true;
+        m_whaleTargetTimer = whaleTargetVisibleSeconds;
+        m_whaleTargetFlashTimer = 1f;
+
+        if (m_whaleTargetMarker != null)
+            m_whaleTargetMarker.gameObject.SetActive(true);
+    }
+
+    public void ClearWhaleTarget()
+    {
+        m_hasWhaleTarget = false;
+        m_whaleTargetTimer = 0f;
+        m_whaleTargetFlashTimer = 0f;
+
+        if (m_whaleTargetMarker != null)
+            m_whaleTargetMarker.gameObject.SetActive(false);
+    }
+
+    void BuildWhaleTargetMarker()
+    {
+        var rt = MakeChild("_WhaleTargetMarker", transform);
+
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = whaleTargetSize;
+        rt.anchoredPosition = new Vector2(0f, whaleTargetYOffset);
+        rt.localRotation = rotateWhaleTargetIcon
+            ? Quaternion.Euler(0f, 0f, 45f)
+            : Quaternion.identity;
+
+        m_whaleTargetImage = rt.gameObject.AddComponent<Image>();
+        m_whaleTargetImage.color = whaleTargetColor;
+        m_whaleTargetImage.raycastTarget = false;
+
+        if (whaleTargetSprite != null)
+        {
+            m_whaleTargetImage.sprite = whaleTargetSprite;
+            m_whaleTargetImage.preserveAspect = true;
+        }
+
+        m_whaleTargetMarker = rt;
+        m_whaleTargetMarker.gameObject.SetActive(false);
+    }
+
+    void UpdateWhaleTargetMarker(Transform headingSource, float heading)
+    {
+        if (m_whaleTargetMarker == null)
+            return;
+
+        if (!m_hasWhaleTarget || headingSource == null)
+        {
+            m_whaleTargetMarker.gameObject.SetActive(false);
+            return;
+        }
+
+        m_whaleTargetTimer -= Time.deltaTime;
+
+        if (m_whaleTargetTimer <= 0f)
+        {
+            ClearWhaleTarget();
+            return;
+        }
+
+        Vector3 toTarget = m_whaleTargetWorldPosition - headingSource.position;
+        toTarget.y = 0f;
+
+        if (toTarget.sqrMagnitude < 0.01f)
+        {
+            ClearWhaleTarget();
+            return;
+        }
+
+        float targetBearing = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+        float relativeAngle = Mathf.DeltaAngle(heading, targetBearing);
+
+        float x = relativeAngle * pixelsPerDegree;
+
+        float halfWidth = ((RectTransform)transform).rect.width * 0.5f;
+        float clampedX = Mathf.Clamp(x, -halfWidth, halfWidth);
+
+        m_whaleTargetMarker.anchoredPosition = new Vector2(clampedX, whaleTargetYOffset);
+        m_whaleTargetMarker.gameObject.SetActive(true);
+
+        UpdateWhaleTargetFlash();
+    }
+
+    void UpdateWhaleTargetFlash()
+    {
+        if (m_whaleTargetImage == null)
+            return;
+
+        if (m_whaleTargetFlashTimer > 0f)
+            m_whaleTargetFlashTimer -= Time.deltaTime;
+
+        float flash = m_whaleTargetFlashTimer > 0f
+            ? Mathf.Abs(Mathf.Sin(Time.time * 14f))
+            : 0.35f + 0.25f * Mathf.Abs(Mathf.Sin(Time.time * 3f));
+
+        Color c = whaleTargetColor;
+        c.a = Mathf.Lerp(0.35f, 1f, flash);
+        m_whaleTargetImage.color = c;
+    }
+
+    void OnWhaleJoinedPod(WhaleJoinedPodEvent joinedEvent)
+    {
+        ClearWhaleTarget();
     }
 }
