@@ -27,7 +27,7 @@ public class WhaleBounds : MonoBehaviour
     [Tooltip("Surface ceiling. Whale cannot jump above this (near ocean surface).")]
     public float yMax =  2f;
 
-    [Tooltip("Seafloor depth. Whale cannot dive below this.")]
+    [Tooltip("Static floor fallback. At runtime this is overridden per-frame by the seabed slope.")]
     public float yMin = -40f;
 
     [Header("Z – journey direction")]
@@ -40,30 +40,53 @@ public class WhaleBounds : MonoBehaviour
 
     // ──────────────────────────────────────────────────────────
 
+    OceanSeabed _seabed;
+
     void OnEnable()  => RegionManager.OnRegionChanged += HandleRegionChanged;
     void OnDisable() => RegionManager.OnRegionChanged -= HandleRegionChanged;
 
     void Start()
     {
-        // Sync with whatever region is currently active
-        if (RegionManager.Instance != null)
-            zMin = RegionManager.Instance.CurrentIndex * regionLength;
+        _seabed = FindObjectOfType<OceanSeabed>();
+        SyncFromRegionManager();
+    }
+
+    void SyncFromRegionManager()
+    {
+        var rm = RegionManager.Instance;
+        if (rm == null) return;
+
+        xMin         = -rm.regionHalfWidth;
+        xMax         =  rm.regionHalfWidth;
+        regionLength =  rm.regionLength;
+        // CurrentIndex is 0-based: region 0 starts at Z=0, region 1 at Z=regionLength, etc.
+        zMin         = Mathf.Max(0f, rm.CurrentIndex) * regionLength;
     }
 
     void LateUpdate()
     {
         Vector3 p = transform.position;
 
+        // Dynamic floor: sample the seabed slope at the whale's current Z
+        float floor = yMin;
+        if (_seabed != null)
+            floor = _seabed.SampleDepth(p.z);
+
         p.x = Mathf.Clamp(p.x, xMin, xMax);
-        p.y = Mathf.Clamp(p.y, yMin, yMax);
-        p.z = Mathf.Max(p.z, zMin);   // No backwards travel; forward exit handled by trigger
+        p.y = Mathf.Clamp(p.y, floor, yMax);
+        p.z = Mathf.Max(p.z, zMin);
 
         transform.position = p;
     }
 
     void HandleRegionChanged(RegionDefinition region)
     {
-        // Advance the back-wall to the new region's start Z
+        // regionIndex is 1-based; convert to 0-based for Z calculation.
+        // zMin is the back-wall: the whale can't swim backwards past the region start.
+        // We also re-read regionLength from RegionManager so one field drives everything.
+        if (RegionManager.Instance != null)
+            regionLength = RegionManager.Instance.regionLength;
+
         zMin = (region.regionIndex - 1) * regionLength;
     }
 }

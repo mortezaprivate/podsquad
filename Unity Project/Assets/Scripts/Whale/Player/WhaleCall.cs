@@ -28,6 +28,16 @@ public class WhaleCall : MonoBehaviour
     public WhisperVisual whisperVisualPrefab;
     public Transform whisperOrigin;
 
+    [Header("NPC Whale Discovery")]
+    public LayerMask npcWhaleLayer;
+    public PodManager podManager;
+    public bool allowDistortionToSuppressNPCResponses = true;
+    public float minNPCResponseDelayAfterCall = 0.5f;
+    public float maxNPCResponseDelayAfterCall = 1.2f;
+
+    [Header("UI")]
+    [SerializeField] private WhaleCallIndicatorUI whaleCallIndicatorUI;
+
     [Header("Ripple Effect")]
     [Tooltip("Prefab with a WhaleSingRipple component. See WhaleSingRipple.cs for prefab setup steps.")]
     public WhaleSingRipple ripplePrefab;
@@ -49,6 +59,8 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
+    public bool IsCallReady => cooldownTimer <= 0f;
+
     // C# events
     public event Action OnPingSent;
     public event Action<string> OnResponseReceived;  // companion name
@@ -64,16 +76,20 @@ public class WhaleCall : MonoBehaviour
     {
         input = GetComponent<WhaleInput>();
         EnsureRipplePool();
+        UpdateCallIndicator();
     }
 
     void Update()
     {
-        cooldownTimer -= Time.deltaTime;
+        if (cooldownTimer > 0f)
+            cooldownTimer -= Time.deltaTime;
 
-        if (input != null && input.callPressed && cooldownTimer <= 0f)
-            SendPing();
+        UpdateCallIndicator();
 
-        if (input != null && input.interactPressed && cooldownTimer <= 0f)
+        if (input != null && input.callPressed)
+            TryCall();
+
+        if (input != null && input.interactPressed && IsCallReady)
             SendWhisper();
     }
 
@@ -150,7 +166,10 @@ public class WhaleCall : MonoBehaviour
     {
         distressManager.RegisterCall();
         cooldownTimer = pingCooldown;
+        UpdateCallIndicator();
+
         OnPingSent?.Invoke();
+        float npcResponseDelay = 0f;
 
         // ── Audio ─────────────────────────────────────────────────────────
         if (singSounds != null && singSounds.Length > 0)
@@ -158,7 +177,10 @@ public class WhaleCall : MonoBehaviour
             UpdateWhaleAudioEffects();
 
             // Play whale sound
-            SoundFXManager.instance.PlayWhaleCall(singSounds, transform, 1f, 0.3f, 1f);
+            AudioClip playedClip = SoundFXManager.instance.PlayWhaleCall(singSounds, transform, 1f, 0.3f, 1f);
+
+            if (playedClip != null)
+                npcResponseDelay = playedClip.length;
         }
 
         // ── Ripple visual ──────────────────────────────────────────────────
@@ -176,25 +198,37 @@ public class WhaleCall : MonoBehaviour
             region = currentRegion
         });
 
-        // Find companions in range — distortion suppresses responses randomly
-        var hits = Physics.OverlapSphere(transform.position, pingRange);
-        foreach (var hit in hits)
+        // Find companions in range
+        NPCWhale nearbyJoinableWhale = FindNearestJoinableNPCWhale();
+
+        if (nearbyJoinableWhale != null)
         {
-            var npcAI = hit.GetComponent<NPCWhaleAI>();
-            if (npcAI == null) continue;
-
-            if (UnityEngine.Random.value < DistortionLevel)
-                continue;
-
-            string whaleName = npcAI.whaleName;
-            OnResponseReceived?.Invoke(whaleName);
-
-            EventBus.Publish(new WhaleCallResponseEvent
-            {
-                origin = hit.transform.position,
-                whaleName = whaleName
-            });
+            HandleNPCWhaleDiscovery();
         }
+        else
+        {
+            StartCoroutine(DelayedNPCWhaleDiscovery(npcResponseDelay));
+        }
+    }
+
+    private void UpdateCallIndicator()
+    {
+        if (whaleCallIndicatorUI != null)
+        {
+            whaleCallIndicatorUI.SetReady(IsCallReady);
+        }
+    }
+
+    System.Collections.IEnumerator DelayedNPCWhaleDiscovery(float callLength)
+    {
+        float reactionDelay = UnityEngine.Random.Range(
+            minNPCResponseDelayAfterCall,
+            maxNPCResponseDelayAfterCall
+        );
+
+        yield return new WaitForSeconds(callLength + reactionDelay);
+
+        HandleNPCWhaleDiscovery();
     }
 
     // ── Ripple pool ───────────────────────────────────────────────────────
@@ -304,4 +338,127 @@ public class WhaleCall : MonoBehaviour
             Mathf.Log10(Mathf.Max(volume, 0.0001f)) * 20f
         );
     }
+
+    void HandleNPCWhaleDiscovery()
+    {
+        NPCWhale targetWhale = FindNearestCallableNPCWhale();
+
+        if (targetWhale == null)
+        {
+            Debug.Log("No wild NPC whale responded.");
+            return;
+        }
+
+        // If we are close enough to physically find/join the whale,
+        // join immediately and ignore distortion.
+        if (targetWhale.IsCloseEnoughToJoin(transform))
+        {
+            PodManager manager = podManager != null ? podManager : PodManager.Instance;
+
+            targetWhale.JoinPod(transform, manager);
+
+            OnResponseReceived?.Invoke(targetWhale.whaleName);
+
+            Debug.Log($"{targetWhale.whaleName} joined the pod.");
+            return;
+        }
+
+        // Only apply distortion to distant response calls.
+        if (allowDistortionToSuppressNPCResponses && UnityEngine.Random.value < DistortionLevel)
+        {
+            Debug.Log("NPC whale response was suppressed by distortion.");
+            return;
+        }
+
+        targetWhale.RespondToPlayerCall();
+
+        OnResponseReceived?.Invoke(targetWhale.whaleName);
+
+        EventBus.Publish(new WhaleCallResponseEvent
+        {
+            origin = targetWhale.transform.position,
+            whaleName = targetWhale.whaleName
+        });
+
+        Debug.Log($"{targetWhale.whaleName} responded to the call.");
+    }
+
+    NPCWhale FindNearestCallableNPCWhale()
+    {
+        Collider[] hits;
+
+        if (npcWhaleLayer.value == 0)
+        {
+            hits = Physics.OverlapSphere(transform.position, pingRange);
+        }
+        else
+        {
+            hits = Physics.OverlapSphere(transform.position, pingRange, npcWhaleLayer);
+        }
+
+        NPCWhale nearestWhale = null;
+        float nearestDistance = Mathf.Infinity;
+
+        foreach (Collider hit in hits)
+        {
+            NPCWhale whale = hit.GetComponentInParent<NPCWhale>();
+
+            if (whale == null)
+                continue;
+
+            if (!whale.CanRespondToPlayerCall())
+                continue;
+
+            float distance = Vector3.Distance(transform.position, whale.transform.position);
+
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearestWhale = whale;
+            }
+        }
+
+        return nearestWhale;
+    }
+
+    NPCWhale FindNearestJoinableNPCWhale()
+{
+    Collider[] hits;
+
+    if (npcWhaleLayer.value == 0)
+    {
+        hits = Physics.OverlapSphere(transform.position, pingRange);
+    }
+    else
+    {
+        hits = Physics.OverlapSphere(transform.position, pingRange, npcWhaleLayer);
+    }
+
+    NPCWhale nearestWhale = null;
+    float nearestDistance = Mathf.Infinity;
+
+    foreach (Collider hit in hits)
+    {
+        NPCWhale whale = hit.GetComponentInParent<NPCWhale>();
+
+        if (whale == null)
+            continue;
+
+        if (!whale.CanRespondToPlayerCall())
+            continue;
+
+        if (!whale.IsCloseEnoughToJoin(transform))
+            continue;
+
+        float distance = Vector3.Distance(transform.position, whale.transform.position);
+
+        if (distance < nearestDistance)
+        {
+            nearestDistance = distance;
+            nearestWhale = whale;
+        }
+    }
+
+    return nearestWhale;
+}
 }
