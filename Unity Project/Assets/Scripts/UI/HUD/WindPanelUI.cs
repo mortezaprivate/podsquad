@@ -13,9 +13,8 @@ public class WindPanelUI : MonoBehaviour
     [Header("Player")]
     public Transform playerCamera;
 
-    [Header("Live Data")]
-    public string windDirection = "S";
-    public float windSpeed = 33f;
+    [HideInInspector] public string windDirection = "None";
+    [HideInInspector] public float windSpeed = 0f;
 
     private float worldAngle;
 
@@ -45,11 +44,19 @@ public class WindPanelUI : MonoBehaviour
     public void UpdateCurrentUI()
     {
         worldAngle  = GetAngle(windDirection);
+        if (currentText == null) return;
 
         currentText.text =
             "Current " + windDirection +
             "\n" +
             windSpeed + " km/h";
+    }
+
+    void ClearCurrent()
+    {
+        windDirection = "None";
+        windSpeed = 0f;
+        UpdateCurrentUI();
     }
 
     float GetAngle(string dir)
@@ -89,6 +96,7 @@ public class WindPanelUI : MonoBehaviour
         else
         {
             Debug.LogError($"Error: {webRequest.error}");
+            ClearCurrent();
         }
     }
 
