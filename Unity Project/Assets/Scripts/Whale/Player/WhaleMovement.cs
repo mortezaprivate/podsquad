@@ -83,10 +83,9 @@ public class WhaleMovement : MonoBehaviour
         Quaternion camRot = Quaternion.Euler(0f, cameraYaw, 0f);
         Vector3 moveDir = camRot * inputDir;
 
+        // Calculate drift movement for whale
         Vector3 currentDir = DirectionToVector(windDirection);
-
         driftStrength = windSpeed / currentFactor;
-
         currentDriftVelocity =
             currentDir
             * driftStrength;
