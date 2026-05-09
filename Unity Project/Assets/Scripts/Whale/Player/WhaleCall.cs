@@ -33,6 +33,9 @@ public class WhaleCall : MonoBehaviour
     public float minNPCResponseDelayAfterCall = 0.5f;
     public float maxNPCResponseDelayAfterCall = 1.2f;
 
+    [Header("UI")]
+    [SerializeField] private WhaleCallIndicatorUI whaleCallIndicatorUI;
+
     [Header("Ripple Effect")]
     [Tooltip("Prefab with a WhaleSingRipple component. See WhaleSingRipple.cs for prefab setup steps.")]
     public WhaleSingRipple ripplePrefab;
@@ -54,6 +57,8 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
+    public bool IsCallReady => cooldownTimer <= 0f;
+
     // C# events
     public event Action OnPingSent;
     public event Action<string> OnResponseReceived;  // companion name
@@ -69,16 +74,20 @@ public class WhaleCall : MonoBehaviour
     {
         input = GetComponent<WhaleInput>();
         EnsureRipplePool();
+        UpdateCallIndicator();
     }
 
     void Update()
     {
-        cooldownTimer -= Time.deltaTime;
+        if (cooldownTimer > 0f)
+            cooldownTimer -= Time.deltaTime;
 
-        if (input != null && input.callPressed && cooldownTimer <= 0f)
-            SendPing();
+        UpdateCallIndicator();
 
-        if (input != null && input.interactPressed && cooldownTimer <= 0f)
+        if (input != null && input.callPressed)
+            TryCall();
+
+        if (input != null && input.interactPressed && IsCallReady)
             SendWhisper();
     }
 
@@ -154,6 +163,8 @@ public class WhaleCall : MonoBehaviour
     void SendPing()
     {
         cooldownTimer = pingCooldown;
+        UpdateCallIndicator();
+
         OnPingSent?.Invoke();
         float npcResponseDelay = 0f;
 
@@ -194,6 +205,14 @@ public class WhaleCall : MonoBehaviour
         else
         {
             StartCoroutine(DelayedNPCWhaleDiscovery(npcResponseDelay));
+        }
+    }
+
+    private void UpdateCallIndicator()
+    {
+        if (whaleCallIndicatorUI != null)
+        {
+            whaleCallIndicatorUI.SetReady(IsCallReady);
         }
     }
 
@@ -400,43 +419,43 @@ public class WhaleCall : MonoBehaviour
     }
 
     NPCWhale FindNearestJoinableNPCWhale()
+{
+    Collider[] hits;
+
+    if (npcWhaleLayer.value == 0)
     {
-        Collider[] hits;
-
-        if (npcWhaleLayer.value == 0)
-        {
-            hits = Physics.OverlapSphere(transform.position, pingRange);
-        }
-        else
-        {
-            hits = Physics.OverlapSphere(transform.position, pingRange, npcWhaleLayer);
-        }
-
-        NPCWhale nearestWhale = null;
-        float nearestDistance = Mathf.Infinity;
-
-        foreach (Collider hit in hits)
-        {
-            NPCWhale whale = hit.GetComponentInParent<NPCWhale>();
-
-            if (whale == null)
-                continue;
-
-            if (!whale.CanRespondToPlayerCall())
-                continue;
-
-            if (!whale.IsCloseEnoughToJoin(transform))
-                continue;
-
-            float distance = Vector3.Distance(transform.position, whale.transform.position);
-
-            if (distance < nearestDistance)
-            {
-                nearestDistance = distance;
-                nearestWhale = whale;
-            }
-        }
-
-        return nearestWhale;
+        hits = Physics.OverlapSphere(transform.position, pingRange);
     }
+    else
+    {
+        hits = Physics.OverlapSphere(transform.position, pingRange, npcWhaleLayer);
+    }
+
+    NPCWhale nearestWhale = null;
+    float nearestDistance = Mathf.Infinity;
+
+    foreach (Collider hit in hits)
+    {
+        NPCWhale whale = hit.GetComponentInParent<NPCWhale>();
+
+        if (whale == null)
+            continue;
+
+        if (!whale.CanRespondToPlayerCall())
+            continue;
+
+        if (!whale.IsCloseEnoughToJoin(transform))
+            continue;
+
+        float distance = Vector3.Distance(transform.position, whale.transform.position);
+
+        if (distance < nearestDistance)
+        {
+            nearestDistance = distance;
+            nearestWhale = whale;
+        }
+    }
+
+    return nearestWhale;
+}
 }
