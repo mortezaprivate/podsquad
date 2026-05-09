@@ -19,11 +19,33 @@ public class WhaleMovement : MonoBehaviour
     float currentBank = 0f;
     float targetBank = 0f;
 
+    [Header("Ocean Current")]
+    [ReadOnly] public string windDirection = "";
+    [ReadOnly] public float windSpeed = 0;
+    public WindPanelUI currentSource;
+
+    [Range (0, 200)] public float currentFactor = 30;
+
+    [ReadOnly] public float driftStrength = 0f;
+    [ReadOnly] public Vector3 currentDriftVelocity;
+
+    void Start()
+    {
+        if (currentSource == null)
+        {
+            currentSource = FindAnyObjectByType<WindPanelUI>();
+        }
+
+        SyncCurrentFromSource();
+    }
+
     void Update()
     {
         // Morteza: Modified this bit for the whale to escape the wave
         // Morteza: If this is a problem then let me know so we can find another solution
         if (movementLocked) { currentSpeed = 0f; return; }
+
+        SyncCurrentFromSource();
 
         // --- Get camera direction from its actual forward (accounts for shoulder offset) ---
         Camera mainCam = Camera.main;
@@ -61,6 +83,13 @@ public class WhaleMovement : MonoBehaviour
         Quaternion camRot = Quaternion.Euler(0f, cameraYaw, 0f);
         Vector3 moveDir = camRot * inputDir;
 
+        // Calculate drift movement for whale
+        Vector3 currentDir = DirectionToVector(windDirection);
+        driftStrength = windSpeed / currentFactor;
+        currentDriftVelocity =
+            currentDir
+            * driftStrength;
+
         currentSpeed = inputDir.magnitude * swimSpeed * speedMultiplier * sprintFactor;
 
         // Pitch-driven vertical movement when moving forward/backward
@@ -77,7 +106,7 @@ public class WhaleMovement : MonoBehaviour
 
         // Move the whale
         transform.position += moveDir * swimSpeed * speedMultiplier * sprintFactor * Time.deltaTime
-                            + Vector3.up * totalVertical * Time.deltaTime;
+                            + Vector3.up * totalVertical * Time.deltaTime + currentDriftVelocity * Time.deltaTime;
 
         // Rotate whale to face movement direction (smooth)
         if (moveDir.sqrMagnitude > 0.001f)
@@ -103,5 +132,45 @@ public class WhaleMovement : MonoBehaviour
         {
             transform.rotation = Quaternion.Euler(currentPitch, currentYaw, currentBank);
         }
+    }
+
+    // Data depending on source
+    void SyncCurrentFromSource()
+    {
+        if (currentSource == null)
+        {
+            windDirection = "None";
+            windSpeed = 0f;
+            return;
+        }
+
+        windDirection = currentSource.windDirection;
+        windSpeed = currentSource.windSpeed;
+    }
+
+    // Angle depending on direction
+    Vector3 DirectionToVector(string dir)
+    {
+        switch (dir)
+        {
+            case "N": return CompassAngleToVector(0f);
+            case "NE": return CompassAngleToVector(45f);
+            case "E": return CompassAngleToVector(90f);
+            case "SE": return CompassAngleToVector(135f);
+            case "S": return CompassAngleToVector(180f);
+            case "SW": return CompassAngleToVector(225f);
+            case "W": return CompassAngleToVector(270f);
+            case "NW": return CompassAngleToVector(315f);
+        }
+        return Vector3.zero;
+    }
+
+    // Movement depending on angle
+    Vector3 CompassAngleToVector(float degrees)
+    {
+        float radians = degrees * Mathf.Deg2Rad;
+
+        // Normalized to ensure all movement is equal
+        return new Vector3(-Mathf.Sin(radians), 0f, -Mathf.Cos(radians)).normalized;
     }
 }

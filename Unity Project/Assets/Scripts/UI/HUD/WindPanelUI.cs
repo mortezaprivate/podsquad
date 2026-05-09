@@ -1,0 +1,115 @@
+using UnityEngine;
+using UnityEngine.Networking;
+using System.Collections;
+using TMPro;
+using System.Collections.Generic;
+using System;
+
+public class WindPanelUI : MonoBehaviour
+{
+    public RectTransform arrowTransform;
+    public TextMeshProUGUI currentText;
+
+    [Header("Player")]
+    public Transform playerCamera;
+
+    [HideInInspector] public string windDirection = "None";
+    [HideInInspector] public float windSpeed = 0f;
+
+    private float worldAngle;
+
+    void Start()
+    {
+        StartCoroutine(GetLiveData());
+    }
+
+    void Update()
+    {
+        // Camera/player Y rotation
+        float playerYaw = playerCamera.eulerAngles.y + 180f;
+
+        // Convert world current into player-relative angle
+        float relativeAngle = worldAngle + playerYaw;
+
+        Quaternion targetRotation =
+            Quaternion.Euler(0, 0, relativeAngle);
+
+        arrowTransform.localRotation = Quaternion.Lerp(
+            arrowTransform.localRotation,
+            targetRotation,
+            Time.deltaTime * 5f
+        );
+    }
+
+    // Updates UI to show to the user
+    public void UpdateCurrentUI()
+    {
+        worldAngle  = GetAngle(windDirection);
+        if (currentText == null) return;
+
+        currentText.text =
+            "Current " + windDirection +
+            "\n" +
+            windSpeed + " km/h";
+    }
+
+    // Clear data to default
+    void ClearCurrent()
+    {
+        windDirection = "None";
+        windSpeed = 0f;
+        UpdateCurrentUI();
+    }
+
+    // Angle for arrow
+    float GetAngle(string dir)
+    {
+        switch (dir)
+        {
+            case "N": return 0;
+            case "NE": return -45;
+            case "E": return -90;
+            case "SE": return -135;
+            case "S": return 180;
+            case "SW": return 135;
+            case "W": return 90;
+            case "NW": return 45;
+        }
+
+        return 0;
+    }
+
+        IEnumerator GetLiveData()
+    {
+        // URL that calls to the backend
+        string url = "http://127.0.0.1:5000/getOceanConditions";
+        using UnityWebRequest webRequest = UnityWebRequest.Get(url);
+        yield return webRequest.SendWebRequest();
+
+        // If request was successful
+        if (webRequest.result == UnityWebRequest.Result.Success)
+        {
+            string jsonResponse = webRequest.downloadHandler.text;
+            Debug.Log($"Received JSON: {jsonResponse}");
+            OceanConditions oceanConditions = JsonUtility.FromJson<OceanConditions>(jsonResponse);
+            windDirection = oceanConditions.wind_direction;
+            windSpeed = oceanConditions.wind_speed;
+            UpdateCurrentUI();
+        }
+        else
+        {
+            Debug.LogError($"Error: {webRequest.error}");
+            ClearCurrent();
+        }
+    }
+
+    [Serializable]
+    public class OceanConditions
+    {
+        public string station;
+        public float temperature;
+        public float wind_speed;
+        public string wind_direction;
+        public float pressure;
+    }
+}
