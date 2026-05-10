@@ -42,7 +42,7 @@ public class Ship : MonoBehaviour
     void Update()
     {
         // Move forward
-        transform.position += transform.forward * speed * Time.deltaTime;
+        transform.position += transform.right * speed * Time.deltaTime;
 
         // Wave spawning
         timer += Time.deltaTime;

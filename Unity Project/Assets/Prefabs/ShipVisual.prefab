@@ -273,7 +273,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ship
   speed: 5
-  wavePrefab: {fileID: 0}
+  wavePrefab: {fileID: 1577672022167532658, guid: 1fdf229d7def05547afb0447454726e3, type: 3}
   waveInterval: 1
   playerWhale: {fileID: 0}
   maxHearingDistance: 100
