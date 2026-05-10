@@ -27,11 +27,8 @@ public class WhaleOxygen : MonoBehaviour
 
     void Start()
     {
-        // FORCE FAST DROWNING FOR TESTING
-        maxOxygen = 10f;
-        currentOxygen = 5f;      // Starts with 5 units of oxygen
-        oxygenDrainRate = 2.5f;  // Drains in 2 seconds
-        drownDamageRate = 100f;  // Kills fast once oxygen hits 0
+        // Set current oxygen to max oxygen
+        currentOxygen = maxOxygen;
         
         // Maximum width of UI tracked
         if (oxygenBarUI != null)

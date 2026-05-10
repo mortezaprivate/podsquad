@@ -3342,7 +3342,6 @@ MonoBehaviour:
   titleFontSize: 96
   titleLetterSpacing: 18
   titleColor: {r: 1, g: 1, b: 1, a: 1}
-<<<<<<< Updated upstream
 --- !u!1 &793347113
 GameObject:
   m_ObjectHideFlags: 0
@@ -3360,16 +3359,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+
 --- !u!114 &793347114
-=======
---- !u!114 &792248910
->>>>>>> Stashed changes
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-<<<<<<< Updated upstream
   m_GameObject: {fileID: 793347113}
   m_Enabled: 1
   m_EditorHideFlags: 0
@@ -3381,9 +3377,29 @@ MonoBehaviour:
   disturbedFollowRadius: 20
   disturbanceLevel: 0
   verticalSpread: 0
+
 --- !u!4 &793347115
 Transform:
-=======
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 793347113}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+
+--- !u!114 &792248910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 792248904}
   m_Enabled: 1
   m_EditorHideFlags: 0
@@ -3403,24 +3419,13 @@ Transform:
   keyColor: {r: 1, g: 1, b: 1, a: 1}
   dashColor: {r: 1, g: 1, b: 1, a: 0.45}
   actionColor: {r: 1, g: 1, b: 1, a: 0.7}
+
 --- !u!114 &792248912
 MonoBehaviour:
->>>>>>> Stashed changes
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-<<<<<<< Updated upstream
-  m_GameObject: {fileID: 793347113}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-=======
   m_GameObject: {fileID: 792248904}
   m_Enabled: 1
   m_EditorHideFlags: 0
@@ -3442,6 +3447,7 @@ MonoBehaviour:
   actionColor: {r: 0.75, g: 0.88, b: 1, a: 0.7}
   narrativeColor: {r: 0.75, g: 0.88, b: 1, a: 0.55}
   bandColor: {r: 1, g: 1, b: 1, a: 0}
+
 --- !u!114 &792248913
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3456,7 +3462,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameOverScreenUI
   primaryText: The journey ends here.
   environmentalText: 'Human activity continues to disrupt whale communication
-
+  
     and
     migration routes.'
   gameplaySceneIndex: 1
@@ -3478,7 +3484,6 @@ MonoBehaviour:
   buttonHoverColor: {r: 1, g: 1, b: 1, a: 0.85}
   failureAmbience: {fileID: 0}
   ambienceVolume: 0.15
->>>>>>> Stashed changes
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -5779,11 +5784,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1233693488}
-<<<<<<< Updated upstream
-  m_Mesh: {fileID: 1682080904}
-=======
   m_Mesh: {fileID: 1963942753}
->>>>>>> Stashed changes
 --- !u!4 &1233693492
 Transform:
   m_ObjectHideFlags: 0
