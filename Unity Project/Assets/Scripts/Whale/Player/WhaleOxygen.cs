@@ -3,11 +3,11 @@ using UnityEngine.Audio;
 
 public class WhaleOxygen : MonoBehaviour
 {
-    public float maxOxygen = 100f;
+    public float maxOxygen = 10f;
     public float currentOxygen;
-    public float oxygenDrainRate = 15f;
+    public float oxygenDrainRate = 100f;
     public float oxygenRefillRate = 30f;
-    public float drownDamageRate = 15f;
+    public float drownDamageRate = 100f;
     public float oceanSurfaceOffset = 1.1f;
     public Transform oceanSurface;
     public UnityEngine.UI.Image oxygenBarUI;
@@ -27,8 +27,11 @@ public class WhaleOxygen : MonoBehaviour
 
     void Start()
     {
-        // Starting oxygen
-        currentOxygen = maxOxygen;
+        // FORCE FAST DROWNING FOR TESTING
+        maxOxygen = 10f;
+        currentOxygen = 5f;      // Starts with 5 units of oxygen
+        oxygenDrainRate = 2.5f;  // Drains in 2 seconds
+        drownDamageRate = 100f;  // Kills fast once oxygen hits 0
         
         // Maximum width of UI tracked
         if (oxygenBarUI != null)

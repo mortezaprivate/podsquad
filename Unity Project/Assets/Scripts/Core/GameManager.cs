@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public enum GameState { MainMenu, Playing, Paused, GameOver, Victory }
+public enum GameState { MainMenu, Intro, Playing, Paused, GameOver, Victory }
 
 [Serializable]
 public class EnvironmentState
@@ -99,6 +99,18 @@ public class GameManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
+    void Start()
+    {
+        // When this scene is the gameplay scene (not intro), go straight to Playing
+        // This covers both: launched directly, or loaded after the intro scene
+        if (state == GameState.MainMenu || state == GameState.Intro)
+        {
+            SetState(GameState.Playing);
+            Cursor.visible   = false;
+            Cursor.lockState = CursorLockMode.Locked;
+        }
+    }
+
     void Update()
     {
         float target = maxBoatNoiseThisFrame;
@@ -123,11 +135,7 @@ public class GameManager : MonoBehaviour
         // Game over
         if (newState == GameState.GameOver || newState == GameState.Victory)
         {
-
-            if (GameOverScreenUI.Instance != null)
-                {
-                    GameOverScreenUI.Instance.Show();
-                }
+            SceneManager.LoadScene("GameOverScene");
             
             EventBus.Publish(new MigrationCompleteEvent
             {

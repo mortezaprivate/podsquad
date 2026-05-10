@@ -66,6 +66,11 @@ public class BiomeTitleUI : MonoBehaviour
     {
         Debug.Log($"[BiomeTitleUI] OnRegionChanged fired! region={(region != null ? region.displayName : "NULL")}");
         if (region == null) return;
+
+        // Don't show biome titles during intro/menu — only during gameplay
+        if (GameManager.Instance != null && GameManager.Instance.state != GameState.Playing)
+            return;
+
         ShowTitle(region.displayName);
     }
 
@@ -156,7 +161,7 @@ public class BiomeTitleUI : MonoBehaviour
         titleTMP.alignment = TextAlignmentOptions.Center;
         titleTMP.fontStyle = FontStyles.Bold;
         titleTMP.characterSpacing = titleLetterSpacing;
-        titleTMP.enableWordWrapping = false;
+        titleTMP.textWrappingMode = TextWrappingModes.NoWrap;
 
         // Optional: add a subtle drop shadow for readability over any backdrop
         titleTMP.fontMaterial.EnableKeyword("UNDERLAY_ON");
