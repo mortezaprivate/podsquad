@@ -58,7 +58,7 @@ public class Ship : MonoBehaviour
     void SpawnWave()
     {
         Vector3 spawnPos = transform.position + transform.forward * 5f;
-        spawnPos.y = 0f;
+        spawnPos.y = 0.2f;
 
         Instantiate(wavePrefab, spawnPos, Quaternion.identity);
     }

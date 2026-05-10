@@ -64,7 +64,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExpandingRing
   speed: 5
-  maxScale: 200
+  maxScale: 50
 --- !u!64 &6449640168716099505
 MeshCollider:
   m_ObjectHideFlags: 0
