@@ -18,9 +18,10 @@ public class EngtanglementSequence : MonoBehaviour
         if (sequenceStarted) return;
         sequenceStarted = true;
 
-        StartCoroutine(Sequence());
+        // StartCoroutine(Sequence());
     }
 
+/*
 IEnumerator Sequence()
     {
         // 1. Trap the whale
@@ -64,6 +65,7 @@ IEnumerator Sequence()
         // 7. Whale is free
         whale.ExitStuckState();
     }
+    */
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {

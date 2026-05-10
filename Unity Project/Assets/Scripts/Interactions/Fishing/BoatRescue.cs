@@ -33,10 +33,10 @@ public class BoatRescue : MonoBehaviour
         if (distance <= stopDistance)
         {
             hasArrived = true;
-            StartCoroutine(RescueSequence());
+            // StartCoroutine(RescueSequence());
         }
     }
-
+    /*
     System.Collections.IEnumerator RescueSequence()
     {
         Debug.Log("Boat arrived, starting rescue");
@@ -56,6 +56,7 @@ public class BoatRescue : MonoBehaviour
         yield return StartCoroutine(LeaveArea());
 
     }
+    */
 
     IEnumerator LeaveArea()
     {
