@@ -33,7 +33,7 @@ public class CoralSpawner : MonoBehaviour
 
         float hw      = mgr != null ? mgr.regionHalfWidth : 100f;
         float worldZ0 = zStart;
-        float worldZ1 = zEnd > 0f ? zEnd : (mgr != null ? mgr.regionLength * 5f : 1592f);
+        float worldZ1 = 1038f;
 
         for (int i = 0; i < count; i++)
         {

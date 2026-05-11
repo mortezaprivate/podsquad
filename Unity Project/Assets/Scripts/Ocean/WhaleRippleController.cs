@@ -19,7 +19,7 @@ public class WhaleRippleController : MonoBehaviour
     {
         get
         {
-            if (GameManager.Instance.environment == null)
+            if (GameManager.Instance == null || GameManager.Instance.environment == null)
             {
                 return 0f;
             }

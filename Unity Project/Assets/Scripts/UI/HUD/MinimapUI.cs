@@ -251,7 +251,7 @@ public class MinimapUI : MonoBehaviour
     {
 #if UNITY_2022_2_OR_NEWER
         var triggers = FindObjectsByType<RegionTrigger>(
-            FindObjectsInactive.Include, FindObjectsSortMode.None);
+            FindObjectsInactive.Include);
 #else
         var triggers = FindObjectsOfType<RegionTrigger>(true);
 #endif
