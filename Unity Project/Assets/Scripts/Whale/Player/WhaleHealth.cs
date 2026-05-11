@@ -22,11 +22,6 @@ public class WhaleHealth : MonoBehaviour
         currentHealth = maxHealth;
 
         gameManager = GameManager.Instance;
-
-        // if (gameOverScreen == null)
-        // {
-        //     gameOverScreen = FindObjectOfType<GameOverScreenUI>();
-        // }
         
         // Record the maximum width of the UI bar so we know how long 100% is
         if (healthBarUI != null)

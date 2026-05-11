@@ -37,7 +37,7 @@ def get_plastic_data():
 @app.route('/getOceanConditions')
 def get_ocean_conditions():
     # Station at Creal Reef which is in the Great Barrier Reef region (-20.53, 150.38)
-    bom_url = "https://www.bom.gov.au/fwo/IDQ60801/IDQ60801.94371.json"
+    bom_url = "https://www.bom.gov.au/fwo/IDN60801/IDN60801.94599.json"
 
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'

@@ -67,15 +67,22 @@ public class WindPanelUI : MonoBehaviour
         switch (dir)
         {
             case "N": return 0;
+            case "NNE": return -22.5f;
             case "NE": return -45;
+            case "ENE": return -67.5f;
             case "E": return -90;
+            case "ESE": return -112.5f;
             case "SE": return -135;
+            case "SSE": return -157.5f;
             case "S": return 180;
+            case "SSW": return 157.5f;
             case "SW": return 135;
+            case "WSW": return 112.5f;
             case "W": return 90;
+            case "WNW": return 67.5f;
             case "NW": return 45;
+            case "NNW": return 22.5f;
         }
-
         return 0;
     }
 
