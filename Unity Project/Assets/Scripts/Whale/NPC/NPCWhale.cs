@@ -45,8 +45,6 @@ public class NPCWhale : MonoBehaviour
         wildMovement = GetComponent<NPCWhaleWildMovement>();
         callVisual = GetComponent<NPCWhaleCallVisual>();
 
-        ApplyVisualVariation();
-
         if (follower != null)
             follower.enabled = false;
 
@@ -54,7 +52,7 @@ public class NPCWhale : MonoBehaviour
             ambientCaller.enabled = false;
     }
 
-    void ApplyVisualVariation()
+    public void ApplyVisualVariation()
     {
         transform.localScale *= sizeMultiplier;
 
@@ -72,14 +70,15 @@ public class NPCWhale : MonoBehaviour
         return state == NPCWhaleState.Wild || state == NPCWhaleState.Responding;
     }
 
-    public void RespondToPlayerCall()
+    public void RespondToPlayerCall(float volumeMultiplier = 1f)
     {
         if (!CanRespondToPlayerCall())
             return;
 
         state = NPCWhaleState.Responding;
 
-        PlayRandomClip(responseCalls, responseVolume);
+        float finalVolume = responseVolume * Mathf.Clamp01(volumeMultiplier);
+        PlayRandomClip(responseCalls, finalVolume);
 
         if (callVisual != null)
             callVisual.SpawnCallRipples();
@@ -104,8 +103,7 @@ public class NPCWhale : MonoBehaviour
         if (wildMovement != null)
             wildMovement.enabled = false;
 
-        PlayRandomClip(joinCalls, joinVolume);
-        //SpawnJoinVisual();
+        // PlayRandomClip(joinCalls, joinVolume); // replace with a sound effect later
 
         if (follower != null)
         {
@@ -135,23 +133,5 @@ public class NPCWhale : MonoBehaviour
 
         if (clip != null)
             audioSource.PlayOneShot(clip, volume);
-    }
-
-    void SpawnJoinVisual()
-    {
-        if (joinVisualPrefab == null)
-            return;
-
-        Transform origin = joinVisualOrigin != null ? joinVisualOrigin : transform;
-
-        GameObject visual = Instantiate(
-            joinVisualPrefab,
-            origin.position,
-            origin.rotation
-        );
-
-        visual.transform.SetParent(origin, true);
-
-        Destroy(visual, joinVisualLifetime);
     }
 }
