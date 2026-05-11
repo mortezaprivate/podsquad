@@ -86,6 +86,7 @@ public class RegionColorPreview : MonoBehaviour
         var mr  = go.GetComponent<MeshRenderer>();
         var mat = new Material(FindShader()) { color = color };
         mat.name = layerName + "_Mat";
+        ConfigureTransparentMaterial(mat, color);
         mr.sharedMaterial = mat;
     }
 
@@ -102,8 +103,45 @@ public class RegionColorPreview : MonoBehaviour
     static Shader FindShader()
     {
         return Shader.Find("Universal Render Pipeline/Unlit")
+            ?? Shader.Find("Unlit/Transparent")
             ?? Shader.Find("Unlit/Color")
             ?? Shader.Find("Standard");
+    }
+
+    static void ConfigureTransparentMaterial(Material mat, Color color)
+    {
+        mat.color = color;
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+
+        // URP Lit/Unlit shaders keep alpha opaque unless the Surface option is changed.
+        if (mat.HasProperty("_Surface"))
+            mat.SetFloat("_Surface", 1f); // Transparent
+
+        if (mat.HasProperty("_Blend"))
+            mat.SetFloat("_Blend", 0f); // Alpha
+
+        if (mat.HasProperty("_AlphaClip"))
+            mat.SetFloat("_AlphaClip", 0f);
+
+        if (mat.HasProperty("_SrcBlend"))
+            mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+
+        if (mat.HasProperty("_DstBlend"))
+            mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+
+        if (mat.HasProperty("_ZWrite"))
+            mat.SetFloat("_ZWrite", 0f);
+
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.DisableKeyword("_ALPHATEST_ON");
+
+        // Built-in Standard shader fallback.
+        if (mat.HasProperty("_Mode"))
+        {
+            mat.SetFloat("_Mode", 3f); // Transparent
+            mat.EnableKeyword("_ALPHABLEND_ON");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        }
     }
 
     static Color WithAlpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
