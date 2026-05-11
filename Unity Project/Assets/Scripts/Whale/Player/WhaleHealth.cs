@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 public class WhaleHealth : MonoBehaviour
 {
-    public float maxHealth = 100f;
+    public float maxHealth = 10f;
     public float currentHealth;
     public float damageFromShip = 25f;
 
@@ -78,7 +78,7 @@ public class WhaleHealth : MonoBehaviour
 
         UpdateHealthUI();
 
-        if (currentHealth <= 0)
+        if (currentHealth <= 0 && gameManager.state != GameState.GameOver)
         {
             gameManager.SetState(GameState.GameOver);
             Debug.Log("Whale has drowned!");

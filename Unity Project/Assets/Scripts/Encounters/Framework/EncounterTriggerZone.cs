@@ -86,7 +86,7 @@ public class EncounterTriggerZone : MonoBehaviour
             return tagged;
 
         // 4. Find by component
-        var movement = FindObjectOfType<WhaleMovement>();
+        var movement = FindFirstObjectByType<WhaleMovement>();
         if (movement != null)
             return movement.gameObject;
 

@@ -5,32 +5,31 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Persistent controls overlay that shows control hints and a goal message.
-/// Auto-shows on start, toggleable via a keyboard key (default: Tab).
-/// Positioned on the right side of the screen, slightly below centre.
+/// Controls overlay toggled via Tab. Shows a brief "Tab — Controls" hint
+/// after gameplay starts, then auto-hides. Player can toggle at any time.
 ///
 /// Scene Setup:
-///   Attach this to any persistent GameObject (e.g. GameManager).
-///   No Canvas or TextMeshPro setup needed — everything is created at runtime.
+///   Attach to GameManager. No Canvas or prefab setup needed.
 /// </summary>
 public class IntroOverlayUI : MonoBehaviour
 {
     [Header("Timing")]
-    [Tooltip("Seconds to wait after Start() before the overlay first appears.")]
-    public float initialDelay = 1.5f;
+    [Tooltip("Seconds after gameplay starts before the hint appears.")]
+    public float hintDelay = 8f;
+
+    [Tooltip("Seconds the hint stays visible before auto-hiding.")]
+    public float hintDuration = 4f;
 
     [Tooltip("Seconds to fade in.")]
-    public float fadeInDuration = 0.25f;
+    public float fadeInDuration = 0.15f;
 
     [Tooltip("Seconds to fade out.")]
-    public float fadeOutDuration = 0.15f;
+    public float fadeOutDuration = 0.1f;
 
     [Header("Toggle")]
-    [Tooltip("Key to toggle the controls overlay on/off.")]
     public Key toggleKey = Key.Tab;
 
     [Header("Goal Text")]
-    [Tooltip("The motivational goal line shown below the controls.")]
     [TextArea(1, 3)]
     public string goalText = "Follow the map. Find your pod.";
 
@@ -47,8 +46,14 @@ public class IntroOverlayUI : MonoBehaviour
 
     Canvas      canvas;
     CanvasGroup canvasGroup;
-    bool        isVisible = false;
-    Coroutine   fadeRoutine;
+
+    // Hint text element (shown briefly, then replaced by full controls on toggle)
+    GameObject  hintGO;
+    GameObject  controlsPanelGO;
+
+    bool isVisible = false;
+    bool hintShown = false;
+    Coroutine fadeRoutine;
 
     // ── Lifecycle ──────────────────────────────────────────────────────────────
 
@@ -58,31 +63,40 @@ public class IntroOverlayUI : MonoBehaviour
         canvasGroup.alpha = 0f;
         isVisible = false;
 
-        StartCoroutine(AutoShowAfterDelay());
+        // Start hidden — show hint after gameplay begins
+        StartCoroutine(WaitThenShowHint());
     }
 
     void Update()
     {
         if (Keyboard.current == null) return;
 
+        // Only allow toggle during gameplay
+        if (GameManager.Instance != null && GameManager.Instance.state != GameState.Playing)
+            return;
+
         if (Keyboard.current.tabKey.wasPressedThisFrame)
         {
             if (isVisible)
                 Hide();
             else
-                Show();
+                ShowControls();
         }
     }
 
     // ── Show / Hide ────────────────────────────────────────────────────────────
 
-    public void Show()
+    /// <summary>Show the full controls panel.</summary>
+    public void ShowControls()
     {
         if (isVisible) return;
         isVisible = true;
 
-        if (fadeRoutine != null)
-            StopCoroutine(fadeRoutine);
+        // Switch to full controls view
+        if (hintGO != null) hintGO.SetActive(false);
+        if (controlsPanelGO != null) controlsPanelGO.SetActive(true);
+
+        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
         fadeRoutine = StartCoroutine(FadeTo(1f, fadeInDuration));
     }
 
@@ -91,17 +105,50 @@ public class IntroOverlayUI : MonoBehaviour
         if (!isVisible) return;
         isVisible = false;
 
-        if (fadeRoutine != null)
-            StopCoroutine(fadeRoutine);
+        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
         fadeRoutine = StartCoroutine(FadeTo(0f, fadeOutDuration));
+    }
+
+    /// <summary>Show just the "Tab — Controls" hint briefly.</summary>
+    void ShowHint()
+    {
+        if (hintGO != null) hintGO.SetActive(true);
+        if (controlsPanelGO != null) controlsPanelGO.SetActive(false);
+
+        isVisible = true;
+        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+        fadeRoutine = StartCoroutine(FadeTo(1f, fadeInDuration));
+    }
+
+    void HideHint()
+    {
+        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
+        fadeRoutine = StartCoroutine(FadeHintOut());
     }
 
     // ── Animation ──────────────────────────────────────────────────────────────
 
-    IEnumerator AutoShowAfterDelay()
+    IEnumerator WaitThenShowHint()
     {
-        yield return new WaitForSeconds(initialDelay);
-        Show();
+        // Wait until gameplay has started
+        while (GameManager.Instance == null || GameManager.Instance.state != GameState.Playing)
+            yield return null;
+
+        yield return new WaitForSeconds(hintDelay);
+
+        if (!hintShown)
+        {
+            hintShown = true;
+            ShowHint();
+            yield return new WaitForSeconds(hintDuration);
+            HideHint();
+        }
+    }
+
+    IEnumerator FadeHintOut()
+    {
+        yield return FadeTo(0f, fadeOutDuration);
+        isVisible = false;
     }
 
     IEnumerator FadeTo(float targetAlpha, float duration)
@@ -112,38 +159,27 @@ public class IntroOverlayUI : MonoBehaviour
         while (t < duration)
         {
             t += Time.deltaTime;
-            float normalised = Mathf.Clamp01(t / duration);
-            float eased = targetAlpha > startAlpha
-                ? EaseOutCubic(normalised)
-                : EaseInCubic(normalised);
-            canvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, eased);
+            canvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, Mathf.Clamp01(t / duration));
             yield return null;
         }
         canvasGroup.alpha = targetAlpha;
-        fadeRoutine = null;
     }
 
-    // ── Easing ─────────────────────────────────────────────────────────────────
-
-    static float EaseOutCubic(float x) => 1f - Mathf.Pow(1f - x, 3f);
-    static float EaseInCubic(float x)  => x * x * x;
-
-    // ── UI construction ────────────────────────────────────────────────────────
+    // ── UI Construction ────────────────────────────────────────────────────────
 
     void BuildUI()
     {
-        // ── Canvas ──
-        var canvasGO = new GameObject("_IntroOverlayCanvas");
+        var canvasGO = new GameObject("_ControlsOverlayCanvas");
         canvasGO.transform.SetParent(transform, false);
 
         canvas = canvasGO.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 190;   // below BiomeTitleUI (200) so title shows on top
+        canvas.renderMode  = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 190;
 
         var scaler = canvasGO.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.uiScaleMode        = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.matchWidthOrHeight  = 0.5f;
 
         canvasGO.AddComponent<GraphicRaycaster>();
 
@@ -151,86 +187,95 @@ public class IntroOverlayUI : MonoBehaviour
         canvasGroup.interactable   = false;
         canvasGroup.blocksRaycasts = false;
 
-        // ── Container — right side, slightly below centre ──
-        var containerGO = new GameObject("Container");
-        containerGO.transform.SetParent(canvasGO.transform, false);
+        // ── "Tab — Controls" hint (shown briefly) ──
+        hintGO = new GameObject("TabHint");
+        hintGO.transform.SetParent(canvasGO.transform, false);
 
-        var containerRect = containerGO.AddComponent<RectTransform>();
-        // Anchor to right-centre, offset slightly downward
-        containerRect.anchorMin = new Vector2(1f, 0.5f);
-        containerRect.anchorMax = new Vector2(1f, 0.5f);
-        containerRect.pivot     = new Vector2(1f, 0.5f);
-        containerRect.anchoredPosition = new Vector2(-60f, -60f);   // 60px from right, 60px below centre
-        containerRect.sizeDelta = new Vector2(350f, 400f);
+        var hintRect = hintGO.AddComponent<RectTransform>();
+        hintRect.anchorMin = new Vector2(1f, 0f);
+        hintRect.anchorMax = new Vector2(1f, 0f);
+        hintRect.pivot     = new Vector2(1f, 0f);
+        hintRect.anchoredPosition = new Vector2(-30f, 30f);
+        hintRect.sizeDelta = new Vector2(300f, 40f);
 
-        // Use a VerticalLayoutGroup to stack control lines + goal
-        var layout = containerGO.AddComponent<VerticalLayoutGroup>();
-        layout.childAlignment = TextAnchor.UpperRight;
-        layout.spacing = 4f;
-        layout.childControlWidth  = true;
-        layout.childControlHeight = false;
-        layout.childForceExpandWidth  = true;
-        layout.childForceExpandHeight = false;
+        var hintTMP = hintGO.AddComponent<TextMeshProUGUI>();
+        string hintKeyHex  = ColorUtility.ToHtmlStringRGBA(keyColor);
+        string hintDashHex = ColorUtility.ToHtmlStringRGBA(dashColor);
+        string hintActHex  = ColorUtility.ToHtmlStringRGBA(new Color(1f, 1f, 1f, 0.5f));
+        hintTMP.text = $"<color=#{hintKeyHex}><b>Tab</b></color>  " +
+                       $"<color=#{hintDashHex}>—</color>  " +
+                       $"<color=#{hintActHex}>Controls</color>";
+        hintTMP.fontSize  = controlsFontSize * 0.85f;
+        hintTMP.alignment = TextAlignmentOptions.Right;
+        hintTMP.textWrappingMode = TextWrappingModes.NoWrap;
+        hintTMP.richText  = true;
+        hintTMP.raycastTarget = false;
+        hintTMP.characterSpacing = 4f;
+        ApplyDropShadow(hintTMP);
 
-        // ── Control lines ──
-        string[][] controls = new string[][]
-        {
-            new[] { "WASD", "Swim" },
-            new[] { "Space", "Surface" },
-            new[] { "Ctrl", "Dive" },
-            new[] { "Shift", "Sprint" },
-            new[] { "E", "Sing" },
-        };
+        hintGO.SetActive(false); // starts hidden
 
-        foreach (var pair in controls)
-        {
-            CreateControlLine(containerGO.transform, pair[0], pair[1]);
-        }
+        // ── Full controls panel ──
+        controlsPanelGO = new GameObject("ControlsPanel");
+        controlsPanelGO.transform.SetParent(canvasGO.transform, false);
 
-        // ── Spacer ──
-        var spacerGO = new GameObject("Spacer");
-        spacerGO.transform.SetParent(containerGO.transform, false);
-        spacerGO.AddComponent<RectTransform>();
-        var spacerLayout = spacerGO.AddComponent<LayoutElement>();
-        spacerLayout.minHeight = 24f;
-        spacerLayout.preferredHeight = 24f;
+        var panelRect = controlsPanelGO.AddComponent<RectTransform>();
+        panelRect.anchorMin = new Vector2(1f, 0.5f);
+        panelRect.anchorMax = new Vector2(1f, 0.5f);
+        panelRect.pivot     = new Vector2(1f, 0.5f);
+        panelRect.anchoredPosition = new Vector2(-30f, -40f);
+        panelRect.sizeDelta = new Vector2(350f, 400f);
 
-        // ── Goal text ──
-        CreateSimpleTextLine(containerGO.transform, goalText, goalFontSize, goalColor,
-                             FontStyles.Italic, TextAlignmentOptions.Right);
+        var panelLayout = controlsPanelGO.AddComponent<VerticalLayoutGroup>();
+        panelLayout.childAlignment         = TextAnchor.MiddleRight;
+        panelLayout.spacing                = 6f;
+        panelLayout.childControlWidth      = true;
+        panelLayout.childControlHeight     = true;
+        panelLayout.childForceExpandWidth  = true;
+        panelLayout.childForceExpandHeight = false;
 
-        // ── Toggle hint ──
-        CreateSimpleTextLine(containerGO.transform, "[Tab] Toggle",
-                             controlsFontSize * 0.7f,
-                             new Color(1f, 1f, 1f, 0.3f),
-                             FontStyles.Normal, TextAlignmentOptions.Right);
+        // Control lines
+        CreateControlLine(controlsPanelGO.transform, "WASD",  "Swim");
+        CreateControlLine(controlsPanelGO.transform, "Mouse", "Look");
+        CreateControlLine(controlsPanelGO.transform, "E",     "Call");
+        CreateControlLine(controlsPanelGO.transform, "Space", "Sprint");
+        CreateControlLine(controlsPanelGO.transform, "Shift", "Dive");
+
+        // Spacer
+        var spacer = new GameObject("Spacer");
+        spacer.transform.SetParent(controlsPanelGO.transform, false);
+        spacer.AddComponent<RectTransform>();
+        spacer.AddComponent<LayoutElement>().preferredHeight = 12f;
+
+        // Goal text
+        CreateSimpleTextLine(controlsPanelGO.transform, goalText,
+            goalFontSize, goalColor, FontStyles.Italic, TextAlignmentOptions.Right);
+
+        controlsPanelGO.SetActive(false); // starts hidden
     }
 
-    /// <summary>
-    /// Creates a formatted control line with the key highlighted differently from the action.
-    /// Uses TMP rich text for the "KEY  —  Action" format.
-    /// </summary>
+    // ── Helpers ─────────────────────────────────────────────────────────────────
+
     void CreateControlLine(Transform parent, string key, string action)
     {
         var go = new GameObject("Control");
         go.transform.SetParent(parent, false);
 
         var tmp = go.AddComponent<TextMeshProUGUI>();
-        // Rich text: key in bold white, dash dimmed, action lighter
         string keyHex    = ColorUtility.ToHtmlStringRGBA(keyColor);
-        string dashHex   = ColorUtility.ToHtmlStringRGBA(dashColor);
+        string dshHex    = ColorUtility.ToHtmlStringRGBA(dashColor);
         string actionHex = ColorUtility.ToHtmlStringRGBA(actionColor);
 
         tmp.text = $"<color=#{keyHex}><b>{key}</b></color>  " +
-                   $"<color=#{dashHex}>—</color>  " +
+                   $"<color=#{dshHex}>—</color>  " +
                    $"<color=#{actionHex}>{action}</color>";
         tmp.fontSize  = controlsFontSize;
         tmp.alignment = TextAlignmentOptions.Right;
-        tmp.enableWordWrapping = false;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.richText = true;
         tmp.characterSpacing = 4f;
+        tmp.raycastTarget = false;
 
-        // Drop shadow for readability
         ApplyDropShadow(tmp);
 
         var layoutElement = go.AddComponent<LayoutElement>();
@@ -250,7 +295,8 @@ public class IntroOverlayUI : MonoBehaviour
         tmp.alignment = align;
         tmp.fontStyle = style;
         tmp.characterSpacing = 4f;
-        tmp.enableWordWrapping = true;
+        tmp.textWrappingMode = TextWrappingModes.Normal;
+        tmp.raycastTarget = false;
 
         ApplyDropShadow(tmp);
 
@@ -261,9 +307,9 @@ public class IntroOverlayUI : MonoBehaviour
     void ApplyDropShadow(TextMeshProUGUI tmp)
     {
         tmp.fontMaterial.EnableKeyword("UNDERLAY_ON");
-        tmp.fontMaterial.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.3f));
-        tmp.fontMaterial.SetFloat("_UnderlayOffsetX", 0.8f);
-        tmp.fontMaterial.SetFloat("_UnderlayOffsetY", -0.8f);
-        tmp.fontMaterial.SetFloat("_UnderlaySoftness", 0.2f);
+        tmp.fontMaterial.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.35f));
+        tmp.fontMaterial.SetFloat("_UnderlayOffsetX", 1f);
+        tmp.fontMaterial.SetFloat("_UnderlayOffsetY", -1f);
+        tmp.fontMaterial.SetFloat("_UnderlaySoftness", 0.3f);
     }
 }
