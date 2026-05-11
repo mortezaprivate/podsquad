@@ -52,6 +52,31 @@ public class MinimapUI : MonoBehaviour
     public Vector2 worldMin = new Vector2(-20f, 140f);
     public Vector2 worldMax = new Vector2( 20f, -12f);
 
+    [Header("Next-Region Guide")]
+    [Tooltip("Show a dashed line from the whale marker to the next region's entry point.")]
+    [SerializeField] bool showGuideLine = true;
+    [Tooltip("World-space X of the exit point of each region (= start of the next one). " +
+             "Index N is consulted while the whale is in region N.")]
+    [SerializeField] float[] regionExitX = new float[5];
+    [Tooltip("Number of dashes drawn along the guide.")]
+    [SerializeField] int   guideDashCount   = 12;
+    [SerializeField] Vector2 guideDashSize  = new Vector2(6f, 3f);
+    [SerializeField] Color guideDashColor   = new Color(1f, 1f, 1f, 0.85f);
+    [Tooltip("Seconds for one full pulse — dashes travel from whale → target in this time, then loop.")]
+    [SerializeField] float guideCycleSeconds = 2.5f;
+
+    [Header("Next-Region Guide — Hand-drawn Look")]
+    [Tooltip("Perpendicular wobble (px) so the dashes don't sit on a perfect straight line.")]
+    [SerializeField] float guideWobbleAmplitude = 6f;
+    [Tooltip("Higher = more frequent zig-zags along the line.")]
+    [SerializeField] float guideWobbleFrequency = 3f;
+    [Tooltip("Per-dash size variance, 0..1 (e.g. 0.35 = ±35% in width / height).")]
+    [SerializeField] float guideSizeJitter = 0.35f;
+    [Tooltip("Per-dash rotation jitter (degrees), added on top of the line angle.")]
+    [SerializeField] float guideRotationJitter = 14f;
+
+    RectTransform[] m_guideDashes;
+
     [Header("Region Name Label")]
     [SerializeField] bool showRegionLabel = true;
     [SerializeField] float regionLabelHeight = 36f;
@@ -170,6 +195,7 @@ public class MinimapUI : MonoBehaviour
             gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
 
         if (showRegionLabel) BuildRegionLabel();
+        if (showGuideLine)   BuildGuideDashes();
 
         // Snap initial scroll to region 0's centre.
         Rect rr = GetPlayableMapArea();
@@ -478,6 +504,8 @@ public class MinimapUI : MonoBehaviour
             : Quaternion.identity;
 
         TickWhaleAnimation(world);
+
+        if (showGuideLine) UpdateGuideDashes(markerLocal, currentZoom);
     }
 
     void TickWhaleAnimation(Vector3 worldPos)
@@ -578,6 +606,116 @@ public class MinimapUI : MonoBehaviour
     }
 
     // ──────────────────────────────────────── Public / editor-tool hooks ───
+
+    void BuildGuideDashes()
+    {
+        if (mapRect == null || guideDashCount <= 0) return;
+
+        // Tear down any existing dashes (count may have changed at runtime).
+        if (m_guideDashes != null)
+        {
+            for (int i = 0; i < m_guideDashes.Length; i++)
+                if (m_guideDashes[i] != null) Destroy(m_guideDashes[i].gameObject);
+        }
+
+        m_guideDashes = new RectTransform[guideDashCount];
+        for (int i = 0; i < guideDashCount; i++)
+        {
+            var go = new GameObject($"GuideDash_{i}", typeof(RectTransform));
+            go.transform.SetParent(mapRect, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = guideDashSize;
+            var img = go.AddComponent<Image>();
+            img.color = guideDashColor;
+            img.raycastTarget = false;
+            m_guideDashes[i] = rt;
+        }
+    }
+
+    void UpdateGuideDashes(Vector2 whaleLocal, float currentZoom)
+    {
+        if (showGuideLine && (m_guideDashes == null || m_guideDashes.Length != guideDashCount))
+            BuildGuideDashes();
+        if (m_guideDashes == null || m_guideDashes.Length == 0) return;
+        if (regionExitX == null || currentRegionIndex < 0
+            || currentRegionIndex >= regionExitX.Length)
+        {
+            SetGuideAlpha(0f);
+            return;
+        }
+
+        // X comes from the configured per-region exit value.
+        float entryX = regionExitX[currentRegionIndex];
+        float tx = Mathf.Clamp01(Mathf.InverseLerp(worldMax.x, worldMin.x, entryX));
+
+        // Y is always the BOTTOM of the current band (= end of current region / start of next).
+        var (bandMin, _bandMax) = GetBandRect(currentRegionIndex);
+        float targetUV = bandMin;
+
+        Vector2 targetLocal = MapUvToLocal(tx, targetUV);
+
+        float cycle = Mathf.Max(0.0001f, guideCycleSeconds);
+        float invZoom = currentZoom > 0.0001f ? 1f / currentZoom : 1f;
+
+        Vector2 lineDir = targetLocal - whaleLocal;
+        float lineAngle = lineDir.sqrMagnitude > 0.0001f
+            ? Mathf.Atan2(lineDir.y, lineDir.x) * Mathf.Rad2Deg : 0f;
+        Vector2 perp = new Vector2(-lineDir.y, lineDir.x);
+        if (perp.sqrMagnitude > 0.0001f) perp.Normalize();
+
+        for (int i = 0; i < m_guideDashes.Length; i++)
+        {
+            float baseOffset = (i + 0.5f) / m_guideDashes.Length;
+            float phase = Mathf.Repeat(baseOffset + Time.time / cycle, 1f);
+            float t = Mathf.SmoothStep(0f, 1f, phase);
+
+            // Stable per-dash seed so the wobble is consistent frame-to-frame
+            // for a given dash, but each dash is offset.
+            float seed = i * 17.13f;
+
+            // Perpendicular wobble using Perlin noise along the line.
+            float wobbleN = (Mathf.PerlinNoise(t * guideWobbleFrequency, seed) - 0.5f) * 2f;
+            Vector2 wobble = perp * (wobbleN * guideWobbleAmplitude);
+
+            Vector2 pos = Vector2.Lerp(whaleLocal, targetLocal, t) + wobble;
+
+            // Fade in at head, out at tail.
+            float alpha = guideDashColor.a * Mathf.Sin(phase * Mathf.PI);
+
+            // Per-dash size jitter (±guideSizeJitter).
+            float sizeN = Mathf.PerlinNoise(seed * 0.31f, 4.2f) * 2f - 1f;
+            float sizeMul = 1f + sizeN * Mathf.Clamp01(guideSizeJitter);
+
+            // Per-dash rotation jitter, on top of the line angle.
+            float rotN = (Mathf.PerlinNoise(seed * 0.47f, 9.1f) - 0.5f) * 2f;
+            float dashAngle = lineAngle + rotN * guideRotationJitter;
+
+            var rt = m_guideDashes[i];
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = new Vector2(guideDashSize.x * sizeMul, guideDashSize.y * sizeMul);
+            rt.localScale = new Vector3(invZoom, invZoom, 1f);
+            rt.localRotation = Quaternion.Euler(0f, 0f, dashAngle);
+
+            var img = rt.GetComponent<Image>();
+            if (img != null)
+            {
+                var c = guideDashColor; c.a = Mathf.Clamp01(alpha);
+                img.color = c;
+            }
+        }
+    }
+
+    void SetGuideAlpha(float a)
+    {
+        if (m_guideDashes == null) return;
+        for (int i = 0; i < m_guideDashes.Length; i++)
+        {
+            var img = m_guideDashes[i] != null ? m_guideDashes[i].GetComponent<Image>() : null;
+            if (img != null) { var c = img.color; c.a = a; img.color = c; }
+        }
+    }
 
     void BuildRegionLabel()
     {
