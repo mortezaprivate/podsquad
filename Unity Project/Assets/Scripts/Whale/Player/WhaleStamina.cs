@@ -70,13 +70,5 @@ public class WhaleStamina : MonoBehaviour
 
         // Keep stamina between 0 and max
         currentStamina = Mathf.Clamp(currentStamina, 0f, maxStamina);
-
-        // Update the UI bar width
-        if (staminaBarUI != null)
-        {
-            float percent = currentStamina / maxStamina;
-            float targetWidth = maxBarWidth * percent;
-            staminaBarUI.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, targetWidth);
-        }
     }
 }

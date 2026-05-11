@@ -154,13 +154,21 @@ public class WhaleMovement : MonoBehaviour
         switch (dir)
         {
             case "N": return CompassAngleToVector(0f);
+            case "NNE": return CompassAngleToVector(22.5f);
             case "NE": return CompassAngleToVector(45f);
+            case "ENE": return CompassAngleToVector(67.5f);
             case "E": return CompassAngleToVector(90f);
+            case "ESE": return CompassAngleToVector(112.5f);
             case "SE": return CompassAngleToVector(135f);
+            case "SSE": return CompassAngleToVector(157.5f);
             case "S": return CompassAngleToVector(180f);
+            case "SSW": return CompassAngleToVector(202.5f);
             case "SW": return CompassAngleToVector(225f);
+            case "WSW": return CompassAngleToVector(247.5f);
             case "W": return CompassAngleToVector(270f);
+            case "WNW": return CompassAngleToVector(292.5f);
             case "NW": return CompassAngleToVector(315f);
+            case "NNW": return CompassAngleToVector(337.5f);
         }
         return Vector3.zero;
     }
