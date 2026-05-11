@@ -33,6 +33,18 @@ public class WhaleCall : MonoBehaviour
     public float minNPCResponseDelayAfterCall = 0.5f;
     public float maxNPCResponseDelayAfterCall = 1.2f;
 
+    [Header("NPC Response Distance Effects")]
+    [Tooltip("Extra response delay added when the whale is at max ping range.")]
+    public float maxExtraDelayAtPingRange = 4f;
+
+    [Tooltip("Closest possible distant response volume multiplier.")]
+    [Range(0f, 1f)]
+    public float minDistantResponseVolumeMultiplier = 0.5f;
+
+    [Tooltip("Furthest possible distant response volume multiplier.")]
+    [Range(0f, 1f)]
+    public float maxDistantResponseVolumeMultiplier = 1f;
+
     [Header("UI")]
     [SerializeField] private WhaleCallIndicatorUI whaleCallIndicatorUI;
 
@@ -196,15 +208,21 @@ public class WhaleCall : MonoBehaviour
         });
 
         // Find companions in range
-        NPCWhale nearbyJoinableWhale = FindNearestJoinableNPCWhale();
+        NPCWhale targetWhale = FindNearestCallableNPCWhale();
 
-        if (nearbyJoinableWhale != null)
+        if (targetWhale == null)
         {
-            HandleNPCWhaleDiscovery();
+            Debug.Log("No wild NPC whale in ping range.");
+            return;
+        }
+
+        if (targetWhale.IsCloseEnoughToJoin(transform))
+        {
+            HandleNPCWhaleDiscovery(targetWhale);
         }
         else
         {
-            StartCoroutine(DelayedNPCWhaleDiscovery(npcResponseDelay));
+            StartCoroutine(DelayedNPCWhaleDiscovery(npcResponseDelay, targetWhale));
         }
     }
 
@@ -216,16 +234,36 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
-    System.Collections.IEnumerator DelayedNPCWhaleDiscovery(float callLength)
+    System.Collections.IEnumerator DelayedNPCWhaleDiscovery(float callLength, NPCWhale targetWhale)
     {
+        if (targetWhale == null)
+            yield break;
+
+        float distance = Vector3.Distance(transform.position, targetWhale.transform.position);
+        float distance01 = Mathf.Clamp01(distance / Mathf.Max(pingRange, 0.01f));
+        distance01 = distance01 * distance01;
+
         float reactionDelay = UnityEngine.Random.Range(
             minNPCResponseDelayAfterCall,
             maxNPCResponseDelayAfterCall
         );
 
-        yield return new WaitForSeconds(callLength + reactionDelay);
+        float distanceDelay = Mathf.Lerp(
+            0f,
+            maxExtraDelayAtPingRange,
+            distance01
+        );
 
-        HandleNPCWhaleDiscovery();
+        float totalDelay = callLength + reactionDelay + distanceDelay;
+
+        Debug.Log(
+            $"{targetWhale.whaleName} response delay: {totalDelay:F2}s " +
+            $"(distance {distance:F1}, distance01 {distance01:F2})"
+        );
+
+        yield return new WaitForSeconds(totalDelay);
+
+        HandleNPCWhaleDiscovery(targetWhale);
     }
 
     // ── Ripple pool ───────────────────────────────────────────────────────
@@ -279,7 +317,7 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
-    
+
     void SpawnWhisperVisual(Transform origin)
     {
         if (whisperVisualPrefab == null || origin == null) return;
@@ -295,7 +333,7 @@ public class WhaleCall : MonoBehaviour
         visual.transform.localRotation = Quaternion.identity;
         visual.transform.localScale = Vector3.one * 2f;
     }
-    
+
 
     // ── Whale Call Distortion ───────────────────────────────────────────────────────
 
@@ -336,13 +374,17 @@ public class WhaleCall : MonoBehaviour
         );
     }
 
-    void HandleNPCWhaleDiscovery()
+    void HandleNPCWhaleDiscovery(NPCWhale targetWhale)
     {
-        NPCWhale targetWhale = FindNearestCallableNPCWhale();
-
         if (targetWhale == null)
         {
             Debug.Log("No wild NPC whale responded.");
+            return;
+        }
+
+        if (!targetWhale.CanRespondToPlayerCall())
+        {
+            Debug.Log($"{targetWhale.whaleName} can no longer respond.");
             return;
         }
 
@@ -367,7 +409,10 @@ public class WhaleCall : MonoBehaviour
             return;
         }
 
-        targetWhale.RespondToPlayerCall();
+        float distance = Vector3.Distance(transform.position, targetWhale.transform.position);
+        float volumeMultiplier = GetNPCResponseVolumeMultiplier(distance);
+
+        targetWhale.RespondToPlayerCall(volumeMultiplier);
 
         OnResponseReceived?.Invoke(targetWhale.whaleName);
 
@@ -377,7 +422,10 @@ public class WhaleCall : MonoBehaviour
             whaleName = targetWhale.whaleName
         });
 
-        Debug.Log($"{targetWhale.whaleName} responded to the call.");
+        Debug.Log(
+            $"{targetWhale.whaleName} responded to the call. " +
+            $"Distance: {distance:F1}, volume multiplier: {volumeMultiplier:F2}"
+        );
     }
 
     NPCWhale FindNearestCallableNPCWhale()
@@ -419,43 +467,55 @@ public class WhaleCall : MonoBehaviour
     }
 
     NPCWhale FindNearestJoinableNPCWhale()
-{
-    Collider[] hits;
-
-    if (npcWhaleLayer.value == 0)
     {
-        hits = Physics.OverlapSphere(transform.position, pingRange);
-    }
-    else
-    {
-        hits = Physics.OverlapSphere(transform.position, pingRange, npcWhaleLayer);
-    }
+        Collider[] hits;
 
-    NPCWhale nearestWhale = null;
-    float nearestDistance = Mathf.Infinity;
-
-    foreach (Collider hit in hits)
-    {
-        NPCWhale whale = hit.GetComponentInParent<NPCWhale>();
-
-        if (whale == null)
-            continue;
-
-        if (!whale.CanRespondToPlayerCall())
-            continue;
-
-        if (!whale.IsCloseEnoughToJoin(transform))
-            continue;
-
-        float distance = Vector3.Distance(transform.position, whale.transform.position);
-
-        if (distance < nearestDistance)
+        if (npcWhaleLayer.value == 0)
         {
-            nearestDistance = distance;
-            nearestWhale = whale;
+            hits = Physics.OverlapSphere(transform.position, pingRange);
         }
+        else
+        {
+            hits = Physics.OverlapSphere(transform.position, pingRange, npcWhaleLayer);
+        }
+
+        NPCWhale nearestWhale = null;
+        float nearestDistance = Mathf.Infinity;
+
+        foreach (Collider hit in hits)
+        {
+            NPCWhale whale = hit.GetComponentInParent<NPCWhale>();
+
+            if (whale == null)
+                continue;
+
+            if (!whale.CanRespondToPlayerCall())
+                continue;
+
+            if (!whale.IsCloseEnoughToJoin(transform))
+                continue;
+
+            float distance = Vector3.Distance(transform.position, whale.transform.position);
+
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearestWhale = whale;
+            }
+        }
+
+        return nearestWhale;
     }
 
-    return nearestWhale;
-}
+    float GetNPCResponseVolumeMultiplier(float distance)
+    {
+        float distance01 = Mathf.Clamp01(distance / Mathf.Max(pingRange, 0.01f));
+
+        // Close = max volume, far = min volume.
+        return Mathf.Lerp(
+            maxDistantResponseVolumeMultiplier,
+            minDistantResponseVolumeMultiplier,
+            distance01
+        );
+    }
 }

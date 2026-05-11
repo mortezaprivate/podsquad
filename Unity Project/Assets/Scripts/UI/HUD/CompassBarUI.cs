@@ -16,15 +16,15 @@ public class CompassBarUI : MonoBehaviour
     [SerializeField] int edgeFadePad = 0;
 
     [Header("Colors")]
-    [SerializeField] Color cardinalColor      = new Color(0.70f, 1.00f, 0.98f, 1.00f);
+    [SerializeField] Color cardinalColor = new Color(0.70f, 1.00f, 0.98f, 1.00f);
     [SerializeField] Color intercardinalColor = new Color(0.68f, 0.88f, 0.95f, 0.70f);
-    [SerializeField] Color tickColor          = new Color(0.74f, 0.97f, 1.00f, 0.44f);
-    [SerializeField] Color minorTickColor     = new Color(0.74f, 0.97f, 1.00f, 0.22f);
-    [SerializeField] Color centerLineColor    = new Color(1.0f, 0.79f, 0.30f, 1.00f);
+    [SerializeField] Color tickColor = new Color(0.74f, 0.97f, 1.00f, 0.44f);
+    [SerializeField] Color minorTickColor = new Color(0.74f, 0.97f, 1.00f, 0.22f);
+    [SerializeField] Color centerLineColor = new Color(1.0f, 0.79f, 0.30f, 1.00f);
 
     [Header("Sizes")]
     [SerializeField] float cardinalFontSize = 17f;
-    [SerializeField] float interFontSize    = 10f;
+    [SerializeField] float interFontSize = 10f;
 
     [Header("Whale Target")]
     [SerializeField] bool showWhaleTarget = true;
@@ -35,10 +35,15 @@ public class CompassBarUI : MonoBehaviour
     [SerializeField] Sprite whaleTargetSprite;
     [SerializeField] bool rotateWhaleTargetIcon = false;
 
+    [SerializeField] float whaleTargetPulseSpeed = 6f;
+    [SerializeField] float whaleTargetPulseScale = 0.25f;
+    [SerializeField] float whaleTargetInitialFlashSpeed = 14f;
+    [SerializeField] float whaleTargetInitialPulseScale = 0.45f;
+
     RectTransform m_stripRect;
-    RectMask2D    m_mask;
+    RectMask2D m_mask;
     RectTransform m_maskRect;
-    Transform     m_camTransform;
+    Transform m_camTransform;
 
     RectTransform m_whaleTargetMarker;
     Image m_whaleTargetImage;
@@ -73,15 +78,15 @@ public class CompassBarUI : MonoBehaviour
         // Mask — softness is recalculated every frame so the middle third stays fully opaque.
         var maskGO = MakeChild("_Mask", transform);
         Stretch(maskGO, new Vector2(0f, 2f), new Vector2(0f, -2f));
-        m_mask     = maskGO.gameObject.AddComponent<RectMask2D>();
+        m_mask = maskGO.gameObject.AddComponent<RectMask2D>();
         m_maskRect = maskGO;
 
         // Scrolling strip inside the mask.
-        var stripGO   = MakeChild("_Strip", maskGO);
-        m_stripRect   = stripGO;
+        var stripGO = MakeChild("_Strip", maskGO);
+        m_stripRect = stripGO;
         m_stripRect.anchorMin = new Vector2(0.5f, 0f);
         m_stripRect.anchorMax = new Vector2(0.5f, 1f);
-        m_stripRect.pivot     = new Vector2(0.5f, 0.5f);
+        m_stripRect.pivot = new Vector2(0.5f, 0.5f);
         m_stripRect.sizeDelta = new Vector2(360f * pixelsPerDegree * 3f, 0f);
 
         for (int rep = -1; rep <= 1; rep++)
@@ -89,7 +94,7 @@ public class CompassBarUI : MonoBehaviour
             foreach (var (deg, label, cardinal) in k_Markers)
             {
                 float signed = deg > 180f ? deg - 360f : deg;
-                float x      = (signed + rep * 360f) * pixelsPerDegree;
+                float x = (signed + rep * 360f) * pixelsPerDegree;
                 AddLabel(m_stripRect, label, x, cardinal);
                 AddTick(m_stripRect, x, cardinal ? 16f : 9f, cardinal ? 2f : 1.5f, tickColor);
             }
@@ -152,21 +157,21 @@ public class CompassBarUI : MonoBehaviour
     {
         var rt = MakeChild(text, parent);
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.pivot            = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = new Vector2(x, -1f);
-        rt.sizeDelta        = new Vector2(cardinal ? 42f : 34f, 26f);
+        rt.sizeDelta = new Vector2(cardinal ? 42f : 34f, 26f);
 
         var tmp = rt.gameObject.AddComponent<TextMeshProUGUI>();
-        tmp.text             = text;
-        tmp.fontSize         = cardinal ? cardinalFontSize : interFontSize;
-        tmp.color            = cardinal ? cardinalColor : intercardinalColor;
-        tmp.alignment        = TextAlignmentOptions.Center;
-        tmp.fontStyle        = cardinal ? FontStyles.Bold : FontStyles.Normal;
+        tmp.text = text;
+        tmp.fontSize = cardinal ? cardinalFontSize : interFontSize;
+        tmp.color = cardinal ? cardinalColor : intercardinalColor;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.fontStyle = cardinal ? FontStyles.Bold : FontStyles.Normal;
         tmp.characterSpacing = cardinal ? 8f : 3f;
-        tmp.raycastTarget    = false;
+        tmp.raycastTarget = false;
         tmp.fontMaterial.EnableKeyword("UNDERLAY_ON");
-        tmp.fontMaterial.SetColor("_UnderlayColor",    new Color(0f, 0.05f, 0.08f, 0.62f));
-        tmp.fontMaterial.SetFloat("_UnderlayOffsetX",  0.6f);
+        tmp.fontMaterial.SetColor("_UnderlayColor", new Color(0f, 0.05f, 0.08f, 0.62f));
+        tmp.fontMaterial.SetFloat("_UnderlayOffsetX", 0.6f);
         tmp.fontMaterial.SetFloat("_UnderlayOffsetY", -0.8f);
         tmp.fontMaterial.SetFloat("_UnderlaySoftness", 0.22f);
     }
@@ -174,11 +179,11 @@ public class CompassBarUI : MonoBehaviour
     void AddTick(RectTransform parent, float x, float height, float width, Color color)
     {
         var rt = MakeChild("_tick", parent);
-        rt.anchorMin        = new Vector2(0.5f, 1f);
-        rt.anchorMax        = new Vector2(0.5f, 1f);
-        rt.pivot            = new Vector2(0.5f, 1f);
+        rt.anchorMin = new Vector2(0.5f, 1f);
+        rt.anchorMax = new Vector2(0.5f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
         rt.anchoredPosition = new Vector2(x, -4f);
-        rt.sizeDelta        = new Vector2(width, height);
+        rt.sizeDelta = new Vector2(width, height);
         var img = rt.gameObject.AddComponent<Image>();
         img.color = color;
         img.raycastTarget = false;
@@ -186,21 +191,21 @@ public class CompassBarUI : MonoBehaviour
 
     void BuildCenterMarker()
     {
-        AddCenterPiece("_CenterGlow",          new Vector2(18f, 36f), new Color(centerLineColor.r, centerLineColor.g, centerLineColor.b, 0.12f), 0f);
-        AddCenterPiece("_CenterLine",          new Vector2(2f,  31f), centerLineColor, 0f);
-        AddCenterPiece("_CenterTopDiamond",    new Vector2(8f,  8f),  centerLineColor, 45f, new Vector2(0f, -6f), new Vector2(0.5f, 1f));
-        AddCenterPiece("_CenterBottomDiamond", new Vector2(7f,  7f),  new Color(centerLineColor.r, centerLineColor.g, centerLineColor.b, 0.82f), 45f, new Vector2(0f, 6f), new Vector2(0.5f, 0f));
+        AddCenterPiece("_CenterGlow", new Vector2(18f, 36f), new Color(centerLineColor.r, centerLineColor.g, centerLineColor.b, 0.12f), 0f);
+        AddCenterPiece("_CenterLine", new Vector2(2f, 31f), centerLineColor, 0f);
+        AddCenterPiece("_CenterTopDiamond", new Vector2(8f, 8f), centerLineColor, 45f, new Vector2(0f, -6f), new Vector2(0.5f, 1f));
+        AddCenterPiece("_CenterBottomDiamond", new Vector2(7f, 7f), new Color(centerLineColor.r, centerLineColor.g, centerLineColor.b, 0.82f), 45f, new Vector2(0f, 6f), new Vector2(0.5f, 0f));
     }
 
     void AddCenterPiece(string name, Vector2 size, Color color, float rotation, Vector2? position = null, Vector2? anchor = null)
     {
         var rt = MakeChild(name, transform);
-        var a  = anchor ?? new Vector2(0.5f, 0.5f);
+        var a = anchor ?? new Vector2(0.5f, 0.5f);
         rt.anchorMin = rt.anchorMax = a;
-        rt.pivot            = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = position ?? Vector2.zero;
-        rt.sizeDelta        = size;
-        rt.localRotation    = Quaternion.Euler(0f, 0f, rotation);
+        rt.sizeDelta = size;
+        rt.localRotation = Quaternion.Euler(0f, 0f, rotation);
         var img = rt.gameObject.AddComponent<Image>();
         img.color = color;
         img.raycastTarget = false;
@@ -217,13 +222,15 @@ public class CompassBarUI : MonoBehaviour
     static void Stretch(RectTransform rt, Vector2 offsetMin, Vector2 offsetMax)
     {
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-        rt.offsetMin = offsetMin;   rt.offsetMax = offsetMax;
+        rt.offsetMin = offsetMin; rt.offsetMax = offsetMax;
     }
 
     // ----------------------- NPC Whale Stuff -----------------------
 
     void OnWhaleCallResponse(WhaleCallResponseEvent response)
     {
+        Debug.Log($"Compass received whale response at {response.origin}");
+
         if (!showWhaleTarget)
             return;
 
@@ -248,7 +255,10 @@ public class CompassBarUI : MonoBehaviour
         m_whaleTargetFlashTimer = 0f;
 
         if (m_whaleTargetMarker != null)
+        {
+            m_whaleTargetMarker.localScale = Vector3.one;
             m_whaleTargetMarker.gameObject.SetActive(false);
+        }
     }
 
     void BuildWhaleTargetMarker()
@@ -258,6 +268,7 @@ public class CompassBarUI : MonoBehaviour
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = whaleTargetSize;
+        rt.localScale = Vector3.one;
         rt.anchoredPosition = new Vector2(0f, whaleTargetYOffset);
         rt.localRotation = rotateWhaleTargetIcon
             ? Quaternion.Euler(0f, 0f, 45f)
@@ -321,19 +332,30 @@ public class CompassBarUI : MonoBehaviour
 
     void UpdateWhaleTargetFlash()
     {
-        if (m_whaleTargetImage == null)
+        if (m_whaleTargetImage == null || m_whaleTargetMarker == null)
             return;
 
         if (m_whaleTargetFlashTimer > 0f)
             m_whaleTargetFlashTimer -= Time.deltaTime;
 
-        float flash = m_whaleTargetFlashTimer > 0f
-            ? Mathf.Abs(Mathf.Sin(Time.time * 14f))
-            : 0.35f + 0.25f * Mathf.Abs(Mathf.Sin(Time.time * 3f));
+        bool initialFlash = m_whaleTargetFlashTimer > 0f;
+
+        float pulse = initialFlash
+            ? Mathf.Abs(Mathf.Sin(Time.time * whaleTargetInitialFlashSpeed))
+            : 0.5f + 0.5f * Mathf.Sin(Time.time * whaleTargetPulseSpeed);
+
+        float scaleAmount = initialFlash
+            ? whaleTargetInitialPulseScale
+            : whaleTargetPulseScale;
+
+        float alpha = Mathf.Lerp(0.35f, 1f, pulse);
+        float scale = 1f + pulse * scaleAmount;
 
         Color c = whaleTargetColor;
-        c.a = Mathf.Lerp(0.35f, 1f, flash);
+        c.a = alpha;
         m_whaleTargetImage.color = c;
+
+        m_whaleTargetMarker.localScale = Vector3.one * scale;
     }
 
     void OnWhaleJoinedPod(WhaleJoinedPodEvent joinedEvent)
