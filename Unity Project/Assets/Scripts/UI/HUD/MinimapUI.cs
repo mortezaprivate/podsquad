@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
@@ -53,6 +52,27 @@ public class MinimapUI : MonoBehaviour
     public Vector2 worldMin = new Vector2(-20f, 140f);
     public Vector2 worldMax = new Vector2( 20f, -12f);
 
+    [Header("Region Name Label")]
+    [SerializeField] bool showRegionLabel = true;
+    [SerializeField] float regionLabelHeight = 36f;
+    [SerializeField] float regionLabelGap = 6f;
+    [SerializeField] float regionLabelFontSize = 22f;
+    [SerializeField] Color regionLabelColor = Color.white;
+    [SerializeField] Color regionLabelBgColor = new Color(0f, 0f, 0f, 0.55f);
+
+    TMPro.TextMeshProUGUI regionLabel;
+    RectTransform regionLabelRT;
+
+    [Header("Panel Lock-to-Region")]
+    [Tooltip("Resize the minimap panel so its aspect ratio matches one region tile. " +
+             "Eliminates letterboxing inside the viewport.")]
+    [SerializeField] bool lockPanelToRegionAspect = true;
+    [Tooltip("Which dimension to keep fixed when locking aspect (the other is computed).")]
+    [SerializeField] PanelBaseDim panelBaseDim = PanelBaseDim.KeepHeight;
+    [Tooltip("Inner padding (px) around the region tile inside the panel.")]
+    [SerializeField] Vector2 panelPadding = new Vector2(8f, 8f);
+    public enum PanelBaseDim { KeepHeight, KeepWidth }
+
     [Header("Map Alignment")]
     [Tooltip("Normalized area of the sprite that represents the playable route. " +
              "x/y are bottom-left; width/height are 0..1 sprite fractions.")]
@@ -62,9 +82,28 @@ public class MinimapUI : MonoBehaviour
 
     [Header("Marker")]
     [SerializeField] Vector2 markerSize        = new Vector2(26f, 26f);
-    [SerializeField] bool    rotateWithHeading = true;
-    [Tooltip("Overhead PNG of the whale. Applied to the PlayerMarker Image at runtime.")]
+    [SerializeField] bool    rotateWithHeading = false;
+    [Tooltip("Mirror the marker sprite horizontally (around its Y axis).")]
+    [SerializeField] bool    markerFlipX       = false;
+    [Tooltip("Mirror the marker sprite vertically (around its X axis).")]
+    [SerializeField] bool    markerFlipY       = false;
+    [Tooltip("Overhead PNG of the whale. Applied to the PlayerMarker Image at runtime when whaleAnimFrames is empty.")]
     [SerializeField] Sprite  whaleSprite;
+
+    [Tooltip("Looping animation frames for the whale marker (e.g. tail_up, not_moving, tail_down). Applied in order.")]
+    [SerializeField] Sprite[] whaleAnimFrames;
+    [Tooltip("Frames per second when the whale is idle.")]
+    [SerializeField] float whaleAnimIdleFps = 2f;
+    [Tooltip("Frames per second when the whale is moving.")]
+    [SerializeField] float whaleAnimMovingFps = 8f;
+    [Tooltip("World units/sec above which the whale counts as 'moving'.")]
+    [SerializeField] float whaleMovingThreshold = 0.05f;
+
+    Image     m_markerImage;
+    float     m_animTime;
+    int       m_animFrame;
+    Vector3   m_lastPlayerPos;
+    bool      m_hasLastPos;
 
     // ──────────────────────────────────────────── Region Overlays & Colors ───
 
@@ -79,16 +118,9 @@ public class MinimapUI : MonoBehaviour
 
     // ─────────────────────────────────────────────────── Accordion Animation ───
 
-    [Header("Accordion Animation")]
-    [Tooltip("The active region's band is this many times taller than each inactive band.")]
-    [SerializeField] float activeBandScale = 3f;
-
-    [Tooltip("Duration of the squeeze / expand animation when the region changes.")]
-    [SerializeField] float transitionDuration = 0.45f;
-
-    [Tooltip("Easing curve for the accordion transition. " +
-             "Default EaseInOut gives a snappy-but-smooth feel.")]
-    [SerializeField] AnimationCurve transitionCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+    [Header("Region Tile Scroll")]
+    [Tooltip("Duration of the scroll animation when the region changes.")]
+    [SerializeField] float transitionDuration = 0.5f;
 
     // ────────────────────────────────────────────────────── Private state ───
 
@@ -97,15 +129,26 @@ public class MinimapUI : MonoBehaviour
     int           currentRegionIndex = 0;
 
     // Normalised heights of each band (index 0 = top = Region_1).  Always sums to 1.
+    // After the tile-scroll refactor these are always equal (1/totalRegions),
+    // but the array is kept so overlay layout / band-rect helpers continue to work.
     float[] bandHeights;
     float[] targetHeights;
-    Coroutine bandTransition;
+
+    // Tile-scroll: currentScrollUV is the sprite-V coord (0..1, 0=bottom) currently
+    // centred in the viewport. targetScrollUV is what we are animating toward.
+    float currentScrollUV = 0.5f;
+    float targetScrollUV  = 0.5f;
+    float scrollVelocity;
 
     // ──────────────────────────────────────────────────────────────────────
 
     void Awake()
     {
         panelRect = GetComponent<RectTransform>();
+
+        if (lockPanelToRegionAspect && mapImage != null && mapImage.sprite != null)
+            ResizePanelToRegionAspect();
+
         smallAnchorMin = panelRect.anchorMin;
         smallAnchorMax = panelRect.anchorMax;
         smallOffsetMin = panelRect.offsetMin;
@@ -122,6 +165,18 @@ public class MinimapUI : MonoBehaviour
 
         InitBandHeights(startRegion: 0, animated: false);
 
+        // Clip the map to the panel so off-tile content is hidden.
+        if (GetComponent<UnityEngine.UI.RectMask2D>() == null)
+            gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+
+        if (showRegionLabel) BuildRegionLabel();
+
+        // Snap initial scroll to region 0's centre.
+        Rect rr = GetPlayableMapArea();
+        float frac0 = 1f - 0.5f / Mathf.Max(1, totalRegions);
+        targetScrollUV  = rr.yMin + frac0 * rr.height;
+        currentScrollUV = targetScrollUV;
+
         if (useJourneyProgress && autoDetectRegionLength)
             DetectRegionLength();
 
@@ -132,11 +187,14 @@ public class MinimapUI : MonoBehaviour
         if (playerMarker != null)
         {
             playerMarker.sizeDelta = markerSize;
-            var img = playerMarker.GetComponent<Image>();
-            if (img != null && whaleSprite != null)
+            m_markerImage = playerMarker.GetComponent<Image>();
+            if (m_markerImage != null)
             {
-                img.sprite         = whaleSprite;
-                img.preserveAspect = true;
+                m_markerImage.preserveAspect = true;
+                // Only override the editor-assigned sprite when we have animation frames
+                // (so manually-set sprites like spritesheet_0 stick).
+                if (whaleAnimFrames != null && whaleAnimFrames.Length > 0 && whaleAnimFrames[0] != null)
+                    m_markerImage.sprite = whaleAnimFrames[0];
             }
         }
     }
@@ -174,6 +232,8 @@ public class MinimapUI : MonoBehaviour
 
         if (RegionManager.Instance?.CurrentRegion != null)
             HandleRegionChanged(RegionManager.Instance.CurrentRegion);
+        else
+            UpdateRegionLabel();
     }
 
     void SyncFromRegionManager()
@@ -219,12 +279,16 @@ public class MinimapUI : MonoBehaviour
             System.Array.Copy(targetHeights, bandHeights, totalRegions);
     }
 
-    // Write the target distribution: active = activeBandScale, others = 1.
-    void ComputeTargetHeights(int activeIndex)
+    // All bands equal: the tile-scroll system zooms one band to fill the viewport,
+    // so we no longer want the accordion sizing.
+    void ComputeTargetHeights(int _activeIndex)
     {
-        float total = activeBandScale + (totalRegions - 1);
+        float h = totalRegions > 0 ? 1f / totalRegions : 1f;
         for (int i = 0; i < totalRegions; i++)
-            targetHeights[i] = (i == activeIndex ? activeBandScale : 1f) / total;
+            targetHeights[i] = h;
+        if (bandHeights != null)
+            for (int i = 0; i < totalRegions; i++)
+                bandHeights[i] = h;
     }
 
     // Return the (yMin, yMax) of band i in 0-1 UV space, accumulated from the top.
@@ -289,9 +353,14 @@ public class MinimapUI : MonoBehaviour
 
         ApplyOverlayColors(currentRegionIndex);
 
-        ComputeTargetHeights(currentRegionIndex);
-        if (bandTransition != null) StopCoroutine(bandTransition);
-        bandTransition = StartCoroutine(AnimateBands());
+        // Target the new region's band centre in sprite-V space (0=bottom, 1=top),
+        // accounting for playableMapArea (the V-strip of the sprite the regions live in).
+        Rect routeRect = GetPlayableMapArea();
+        float bandFracV = 1f - (currentRegionIndex + 0.5f) / Mathf.Max(1, totalRegions);
+        targetScrollUV = routeRect.yMin + bandFracV * routeRect.height;
+        scrollVelocity = 0f;
+
+        UpdateRegionLabel();
     }
 
     void ApplyOverlayColors(int activeIndex)
@@ -305,39 +374,6 @@ public class MinimapUI : MonoBehaviour
         }
     }
 
-    // ───────────────────────────────────────────────── Accordion coroutine ───
-
-    IEnumerator AnimateBands()
-    {
-        float[] startHeights = (float[])bandHeights.Clone();
-        float   elapsed      = 0f;
-
-        while (elapsed < transitionDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = transitionCurve.Evaluate(Mathf.Clamp01(elapsed / transitionDuration));
-
-            for (int i = 0; i < totalRegions; i++)
-                bandHeights[i] = Mathf.Lerp(startHeights[i], targetHeights[i], t);
-
-            // Renormalise to prevent floating-point drift
-            float sum = 0f;
-            foreach (float h in bandHeights) sum += h;
-            if (sum > 0f)
-                for (int i = 0; i < totalRegions; i++)
-                    bandHeights[i] /= sum;
-
-            ComputeSpriteSize();
-            LayoutRegionOverlays();
-            yield return null;
-        }
-
-        // Snap to exact target values when done
-        System.Array.Copy(targetHeights, bandHeights, totalRegions);
-        ComputeSpriteSize();
-        LayoutRegionOverlays();
-        bandTransition = null;
-    }
 
     // ──────────────────────────────────────────────────────────── Update ───
 
@@ -345,9 +381,16 @@ public class MinimapUI : MonoBehaviour
     {
         if (playerTransform == null || mapRect == null || playerMarker == null || panelRect == null) return;
 
-        if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.mKey.wasPressedThisFrame)
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.mKey.wasPressedThisFrame)
         {
             isZoomedOut = !isZoomedOut;
+        }
+        if (kb != null && kb.fKey.wasPressedThisFrame)
+        {
+            rotateWithHeading = !rotateWithHeading;
+            if (!rotateWithHeading)
+                playerMarker.localRotation = Quaternion.identity;
         }
 
         // Expand/Collapse animation
@@ -366,56 +409,101 @@ public class MinimapUI : MonoBehaviour
         panelRect.offsetMax = Vector2.Lerp(smallOffsetMax, largeOffsetMax, t);
 
         ComputeSpriteSize();
-        // Update overlays so their rects scale properly during panel expansion
         LayoutRegionOverlays();
 
         Vector3 world = playerTransform.position;
 
-        // Flipped X mapping to fix chirality (mirrored map) so turning feels correct
+        // Flipped X mapping (matches existing chirality fix).
         float tx = Mathf.Clamp01(Mathf.InverseLerp(worldMax.x, worldMin.x, world.x));
 
-        float tz;
+        // Compute the whale's V coord on the full map (0=bottom, 1=top).
+        float worldUV;
         if (useJourneyProgress && regionLength > 0f)
         {
             float withinRegion = Mathf.Clamp01((world.z - journeyStartZ) / regionLength);
             var (bandMin, bandMax) = GetBandRect(currentRegionIndex);
-            tz = Mathf.Lerp(bandMax, bandMin, withinRegion);
+            worldUV = Mathf.Lerp(bandMax, bandMin, withinRegion);
         }
         else
         {
-            tz = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, world.z));
+            worldUV = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, world.z));
         }
 
-        Vector2 markerPos = MapUvToLocal(tx, tz);
-            
-        playerMarker.anchoredPosition = markerPos;
+        // Animate scroll target → current.
+        currentScrollUV = transitionDuration > 0f
+            ? Mathf.SmoothDamp(currentScrollUV, targetScrollUV, ref scrollVelocity, transitionDuration)
+            : targetScrollUV;
 
+        // Tile zoom: pick the smaller of (panelH / bandH, panelW / bandW) so the
+        // whole region tile is visible ("contain" fit). Avoids cropping a wide tile
+        // when filling height, or a tall tile when filling width.
+        Rect routeRectZ = GetPlayableMapArea();
+        float bandPixelH = spriteSize.y * routeRectZ.height / Mathf.Max(1, totalRegions);
+        float bandPixelW = spriteSize.x * routeRectZ.width;
+        float panelH = mapRect.rect.height - panelPadding.y * 2f;
+        float panelW = mapRect.rect.width  - panelPadding.x * 2f;
+        float zoomH  = bandPixelH > 0.0001f ? panelH / bandPixelH : 1f;
+        float zoomW  = bandPixelW > 0.0001f ? panelW / bandPixelW : 1f;
+        float tileZoom = Mathf.Min(zoomH, zoomW);
+        float currentZoom = Mathf.Lerp(tileZoom, 1f, t);   // M-key zoom-out lerps back to 1×
+
+        // Translate the map so the active scroll-V (vertical) and the playable
+        // area's X centre (horizontal) both end up at the viewport centre.
+        float scrollOffsetY = (0.5f - currentScrollUV) * spriteSize.y * currentZoom;
+        float scrollOffsetX = (0.5f - routeRectZ.center.x) * spriteSize.x * currentZoom;
+
+        mapRect.localScale       = new Vector3(currentZoom, currentZoom, 1f);
+        mapRect.localRotation    = Quaternion.identity;
+        mapRect.anchoredPosition = Vector2.Lerp(new Vector2(scrollOffsetX, scrollOffsetY), Vector2.zero, t);
+
+        // Marker is a child of mapRect, so it inherits the map's scale/offset.
+        // Position in map-local coords; counter-scale so the marker icon doesn't grow with the map.
+        Vector2 markerLocal = MapUvToLocal(tx, worldUV);
+        playerMarker.anchoredPosition = markerLocal;
+        if (currentZoom > 0.0001f)
+        {
+            float inv = 1f / currentZoom;
+            playerMarker.localScale = new Vector3(
+                markerFlipX ? -inv : inv,
+                markerFlipY ? -inv : inv,
+                1f);
+        }
+
+        // Marker heading rotation (toggled with F).
         float heading = 0f;
-        if (playerTransform != null)
+        Vector3 fwd = playerTransform.forward;
+        heading = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
+        playerMarker.localRotation = rotateWithHeading
+            ? Quaternion.Euler(0f, 0f, 180f - heading)
+            : Quaternion.identity;
+
+        TickWhaleAnimation(world);
+    }
+
+    void TickWhaleAnimation(Vector3 worldPos)
+    {
+        if (m_markerImage == null || whaleAnimFrames == null || whaleAnimFrames.Length == 0) return;
+
+        // Detect motion via positional delta over time.
+        float dt = Time.deltaTime;
+        float speed = 0f;
+        if (m_hasLastPos && dt > 0f)
+            speed = (worldPos - m_lastPlayerPos).magnitude / dt;
+        m_lastPlayerPos = worldPos;
+        m_hasLastPos = true;
+
+        bool moving = speed > whaleMovingThreshold;
+        float fps = moving ? whaleAnimMovingFps : whaleAnimIdleFps;
+        if (fps <= 0f) return;
+
+        m_animTime += dt * fps;
+        while (m_animTime >= 1f)
         {
-            Vector3 fwd = playerTransform.forward;
-            heading = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;
+            m_animTime -= 1f;
+            m_animFrame = (m_animFrame + 1) % whaleAnimFrames.Length;
         }
-
-        if (rotateWithHeading)
-        {
-            // Corrected rotation to ensure the marker points in the direction of movement
-            playerMarker.localRotation = Quaternion.Euler(0f, 0f, 180f - heading);
-        }
-
-        // Handle Zoom, Rotation, and Centering Smoothly
-        float currentZoom = Mathf.Lerp(zoomScale, 1f, t);
-        mapRect.localScale = new Vector3(currentZoom, currentZoom, 1f);
-        
-        // Target map rotation exactly counters heading to keep whale pointing UP
-        float targetMapRot = heading + 180f;
-        float currentMapRot = Mathf.LerpAngle(targetMapRot, 0f, t);
-        mapRect.localRotation = Quaternion.Euler(0f, 0f, currentMapRot);
-
-        Vector3 rotatedOffset = Quaternion.Euler(0f, 0f, currentMapRot) * (new Vector3(markerPos.x, markerPos.y, 0f) * currentZoom);
-        Vector2 targetMapPos = new Vector2(-rotatedOffset.x, -rotatedOffset.y);
-        
-        mapRect.anchoredPosition = Vector2.Lerp(targetMapPos, Vector2.zero, t);
+        var s = whaleAnimFrames[m_animFrame];
+        if (s != null && m_markerImage.sprite != s) m_markerImage.sprite = s;
     }
 
     // ─────────────────────────────────────────────────────── Overlay layout ───
@@ -490,6 +578,93 @@ public class MinimapUI : MonoBehaviour
     }
 
     // ──────────────────────────────────────── Public / editor-tool hooks ───
+
+    void BuildRegionLabel()
+    {
+        // Sibling of the panel (so the panel's RectMask2D doesn't clip it).
+        var parent = panelRect.parent != null ? panelRect.parent : (Transform)panelRect;
+        var go = new GameObject("MinimapRegionLabel", typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        regionLabelRT = (RectTransform)go.transform;
+
+        // Copy panel's anchors + pivot so we can offset by the panel's own height
+        // regardless of where it's anchored on the canvas.
+        regionLabelRT.anchorMin = panelRect.anchorMin;
+        regionLabelRT.anchorMax = panelRect.anchorMax;
+        regionLabelRT.pivot     = panelRect.pivot;
+        regionLabelRT.sizeDelta = new Vector2(panelRect.rect.width, regionLabelHeight);
+        regionLabelRT.anchoredPosition = panelRect.anchoredPosition
+            + new Vector2(0f, -panelRect.rect.height - regionLabelGap);
+
+        // Background.
+        var bg = go.AddComponent<UnityEngine.UI.Image>();
+        bg.color = regionLabelBgColor;
+        bg.raycastTarget = false;
+
+        // Text child.
+        var textGO = new GameObject("Text", typeof(RectTransform));
+        textGO.transform.SetParent(go.transform, false);
+        var textRT = (RectTransform)textGO.transform;
+        textRT.anchorMin = Vector2.zero;
+        textRT.anchorMax = Vector2.one;
+        textRT.offsetMin = new Vector2(8f, 4f);
+        textRT.offsetMax = new Vector2(-8f, -4f);
+
+        regionLabel = textGO.AddComponent<TMPro.TextMeshProUGUI>();
+        if (regionLabel.font == null)
+            regionLabel.font = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF")
+                            ?? TMPro.TMP_Settings.defaultFontAsset;
+        regionLabel.fontSize = regionLabelFontSize;
+        regionLabel.color    = regionLabelColor;
+        regionLabel.alignment = TMPro.TextAlignmentOptions.Center;
+        regionLabel.raycastTarget = false;
+        regionLabel.text = "";
+    }
+
+    void UpdateRegionLabel()
+    {
+        if (regionLabel == null) return;
+        var rm = RegionManager.Instance;
+        string name = "";
+        if (rm != null && rm.regions != null
+            && currentRegionIndex >= 0 && currentRegionIndex < rm.regions.Length
+            && rm.regions[currentRegionIndex] != null)
+        {
+            name = rm.regions[currentRegionIndex].displayName;
+        }
+        regionLabel.text = string.IsNullOrEmpty(name) ? $"Region {currentRegionIndex + 1}" : name;
+    }
+
+    void ResizePanelToRegionAspect()
+    {
+        if (panelRect == null || mapImage == null || mapImage.sprite == null) return;
+        Rect sr = mapImage.sprite.rect;
+        Rect rr = GetPlayableMapArea();
+        int  n  = Mathf.Max(1, totalRegions);
+
+        // Region tile dimensions in sprite pixels.
+        float tileW = sr.width  * rr.width;
+        float tileH = sr.height * rr.height / n;
+        if (tileW <= 0.0001f || tileH <= 0.0001f) return;
+
+        float tileAspect = tileW / tileH;   // width / height
+        Vector2 size = panelRect.sizeDelta;
+
+        if (panelBaseDim == PanelBaseDim.KeepHeight)
+        {
+            float innerH = size.y - panelPadding.y * 2f;
+            float innerW = innerH * tileAspect;
+            size.x = innerW + panelPadding.x * 2f;
+        }
+        else
+        {
+            float innerW = size.x - panelPadding.x * 2f;
+            float innerH = innerW / tileAspect;
+            size.y = innerH + panelPadding.y * 2f;
+        }
+
+        panelRect.sizeDelta = size;
+    }
 
     public void RebuildOverlayLayout()
     {

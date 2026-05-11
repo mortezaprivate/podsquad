@@ -16,15 +16,36 @@ public class WindPanelUI : MonoBehaviour
     [HideInInspector] public string windDirection = "None";
     [HideInInspector] public float windSpeed = 0f;
 
+    [Header("Test Override (no live data)")]
+    public bool testOverride = false;
+    public enum CompassDir { N, NE, E, SE, S, SW, W, NW }
+    public CompassDir testDirection = CompassDir.N;
+    [Range(0f, 100f)] public float testSpeed = 15f;
+
     private float worldAngle;
+    private CompassDir lastTestDirection;
+    private float lastTestSpeed = -1f;
+    private bool lastTestOverride;
 
     void Start()
     {
-        StartCoroutine(GetLiveData());
+        if (testOverride) ApplyTestOverride();
+        else StartCoroutine(GetLiveData());
     }
 
     void Update()
     {
+        if (testOverride)
+        {
+            if (!lastTestOverride || testDirection != lastTestDirection || !Mathf.Approximately(testSpeed, lastTestSpeed))
+                ApplyTestOverride();
+        }
+        else if (lastTestOverride)
+        {
+            lastTestOverride = false;
+            StartCoroutine(GetLiveData());
+        }
+
         // Camera/player Y rotation
         float playerYaw = playerCamera.eulerAngles.y + 180f;
 
@@ -51,6 +72,16 @@ public class WindPanelUI : MonoBehaviour
             "Current " + windDirection +
             "\n" +
             windSpeed + " km/h";
+    }
+
+    void ApplyTestOverride()
+    {
+        windDirection = testDirection.ToString();
+        windSpeed = testSpeed;
+        lastTestDirection = testDirection;
+        lastTestSpeed = testSpeed;
+        lastTestOverride = true;
+        UpdateCurrentUI();
     }
 
     // Clear data to default

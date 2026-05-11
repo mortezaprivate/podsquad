@@ -15,6 +15,13 @@ public class WhaleTail : MonoBehaviour
     [Tooltip("Multiplier for how much speed affects tail movement")]
     public float speedInfluence = 2f;
 
+    [Header("Idle Motion")]
+    [Tooltip("Slow oscillation frequency when the whale isn't moving.")]
+    public float idleTailFreq = 0.25f;
+
+    [Tooltip("Small rotation amplitude (degrees) when the whale isn't moving.")]
+    public float idleTailAmount = 4f;
+
     [Header("Pivot Adjustment")]
     [Tooltip("Offset from the original pivot point (local space)")]
     public Vector3 pivotOffset = Vector3.zero;
@@ -46,10 +53,11 @@ public class WhaleTail : MonoBehaviour
         // Normalize speed to 0–1 range
         float normalised = Mathf.Clamp01(speed / speedInfluence);
 
-        // Create oscillating angle using sine wave
-        float angle = Mathf.Sin(Time.time * tailFreq * Mathf.PI * 2f)
-                      * tailAmount
-                      * normalised;
+        // Blend a slow idle wave into the speed-driven wave so the tail
+        // keeps moving gently when the whale is stationary.
+        float activeAngle = Mathf.Sin(Time.time * tailFreq * Mathf.PI * 2f) * tailAmount;
+        float idleAngle   = Mathf.Sin(Time.time * idleTailFreq * Mathf.PI * 2f) * idleTailAmount;
+        float angle = Mathf.Lerp(idleAngle, activeAngle, normalised);
 
         // Apply pivot offset BEFORE rotation
         transform.localPosition = initialLocalPosition + pivotOffset;

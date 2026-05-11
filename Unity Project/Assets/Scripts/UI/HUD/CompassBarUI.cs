@@ -191,10 +191,8 @@ public class CompassBarUI : MonoBehaviour
 
     void BuildCenterMarker()
     {
-        AddCenterPiece("_CenterGlow", new Vector2(18f, 36f), new Color(centerLineColor.r, centerLineColor.g, centerLineColor.b, 0.12f), 0f);
-        AddCenterPiece("_CenterLine", new Vector2(2f, 31f), centerLineColor, 0f);
-        AddCenterPiece("_CenterTopDiamond", new Vector2(8f, 8f), centerLineColor, 45f, new Vector2(0f, -6f), new Vector2(0.5f, 1f));
-        AddCenterPiece("_CenterBottomDiamond", new Vector2(7f, 7f), new Color(centerLineColor.r, centerLineColor.g, centerLineColor.b, 0.82f), 45f, new Vector2(0f, 6f), new Vector2(0.5f, 0f));
+        // Single square-diamond centre marker, Elden Ring style.
+        AddCenterPiece("_CenterDiamond", new Vector2(10f, 10f), centerLineColor, 45f);
     }
 
     void AddCenterPiece(string name, Vector2 size, Color color, float rotation, Vector2? position = null, Vector2? anchor = null)
