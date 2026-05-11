@@ -40,6 +40,31 @@ public class CompassBarUI : MonoBehaviour
     [SerializeField] float whaleTargetInitialFlashSpeed = 14f;
     [SerializeField] float whaleTargetInitialPulseScale = 0.45f;
 
+    [Header("End Goal Marker")]
+    [SerializeField] bool showEndGoal = true;
+    [SerializeField] Sprite endGoalSprite;     // assign Antarctica.png
+    [SerializeField] Vector2 endGoalSize = new Vector2(20f, 20f);
+    [SerializeField] float endGoalYOffset = 13f;
+    [SerializeField] Color endGoalTint = Color.white;
+    [Tooltip("If true, compute the goal position from RegionManager (bottom-right quadrant of the final region). " +
+             "If false, use endGoalWorldPosition directly.")]
+    [SerializeField] bool autoComputeEndGoal = true;
+    [SerializeField] Vector3 endGoalWorldPosition;
+
+    [Header("End Goal Glow")]
+    [SerializeField] bool endGoalGlow = true;
+    [SerializeField] Color endGoalGlowColor = new Color(0.85f, 0.95f, 1f, 0.55f);
+    [Tooltip("Halo size relative to the icon (e.g. 1.8 = 80% bigger).")]
+    [SerializeField] float endGoalGlowScale = 1.8f;
+    [SerializeField] float endGoalGlowPulseSpeed = 3f;
+    [Tooltip("How much the glow's alpha pulses, 0..1.")]
+    [SerializeField, Range(0f, 1f)] float endGoalGlowPulseAmount = 0.4f;
+
+    RectTransform m_endGoalMarker;
+    Image m_endGoalImage;
+    RectTransform m_endGoalGlow;
+    Image m_endGoalGlowImage;
+
     RectTransform m_stripRect;
     RectMask2D m_mask;
     RectTransform m_maskRect;
@@ -111,6 +136,7 @@ public class CompassBarUI : MonoBehaviour
         BuildCenterMarker();
 
         BuildWhaleTargetMarker();
+        BuildEndGoalMarker();
     }
 
     void OnEnable()
@@ -149,6 +175,7 @@ public class CompassBarUI : MonoBehaviour
         m_stripRect.anchoredPosition = new Vector2(-heading * pixelsPerDegree, 0f);
 
         UpdateWhaleTargetMarker(source, heading);
+        UpdateEndGoalMarker(source, heading);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
@@ -359,5 +386,108 @@ public class CompassBarUI : MonoBehaviour
     void OnWhaleJoinedPod(WhaleJoinedPodEvent joinedEvent)
     {
         ClearWhaleTarget();
+    }
+
+    // ─────────────────────────── End Goal Marker ───────────────────────────
+
+    void BuildEndGoalMarker()
+    {
+        if (!showEndGoal) return;
+
+        var rt = MakeChild("_EndGoalMarker", transform);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = endGoalSize;
+        rt.anchoredPosition = new Vector2(0f, endGoalYOffset);
+
+        // Glow halo (behind the icon — added FIRST so it draws underneath).
+        if (endGoalGlow)
+        {
+            var glow = MakeChild("_Glow", rt);
+            glow.anchorMin = glow.anchorMax = new Vector2(0.5f, 0.5f);
+            glow.pivot = new Vector2(0.5f, 0.5f);
+            glow.anchoredPosition = Vector2.zero;
+            glow.sizeDelta = endGoalSize * endGoalGlowScale;
+            m_endGoalGlow = glow;
+            m_endGoalGlowImage = glow.gameObject.AddComponent<Image>();
+            m_endGoalGlowImage.color = endGoalGlowColor;
+            m_endGoalGlowImage.raycastTarget = false;
+            if (endGoalSprite != null)
+            {
+                m_endGoalGlowImage.sprite = endGoalSprite;
+                m_endGoalGlowImage.preserveAspect = true;
+            }
+        }
+
+        m_endGoalImage = rt.gameObject.AddComponent<Image>();
+        m_endGoalImage.color = endGoalTint;
+        m_endGoalImage.raycastTarget = false;
+        if (endGoalSprite != null)
+        {
+            m_endGoalImage.sprite = endGoalSprite;
+            m_endGoalImage.preserveAspect = true;
+        }
+
+        m_endGoalMarker = rt;
+    }
+
+    Vector3 ComputeEndGoalWorldPos()
+    {
+        if (!autoComputeEndGoal) return endGoalWorldPosition;
+
+        var rm = RegionManager.Instance;
+        if (rm == null || rm.regions == null || rm.regions.Length == 0)
+            return endGoalWorldPosition;
+
+        int   n = rm.regions.Length;
+        float regionLen = rm.regionLength;
+        float halfW     = rm.regionHalfWidth;
+
+        // Bottom-right quadrant centre of the final region:
+        //   X = +halfWidth/2  (right half centre)
+        //   Z = (n - 0.25) * regionLength  (bottom half of final band)
+        float x = halfW * 0.5f;
+        float z = (n - 0.25f) * regionLen;
+        return new Vector3(x, 0f, z);
+    }
+
+    void UpdateEndGoalMarker(Transform headingSource, float heading)
+    {
+        if (m_endGoalMarker == null || !showEndGoal) return;
+
+        if (headingSource == null)
+        {
+            m_endGoalMarker.gameObject.SetActive(false);
+            return;
+        }
+
+        Vector3 goal = ComputeEndGoalWorldPos();
+        Vector3 toGoal = goal - headingSource.position;
+        toGoal.y = 0f;
+        if (toGoal.sqrMagnitude < 0.01f)
+        {
+            m_endGoalMarker.gameObject.SetActive(false);
+            return;
+        }
+
+        float bearing = Mathf.Atan2(toGoal.x, toGoal.z) * Mathf.Rad2Deg;
+        float relative = Mathf.DeltaAngle(heading, bearing);
+        float x = relative * pixelsPerDegree;
+        float halfWidth = ((RectTransform)transform).rect.width * 0.5f;
+        x = Mathf.Clamp(x, -halfWidth, halfWidth);
+
+        m_endGoalMarker.anchoredPosition = new Vector2(x, endGoalYOffset);
+        m_endGoalMarker.gameObject.SetActive(true);
+
+        // Pulse the glow.
+        if (m_endGoalGlowImage != null && m_endGoalGlow != null)
+        {
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * endGoalGlowPulseSpeed);
+            float alphaMul = Mathf.Lerp(1f - endGoalGlowPulseAmount, 1f, pulse);
+            float scaleMul = 1f + pulse * 0.12f;
+            var c = endGoalGlowColor; c.a = endGoalGlowColor.a * alphaMul;
+            m_endGoalGlowImage.color = c;
+            m_endGoalGlow.localScale = Vector3.one * scaleMul;
+        }
     }
 }
