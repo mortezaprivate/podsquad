@@ -87,6 +87,10 @@ public class EnvironmentParticles : MonoBehaviour
         if (ps == null)
             ps = gameObject.AddComponent<ParticleSystem>();
 
+        // Stop if playing to avoid duration warning
+        if (ps.isPlaying)
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
         // ---- Main module ----
         main              = ps.main;
         main.loop         = true;

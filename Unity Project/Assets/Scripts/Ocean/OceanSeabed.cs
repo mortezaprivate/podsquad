@@ -127,6 +127,11 @@ public class OceanSeabed : MonoBehaviour
         float totalLen = overrideTotalLength > 0f ? overrideTotalLength : GetTotalLength();
         return CalculateDepth(0f, worldZ, GetHalfWidth(), totalLen);
     }
+    public float SampleDepth(float worldX, float worldZ)
+    {
+        float totalLen = overrideTotalLength > 0f ? overrideTotalLength : GetTotalLength();
+        return CalculateDepth(worldX, worldZ, GetHalfWidth(), totalLen);
+    }
 
     float CalculateDepth(float worldX, float worldZ, float halfWidth, float totalLength)
     {
