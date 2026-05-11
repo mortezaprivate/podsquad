@@ -6,7 +6,7 @@ public class Submarine : MonoBehaviour
 
     [Header("Wave")]
     public GameObject wavePrefab;
-    public float waveInterval = 6f;
+    public float waveInterval = 3f;
     public float oceanSurfaceY = 5f;
 
     [Header("Depth")]
