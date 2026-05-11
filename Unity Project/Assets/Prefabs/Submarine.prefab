@@ -178,7 +178,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c5335121902ed8845a60de2fc925885a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Submarine
-  speed: 10
+  speed: 15
   wavePrefab: {fileID: 1577672022167532658, guid: cfe4c1fb3f8ae484d9765c90daaadfe2, type: 3}
   waveInterval: 6
   oceanSurfaceY: 0.5

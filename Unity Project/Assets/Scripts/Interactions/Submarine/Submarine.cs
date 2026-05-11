@@ -67,7 +67,7 @@ public class Submarine : MonoBehaviour
     {
         // Move horizontally
         transform.position +=
-            transform.forward * speed * Time.deltaTime;
+            Vector3.right * speed * Time.deltaTime;
 
         // Lock depth
         Vector3 pos = transform.position;
