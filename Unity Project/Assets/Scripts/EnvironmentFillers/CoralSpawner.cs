@@ -1,10 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Spawns coral prefabs across the entire ocean floor, placing each piece at the
-/// correct seabed depth by sampling OceanSeabed.SampleDepth at its world Z.
-/// Bounds are read from RegionManager so they stay in sync with the global size controls.
-/// </summary>
 public class CoralSpawner : MonoBehaviour
 {
     [Header("Prefabs")]
@@ -29,9 +24,9 @@ public class CoralSpawner : MonoBehaviour
         if (coralPrefabs == null || coralPrefabs.Length == 0) return;
 
         var seabed = FindObjectOfType<OceanSeabed>();
-        var mgr    = FindObjectOfType<RegionManager>();
+        var mgr = FindObjectOfType<RegionManager>();
 
-        float hw      = mgr != null ? mgr.regionHalfWidth : 100f;
+        float hw = mgr != null ? mgr.regionHalfWidth : 100f;
         float worldZ0 = zStart;
         float worldZ1 = 1038f;
 
@@ -50,8 +45,8 @@ public class CoralSpawner : MonoBehaviour
             Quaternion rot = Quaternion.Euler(-90f, Random.Range(0f, 360f), 0f);
 
             GameObject prefab = coralPrefabs[Random.Range(0, coralPrefabs.Length)];
-            GameObject coral  = Instantiate(prefab, pos, rot, transform);
-            coral.name        = prefab.name;
+            GameObject coral = Instantiate(prefab, pos, rot, transform);
+            coral.name = prefab.name;
         }
     }
 }

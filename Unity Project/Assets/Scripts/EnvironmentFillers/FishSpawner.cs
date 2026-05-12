@@ -1,13 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Spawns fish and sea creatures in specific regions.
-/// Great Barrier Reef / Whitsundays: ClownFish, DoryFish, Turtle
-/// NSW Coast: TunaFish
-/// Bass Strait: BrownFish
-/// Southern Ocean: Jellyfish
-/// Fish are kept between 10f above seabed and 20f below surface.
-/// </summary>
 public class FishSpawner : MonoBehaviour
 {
     [Header("Reef / Whitsundays (Z 0–2076)")]
@@ -41,13 +33,13 @@ public class FishSpawner : MonoBehaviour
     void Start()
     {
         var seabed = FindObjectOfType<OceanSeabed>();
-        var mgr    = FindObjectOfType<RegionManager>();
+        var mgr = FindObjectOfType<RegionManager>();
 
         if (seabed == null) { Debug.LogError("[FishSpawner] No OceanSeabed found."); return; }
-        if (mgr    == null) { Debug.LogError("[FishSpawner] No RegionManager found."); return; }
+        if (mgr == null) { Debug.LogError("[FishSpawner] No RegionManager found."); return; }
 
-        float hw         = mgr.regionHalfWidth;
-        float southernZ  = mgr.regionLength * 5f; // adjust multiplier to match your world end
+        float hw = mgr.regionHalfWidth;
+        float southernZ = mgr.regionLength * 5f;
 
         // Reef + Whitsundays — clownfish, dory, turtle mixed
         GameObject[] reefPrefabs = new GameObject[] { clownFishPrefab, doryFishPrefab, turtlePrefab };
@@ -79,28 +71,28 @@ public class FishSpawner : MonoBehaviour
             // Get seabed Y at this X,Z
             float seabedY = seabed.SampleDepth(x, z);
 
-            // Fish swim somewhere between just above the seabed and 20m below surface
+            // Fish swim between 10m above seabed and 20m below surface
             float minY = seabedY + minYAboveSeabed;
             float spawnY = Random.Range(minY, maxY);
 
             // If the seabed is so deep that minY is still below maxY, clamp to maxY
             if (spawnY > maxY) spawnY = maxY;
 
-            // Skip if seabed is shallower than maxY (e.g. above -20) — nowhere valid to spawn
+            // Skip if seabed is shallower than maxY, nowhere valid to spawn
             if (minY >= maxY)
             {
                 i--; // retry this fish
                 continue;
             }
 
-            Vector3    pos    = new Vector3(x, spawnY, z);
-            Quaternion rot    = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            Vector3 pos = new Vector3(x, spawnY, z);
+            Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             GameObject prefab = prefabs[Random.Range(0, prefabs.Length)];
 
             GameObject fish = Instantiate(prefab, pos, rot, transform);
             fish.name = $"{regionLabel}_{prefab.name}_{i}";
 
-            // Scale down reef creatures to half size
+            // Scale down reef fish to half size
             if (regionLabel == "Reef")
                 fish.transform.localScale = Vector3.one * 0.5f;
         }
