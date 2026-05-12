@@ -43,20 +43,19 @@ public class FishSpawner : MonoBehaviour
 
         // Reef + Whitsundays — clownfish, dory, turtle mixed
         GameObject[] reefPrefabs = new GameObject[] { clownFishPrefab, doryFishPrefab, turtlePrefab };
-        SpawnRegion(reefPrefabs,                   reefCount,    0f,     2076f,  hw, seabed, "Reef");
+        SpawnRegion(reefPrefabs, reefCount, 0f, 2076f,  hw, seabed, "Reef");
 
         // NSW Coast — tuna only
-        SpawnRegion(new[] { tunaFishPrefab },      nswCount,     2076f,  3113f,  hw, seabed, "NSW");
+        SpawnRegion(new[] { tunaFishPrefab }, nswCount, 2076f,  3113f,  hw, seabed, "NSW");
 
         // Bass Strait — brown fish only
-        SpawnRegion(new[] { brownFishPrefab },     bassCount,    3113f,  4151f,  hw, seabed, "Bass");
+        SpawnRegion(new[] { brownFishPrefab }, bassCount, 3113f,  4151f,  hw, seabed, "Bass");
 
         // Southern Ocean — jellyfish only
-        SpawnRegion(new[] { jellyfishPrefab },     southernCount, 4151f, southernZ, hw, seabed, "Southern");
+        SpawnRegion(new[] { jellyfishPrefab }, southernCount, 4151f, southernZ, hw, seabed, "Southern");
     }
 
-    void SpawnRegion(GameObject[] prefabs, int count, float zStart, float zEnd,
-                     float hw, OceanSeabed seabed, string regionLabel)
+    void SpawnRegion(GameObject[] prefabs, int count, float zStart, float zEnd, float hw, OceanSeabed seabed, string regionLabel)
     {
         for (int i = 0; i < count; i++)
         {
