@@ -14,17 +14,17 @@ public class RockSpawner : MonoBehaviour
     public float embedDepth = 0.5f;
 
     [Header("Whitsundays (Z 1038–2076) — normal rocks")]
-    public int whitsundaysCount = 200;
+    public int   whitsundaysCount    = 200;
     public float whitsundaysScaleMin = 0.6f;
     public float whitsundaysScaleMax = 1.2f;
 
     [Header("NSW Coast (Z 2076–3113) — bigger rocks")]
-    public int nswCount = 300;
+    public int   nswCount    = 300;
     public float nswScaleMin = 1.4f;
     public float nswScaleMax = 2.4f;
 
     [Header("Bass Strait (Z 3113–4151) — biggest rocks")]
-    public int bassCount = 200;
+    public int   bassCount    = 200;
     public float bassScaleMin = 2.6f;
     public float bassScaleMax = 4.0f;
 
@@ -74,8 +74,8 @@ public class RockSpawner : MonoBehaviour
     {
         for (int i = 0; i < count; i++)
         {
-            float x = Random.Range(-hw, hw);
-            float z = Random.Range(zStart, zEnd);
+            float x     = Random.Range(-hw, hw);
+            float z     = Random.Range(zStart, zEnd);
             float scale = Random.Range(scaleMin, scaleMax) * scaleMultiplier;
 
             // Sample seabed at the rock's actual X,Z and at 4 footprint edges.
@@ -89,7 +89,7 @@ public class RockSpawner : MonoBehaviour
 
             y -= embedDepth;
 
-            Vector3 pos = new Vector3(x, y, z);
+            Vector3    pos = new Vector3(x, y, z);
             Quaternion rot = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 
             GameObject rock = Instantiate(prefab, pos, rot, transform);

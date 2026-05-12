@@ -17,7 +17,7 @@ public class CoralSpawner : MonoBehaviour
 
     [Header("Z Range Override (0 = full world from RegionManager)")]
     public float zStart = 0f;
-    public float zEnd = 1038f;
+    public float zEnd   = 0f;
 
     void Start()
     {
@@ -28,7 +28,7 @@ public class CoralSpawner : MonoBehaviour
 
         float hw = mgr != null ? mgr.regionHalfWidth : 100f;
         float worldZ0 = zStart;
-        float worldZ1 = zEnd;
+        float worldZ1 = 1038f;
 
         for (int i = 0; i < count; i++)
         {
