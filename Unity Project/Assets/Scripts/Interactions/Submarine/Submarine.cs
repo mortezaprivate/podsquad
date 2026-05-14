@@ -3,12 +3,12 @@ using UnityEngine;
 public class Submarine : MonoBehaviour
 {
     public float speed = 10f;
-
+/*
     [Header("Wave")]
     public GameObject wavePrefab;
     public float waveInterval = 3f;
     public float oceanSurfaceY = 5f;
-
+*/
     [Header("Depth")]
     public float submarineDepth = -15f;
 
@@ -51,7 +51,7 @@ public class Submarine : MonoBehaviour
     void Update()
     {
         MoveSubmarine();
-
+    /*
         timer += Time.deltaTime;
 
         if (timer >= waveInterval)
@@ -59,7 +59,7 @@ public class Submarine : MonoBehaviour
             SpawnWave();
             timer = 0f;
         }
-
+    */
         UpdateSubmarineVolume(); 
     }
 
@@ -74,7 +74,7 @@ public class Submarine : MonoBehaviour
         pos.y = submarineDepth;
         transform.position = pos;
     }
-
+/*
     void SpawnWave()
     {
         Vector3 spawnPos = transform.position;
@@ -89,7 +89,7 @@ public class Submarine : MonoBehaviour
         );
         Debug.Log("***SUBMARINE wave spawned");
     }
-
+*/
     void UpdateSubmarineVolume()
     {
         if (submarineAudio == null || playerWhale == null)
