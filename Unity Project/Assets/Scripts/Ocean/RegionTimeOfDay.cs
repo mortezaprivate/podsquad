@@ -21,46 +21,46 @@ public class RegionTimeOfDay : MonoBehaviour
         new Keyframe(0f, 8f),
         new Keyframe(0.35f, 52f),
         new Keyframe(0.72f, 15f),
-        new Keyframe(1f, -18f)
+        new Keyframe(1f, -2f)
     );
     [SerializeField] AnimationCurve sunIntensity = new AnimationCurve(
-        new Keyframe(0f, 0.65f),
+        new Keyframe(0f, 0.95f),
         new Keyframe(0.35f, 1.15f),
         new Keyframe(0.72f, 0.55f),
-        new Keyframe(1f, 0.08f)
+        new Keyframe(1f, 0.3f)
     );
     [SerializeField] Color sunSunrise = new Color(1.0f, 0.58f, 0.30f);
     [SerializeField] Color sunDay = new Color(1.0f, 0.95f, 0.78f);
     [SerializeField] Color sunDusk = new Color(1.0f, 0.45f, 0.30f);
-    [SerializeField] Color sunNight = new Color(0.34f, 0.48f, 0.9f);
+    [SerializeField] Color sunNight = new Color(0.85f, 0.25f, 0.15f);
 
     [Header("Sky and Ambient")]
     [SerializeField] Color skySunrise = new Color(0.92f, 0.56f, 0.34f);
     [SerializeField] Color skyDay = new Color(0.78f, 0.9f, 1.0f);
     [SerializeField] Color skyDusk = new Color(0.52f, 0.36f, 0.72f);
-    [SerializeField] Color skyNight = new Color(0.06f, 0.09f, 0.2f);
+    [SerializeField] Color skyNight = new Color(0.32f, 0.12f, 0.22f);
 
     [SerializeField] Color ambientSunrise = new Color(0.46f, 0.36f, 0.34f);
     [SerializeField] Color ambientDay = new Color(0.62f, 0.72f, 0.82f);
     [SerializeField] Color ambientDusk = new Color(0.26f, 0.28f, 0.46f);
-    [SerializeField] Color ambientNight = new Color(0.05f, 0.07f, 0.14f);
+    [SerializeField] Color ambientNight = new Color(0.18f, 0.08f, 0.12f);
     [SerializeField] AnimationCurve skyExposure = new AnimationCurve(
-        new Keyframe(0f, 0.78f),
+        new Keyframe(0f, 0.95f),
         new Keyframe(0.35f, 1.08f),
         new Keyframe(0.72f, 0.62f),
-        new Keyframe(1f, 0.18f)
+        new Keyframe(1f, 0.35f)
     );
     [SerializeField] AnimationCurve ambientIntensity = new AnimationCurve(
-        new Keyframe(0f, 0.72f),
+        new Keyframe(0f, 0.9f),
         new Keyframe(0.35f, 1.0f),
         new Keyframe(0.72f, 0.52f),
-        new Keyframe(1f, 0.2f)
+        new Keyframe(1f, 0.4f)
     );
     [SerializeField] AnimationCurve reflectionIntensity = new AnimationCurve(
-        new Keyframe(0f, 0.7f),
+        new Keyframe(0f, 0.9f),
         new Keyframe(0.35f, 1.0f),
         new Keyframe(0.72f, 0.5f),
-        new Keyframe(1f, 0.18f)
+        new Keyframe(1f, 0.35f)
     );
 
     Coroutine transitionRoutine;

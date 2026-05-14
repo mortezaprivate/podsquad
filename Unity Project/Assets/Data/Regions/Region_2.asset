@@ -18,7 +18,7 @@ MonoBehaviour:
 
 '
   shallowColor: {r: 0.4117647, g: 0.9490196, b: 1, a: 1}
-  deepColor: {r: 0.33610713, g: 0.4393217, b: 0.8584906, a: 1}
+  deepColor: {r: 0.3372549, g: 0.85882354, b: 0.7812282, a: 1}
   foamColor: {r: 1, g: 1, b: 1, a: 1}
   fogShallow: {r: 0.22, g: 0.42, b: 0.56, a: 1}
   fogDeep: {r: 0.01, g: 0.02, b: 0.04, a: 1}
@@ -29,7 +29,7 @@ MonoBehaviour:
   volumeDeep: {r: 0, g: 0.06, b: 0.18, a: 0.9}
   causticStrength: 0.2
   shaftStrength: 0.1
-  fogDensity: 0.042
+  fogDensity: 0.0005827174
   enableParticles: 0
   particleColor: {r: 0.6, g: 0.55, b: 0.3, a: 0.4}
   particleRate: 0
