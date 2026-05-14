@@ -29,8 +29,18 @@ public class WhaleMovement : MonoBehaviour
     [ReadOnly] public float driftStrength = 0f;
     [ReadOnly] public Vector3 currentDriftVelocity;
 
+    [Header("Terrain Collision")]
+    [SerializeField] bool blockTerrain = true;
+    [SerializeField] LayerMask terrainCollisionLayers = 1;
+    [SerializeField] float terrainCollisionPadding = 0.05f;
+
+    BoxCollider bodyCollider;
+    readonly Collider[] terrainHits = new Collider[16];
+
     void Start()
     {
+        bodyCollider = GetComponent<BoxCollider>();
+
         if (currentSource == null)
         {
             currentSource = FindAnyObjectByType<WindPanelUI>();
@@ -60,7 +70,6 @@ public class WhaleMovement : MonoBehaviour
 
         float moveZ = 0f;
         if (UnityEngine.InputSystem.Keyboard.current.wKey.isPressed) moveZ =  1f;
-        if (UnityEngine.InputSystem.Keyboard.current.sKey.isPressed) moveZ = -1f;
 
         float moveX = 0f;
         if (UnityEngine.InputSystem.Keyboard.current.dKey.isPressed) moveX =  1f;
@@ -105,8 +114,11 @@ public class WhaleMovement : MonoBehaviour
                             + vertical * verticalSpeed * speedMultiplier;
 
         // Move the whale
-        transform.position += moveDir * swimSpeed * speedMultiplier * sprintFactor * Time.deltaTime
-                            + Vector3.up * totalVertical * Time.deltaTime + currentDriftVelocity * Time.deltaTime;
+        Vector3 movementDelta = moveDir * swimSpeed * speedMultiplier * sprintFactor * Time.deltaTime
+                              + Vector3.up * totalVertical * Time.deltaTime
+                              + currentDriftVelocity * Time.deltaTime;
+
+        transform.position += ResolveTerrainBlockedMovement(movementDelta);
 
         // Rotate whale to face movement direction (smooth)
         if (moveDir.sqrMagnitude > 0.001f)
@@ -132,6 +144,145 @@ public class WhaleMovement : MonoBehaviour
         {
             transform.rotation = Quaternion.Euler(currentPitch, currentYaw, currentBank);
         }
+    }
+
+    Vector3 ResolveTerrainBlockedMovement(Vector3 movementDelta)
+    {
+        if (!blockTerrain || bodyCollider == null || !bodyCollider.enabled)
+            return movementDelta;
+
+        // If the full movement is clear, allow it
+        if (CanMoveWithoutEnteringTerrain(movementDelta))
+            return movementDelta;
+
+        // Try sliding along the terrain surface normal
+        if (TryGetTerrainSlide(movementDelta, out Vector3 slideDelta)
+            && CanMoveWithoutEnteringTerrain(slideDelta))
+        {
+            return slideDelta;
+        }
+
+        // Slide failed — keep horizontal movement but clamp height above terrain
+        Vector3 clampedDelta = ClampMovementAboveTerrain(movementDelta);
+        if (clampedDelta.sqrMagnitude > 0.000001f && CanMoveWithoutEnteringTerrain(clampedDelta))
+            return clampedDelta;
+
+        // Try just horizontal movement, clamped above terrain
+        Vector3 horizontalDelta = new Vector3(movementDelta.x, 0f, movementDelta.z);
+        clampedDelta = ClampMovementAboveTerrain(horizontalDelta);
+        if (clampedDelta.sqrMagnitude > 0.000001f && CanMoveWithoutEnteringTerrain(clampedDelta))
+            return clampedDelta;
+
+        // Whale might be stuck inside terrain — try to push out vertically
+        clampedDelta = ClampMovementAboveTerrain(Vector3.zero);
+        if (clampedDelta.sqrMagnitude > 0.000001f)
+            return clampedDelta;
+
+        return Vector3.zero;
+    }
+
+    Vector3 ClampMovementAboveTerrain(Vector3 movementDelta)
+    {
+        Vector3 targetPos = transform.position + movementDelta;
+
+        // World-space bottom of the collider at the target position
+        float halfHeightWorld = bodyCollider.size.y * 0.5f * Mathf.Abs(transform.lossyScale.y);
+        float colliderBottomY = targetPos.y + bodyCollider.center.y - halfHeightWorld;
+
+        // Raycast from well above straight down to find terrain height at target XZ
+        float rayStartY = Mathf.Max(targetPos.y, transform.position.y) + 100f;
+        Vector3 rayOrigin = new Vector3(targetPos.x, rayStartY, targetPos.z);
+        float rayLength = rayStartY - targetPos.y + 200f;
+
+        if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, rayLength,
+                terrainCollisionLayers, QueryTriggerInteraction.Ignore)
+            && IsBlockingCollider(hit.collider))
+        {
+            float minBottomY = hit.point.y + terrainCollisionPadding;
+            if (colliderBottomY < minBottomY)
+            {
+                targetPos.y += minBottomY - colliderBottomY;
+            }
+        }
+
+        return targetPos - transform.position;
+    }
+
+    bool TryGetTerrainSlide(Vector3 movementDelta, out Vector3 slideDelta)
+    {
+        slideDelta = Vector3.zero;
+
+        if (!blockTerrain || bodyCollider == null || !bodyCollider.enabled)
+            return false;
+
+        float distance = movementDelta.magnitude;
+        if (distance <= 0.0001f)
+            return false;
+
+        Vector3 center = bodyCollider.transform.TransformPoint(bodyCollider.center);
+        Vector3 halfExtents = Vector3.Scale(bodyCollider.size * 0.5f, Abs(bodyCollider.transform.lossyScale));
+        halfExtents += Vector3.one * terrainCollisionPadding;
+
+        bool hitTerrain = Physics.BoxCast(
+            center,
+            halfExtents,
+            movementDelta / distance,
+            out RaycastHit hit,
+            bodyCollider.transform.rotation,
+            distance + terrainCollisionPadding,
+            terrainCollisionLayers,
+            QueryTriggerInteraction.Ignore)
+            && IsBlockingCollider(hit.collider);
+
+        if (!hitTerrain)
+            return false;
+
+        slideDelta = Vector3.ProjectOnPlane(movementDelta, hit.normal);
+        return slideDelta.sqrMagnitude > 0.000001f;
+    }
+
+    bool CanMoveWithoutEnteringTerrain(Vector3 movementDelta)
+    {
+        if (!blockTerrain || bodyCollider == null || !bodyCollider.enabled)
+            return true;
+
+        if (movementDelta.sqrMagnitude <= 0.000001f)
+            return true;
+
+        Vector3 nextCenter = bodyCollider.transform.TransformPoint(bodyCollider.center) + movementDelta;
+        Vector3 halfExtents = Vector3.Scale(bodyCollider.size * 0.5f, Abs(bodyCollider.transform.lossyScale));
+        halfExtents += Vector3.one * terrainCollisionPadding;
+
+        int hitCount = Physics.OverlapBoxNonAlloc(
+            nextCenter,
+            halfExtents,
+            terrainHits,
+            bodyCollider.transform.rotation,
+            terrainCollisionLayers,
+            QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider hit = terrainHits[i];
+            terrainHits[i] = null;
+
+            if (IsBlockingCollider(hit))
+                return false;
+        }
+
+        return true;
+    }
+
+    bool IsBlockingCollider(Collider col)
+    {
+        if (col == null || col == bodyCollider) return false;
+        return col is TerrainCollider
+            || col.GetComponent<OceanSeabed>() != null;
+    }
+
+    static Vector3 Abs(Vector3 value)
+    {
+        return new Vector3(Mathf.Abs(value.x), Mathf.Abs(value.y), Mathf.Abs(value.z));
     }
 
     // Data depending on source

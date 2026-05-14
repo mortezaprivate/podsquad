@@ -27,6 +27,7 @@ Shader "Custom/OceanSurface_StableStylised"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _ShallowColor, _DeepColor, _FoamColor;
@@ -100,6 +101,13 @@ Shader "Custom/OceanSurface_StableStylised"
                 // --- COMBINE ---
                 float foamMask = max(crestFoam * 0.5, shoreFoam);
                 float4 col = lerp(waterColor, _FoamColor, foamMask);
+
+                // --- LIGHTING ---
+                Light mainLight = GetMainLight();
+                // Half-lambert wrap for softer stylised lighting
+                float NdotL = saturate(dot(normal, mainLight.direction) * 0.5 + 0.5);
+                col.rgb = col.rgb * mainLight.color.rgb * NdotL;
+
                 col.rgb = MixFog(col.rgb, IN.fogFactor);
 
                 return col;

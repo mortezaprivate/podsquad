@@ -8,6 +8,8 @@ public class OceanWavesStylised : MonoBehaviour
     public int gridSize = 30;
     public float tileSize = 1f;
     public Transform followTarget;
+    [Tooltip("Keeps the wave grid centred on the target. Snapping avoids visible UV/mesh drift, but the snap must happen before wave sampling.")]
+    public bool followTargetOnGrid = true;
 
     [Header("Wave Settings")]
     public float waveHeight = 0.4f;
@@ -129,9 +131,11 @@ public class OceanWavesStylised : MonoBehaviour
         return h * waveHeight;
     }
 
-    void Update()
+    void LateUpdate()
     {
         if (mesh == null) return;
+
+        FollowTargetBeforeSampling();
 
         float t = Application.isPlaying ? Time.time * speed : 0f;
 
@@ -182,12 +186,24 @@ public class OceanWavesStylised : MonoBehaviour
 
         mesh.vertices = verts;
         mesh.RecalculateNormals(0f);
+    }
 
-        if (followTarget != null)
+    void FollowTargetBeforeSampling()
+    {
+        if (followTarget == null)
+            return;
+
+        if (followTargetOnGrid)
         {
             float sx = Mathf.Round(followTarget.position.x / tileSize) * tileSize;
             float sz = Mathf.Round(followTarget.position.z / tileSize) * tileSize;
             transform.position = new Vector3(sx, transform.position.y, sz);
+            return;
         }
+
+        transform.position = new Vector3(
+            followTarget.position.x,
+            transform.position.y,
+            followTarget.position.z);
     }
 }

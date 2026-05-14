@@ -22,7 +22,6 @@ public class WhaleInput : MonoBehaviour
 
         moveInput = 0f;
         if (kb.wKey.isPressed) moveInput = 1f;
-        if (kb.sKey.isPressed) moveInput = -1f;
 
         turnInput = 0f;
         if (kb.dKey.isPressed) turnInput = 1f;
