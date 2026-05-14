@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4116366985389483677}
   - component: {fileID: 5482012518215341227}
   - component: {fileID: 1823019862214122141}
+  - component: {fileID: 6297195476951961239}
   m_Layer: 0
   m_Name: FishingBoat
   m_TagString: Untagged
@@ -95,3 +96,20 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &6297195476951961239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 725049850337913524}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc34ec910be04594287a553d3a08c7ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FishingBoat
+  fishingNetPrefab: {fileID: 3006590091429552024, guid: 45742d91406a53b4aa1d1d47bcf21c05, type: 3}
+  minSpawnTime: 0
+  maxSpawnTime: 0.5
+  spawnRadius: 250
+  maxNets: 1000

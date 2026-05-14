@@ -7,7 +7,7 @@ public class FishingNet : MonoBehaviour
     public FishingBoat ownerBoat;
     
     public float slowMultiplier = 0.5f;
-    public float damagePerSecond = 5f;
+    public float damagePerTick = 5f;
     public float lifeTime = 12f;
 
     void Start()
@@ -37,16 +37,15 @@ public class FishingNet : MonoBehaviour
 
             WhaleHealth health = other.GetComponent<WhaleHealth>();
 
+            // Slow down the whale speed
             if (whale != null)
             {
-                whale.SetSpeedMultiplier(slowMultiplier);
+                whale.speedMultiplier = slowMultiplier;
             }
 
             if (health != null)
             {
-                health.TakeDamage(
-                    damagePerSecond * Time.deltaTime
-                );
+                health.TakeDamage(damagePerTick);
             }
         }
     }
@@ -60,13 +59,26 @@ public class FishingNet : MonoBehaviour
 
             if (whale != null)
             {
-                whale.SetSpeedMultiplier(1f);
+                whale.speedMultiplier = 1f;
             }
         }
     }
 
     private void OnDestroy()
     {
+        GameObject whaleObj =
+            GameObject.FindGameObjectWithTag("Player");
+
+        if (whaleObj != null)
+        {
+            WhaleMovement whale = 
+                whaleObj.GetComponent<WhaleMovement>();
+
+            if (whale != null)
+            {
+                whale.speedMultiplier = 1f;
+            }
+        }
         if (ownerBoat != null)
         {
             ownerBoat.NetDestroyed();

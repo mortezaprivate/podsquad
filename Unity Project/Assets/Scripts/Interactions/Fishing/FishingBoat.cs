@@ -5,17 +5,18 @@ public class FishingBoat : MonoBehaviour
 {
     public GameObject fishingNetPrefab;
 
-    public float minSpawnTime = 2f;
-    public float maxSpawnTime = 5f;
+    public float minSpawnTime = 0.0f;
+    public float maxSpawnTime = 0.5f;
 
-    public float spawnRadius = 15f;
+    public float spawnRadius = 250f;
 
-    public int maxNets = 5;
+    public int maxNets = 1000;
     private int currentNets = 0;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
+        Debug.Log("Boat started spawning nets");
         StartCoroutine(SpawnNets());
     }
 
@@ -37,15 +38,48 @@ public class FishingBoat : MonoBehaviour
         }
     }
 
+/*    void SpawnNet()
+    {
+        Debug.Log("Spawning Net");
+
+        Vector3 spawnPos =
+            transform.position + transform.forward * 5f;
+
+        spawnPos.y = 0f;
+
+        GameObject net = Instantiate(
+            fishingNetPrefab,
+            spawnPos,
+            Quaternion.identity
+        );
+
+        Debug.Log("Net spawned at: " + spawnPos);
+
+        currentNets++;
+
+        FishingNet fishingNet =
+            net.GetComponent<FishingNet>();
+
+        if (fishingNet != null)
+        {
+            fishingNet.ownerBoat = this;
+        }
+    }
+    */
     void SpawnNet()
     {
+        Debug.Log("Spawning Net");
         Vector3 randomOffset = new Vector3(
             Random.Range(-spawnRadius, spawnRadius),
             0,
             Random.Range(-spawnRadius, spawnRadius)
         );
 
-        Vector3 spawnPos = transform.position + randomOffset;
+        Vector3 spawnPos = new Vector3(
+            transform.position.x + randomOffset.x,
+            0f,
+            transform.position.z + randomOffset.z
+        );
 
         GameObject net = Instantiate(
             fishingNetPrefab,
