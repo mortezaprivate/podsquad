@@ -1183,10 +1183,10 @@ Terrain:
   serializedVersion: 6
   m_TerrainData: {fileID: 15600000, guid: bc7ff0fd1637d44719aa3b6f0f71783e, type: 2}
   m_TreeDistance: 5000
-  m_TreeBillboardDistance: 50
-  m_TreeCrossFadeLength: 5
-  m_TreeMaximumFullLODCount: 50
-  m_DetailObjectDistance: 80
+  m_TreeBillboardDistance: 600
+  m_TreeCrossFadeLength: 25
+  m_TreeMaximumFullLODCount: 500
+  m_DetailObjectDistance: 600
   m_DetailObjectDensity: 1
   m_HeightmapPixelError: 5
   m_SplatMapDistance: 1000
@@ -2718,10 +2718,10 @@ Terrain:
   serializedVersion: 6
   m_TerrainData: {fileID: 15600000, guid: 9ae30856bef87438792357d2e6893097, type: 2}
   m_TreeDistance: 5000
-  m_TreeBillboardDistance: 25
-  m_TreeCrossFadeLength: 10
-  m_TreeMaximumFullLODCount: 0
-  m_DetailObjectDistance: 80
+  m_TreeBillboardDistance: 600
+  m_TreeCrossFadeLength: 25
+  m_TreeMaximumFullLODCount: 500
+  m_DetailObjectDistance: 600
   m_DetailObjectDensity: 1
   m_HeightmapPixelError: 5
   m_SplatMapDistance: 1000
@@ -5598,10 +5598,10 @@ Terrain:
   serializedVersion: 6
   m_TerrainData: {fileID: 15600000, guid: 389d96e28d8224b309a1bd0e580a739f, type: 2}
   m_TreeDistance: 5000
-  m_TreeBillboardDistance: 50
-  m_TreeCrossFadeLength: 5
-  m_TreeMaximumFullLODCount: 50
-  m_DetailObjectDistance: 80
+  m_TreeBillboardDistance: 600
+  m_TreeCrossFadeLength: 25
+  m_TreeMaximumFullLODCount: 500
+  m_DetailObjectDistance: 600
   m_DetailObjectDensity: 1
   m_HeightmapPixelError: 5
   m_SplatMapDistance: 1000
@@ -8094,10 +8094,10 @@ Terrain:
   serializedVersion: 6
   m_TerrainData: {fileID: 15600000, guid: 130b7dc27fa844fdfb3af572a0c4000c, type: 2}
   m_TreeDistance: 5000
-  m_TreeBillboardDistance: 50
-  m_TreeCrossFadeLength: 5
-  m_TreeMaximumFullLODCount: 50
-  m_DetailObjectDistance: 80
+  m_TreeBillboardDistance: 600
+  m_TreeCrossFadeLength: 25
+  m_TreeMaximumFullLODCount: 500
+  m_DetailObjectDistance: 600
   m_DetailObjectDensity: 1
   m_HeightmapPixelError: 5
   m_SplatMapDistance: 1000
@@ -9430,10 +9430,10 @@ Terrain:
   serializedVersion: 6
   m_TerrainData: {fileID: 15600000, guid: d8d6b3302217a4473a8b6da93bc5a98c, type: 2}
   m_TreeDistance: 5000
-  m_TreeBillboardDistance: 50
-  m_TreeCrossFadeLength: 5
-  m_TreeMaximumFullLODCount: 50
-  m_DetailObjectDistance: 80
+  m_TreeBillboardDistance: 600
+  m_TreeCrossFadeLength: 25
+  m_TreeMaximumFullLODCount: 500
+  m_DetailObjectDistance: 600
   m_DetailObjectDensity: 1
   m_HeightmapPixelError: 5
   m_SplatMapDistance: 1000
@@ -11967,10 +11967,10 @@ Terrain:
   serializedVersion: 6
   m_TerrainData: {fileID: 15600000, guid: a962ea95fcb58481aae15c35a327d9d0, type: 2}
   m_TreeDistance: 5000
-  m_TreeBillboardDistance: 25
-  m_TreeCrossFadeLength: 10
-  m_TreeMaximumFullLODCount: 0
-  m_DetailObjectDistance: 80
+  m_TreeBillboardDistance: 600
+  m_TreeCrossFadeLength: 25
+  m_TreeMaximumFullLODCount: 500
+  m_DetailObjectDistance: 600
   m_DetailObjectDensity: 1
   m_HeightmapPixelError: 5
   m_SplatMapDistance: 1000

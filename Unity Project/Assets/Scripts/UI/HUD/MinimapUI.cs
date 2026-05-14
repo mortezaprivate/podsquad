@@ -107,7 +107,7 @@ public class MinimapUI : MonoBehaviour
 
     [Header("Marker")]
     [SerializeField] Vector2 markerSize        = new Vector2(26f, 26f);
-    [SerializeField] bool    rotateWithHeading = false;
+    [SerializeField] bool    rotateWithHeading = true;
     [Tooltip("Mirror the marker sprite horizontally (around its Y axis).")]
     [SerializeField] bool    markerFlipX       = false;
     [Tooltip("Mirror the marker sprite vertically (around its X axis).")]
@@ -412,13 +412,6 @@ public class MinimapUI : MonoBehaviour
         {
             isZoomedOut = !isZoomedOut;
         }
-        if (kb != null && kb.fKey.wasPressedThisFrame)
-        {
-            rotateWithHeading = !rotateWithHeading;
-            if (!rotateWithHeading)
-                playerMarker.localRotation = Quaternion.identity;
-        }
-
         // Expand/Collapse animation
         float targetProgress = isZoomedOut ? 1f : 0f;
         expandProgress = Mathf.MoveTowards(expandProgress, targetProgress, expandSpeed * Time.deltaTime);
@@ -495,7 +488,7 @@ public class MinimapUI : MonoBehaviour
                 1f);
         }
 
-        // Marker heading rotation (toggled with F).
+        // Marker heading rotation.
         float heading = 0f;
         Vector3 fwd = playerTransform.forward;
         heading = Mathf.Atan2(fwd.x, fwd.z) * Mathf.Rad2Deg;

@@ -39,6 +39,18 @@ public class NPCWhaleSpawner : MonoBehaviour
     [Header("Wild Movement")]
     public bool assignSpawnPointAsWanderCentre = true;
 
+    [Header("Terrain Safety")]
+    [SerializeField] bool avoidTerrainSpawns = true;
+    [SerializeField] LayerMask terrainCollisionLayers = 1;
+    [SerializeField] float waterLevel = 0f;
+    [SerializeField] float minDepthBelowWater = 2f;
+    [SerializeField] float terrainClearance = 4f;
+    [SerializeField] float spawnSearchRadius = 35f;
+    [SerializeField] float fallbackSearchRadius = 120f;
+    [SerializeField] int spawnSearchAttempts = 24;
+    [SerializeField] int fallbackSearchAttemptsPerPoint = 12;
+    [SerializeField] float terrainRaycastHeight = 120f;
+
     void Start()
     {
         Debug.Log("NPCWhaleSpawner started.");
@@ -100,9 +112,17 @@ public class NPCWhaleSpawner : MonoBehaviour
 
     void SpawnWhaleAt(Transform spawnPoint)
     {
+        Vector3 spawnPosition = spawnPoint.position;
+        if (!TryFindSafeSpawnPosition(spawnPoint.position, out spawnPosition))
+        {
+            Debug.LogWarning(
+                $"NPCWhaleSpawner skipped {spawnPoint.name}: no clear underwater spawn position found.");
+            return;
+        }
+
         NPCWhale whale = Instantiate(
             npcWhalePrefab,
-            spawnPoint.position,
+            spawnPosition,
             spawnPoint.rotation
         );
 
@@ -112,12 +132,80 @@ public class NPCWhaleSpawner : MonoBehaviour
 
         if (wildMovement != null && assignSpawnPointAsWanderCentre)
         {
-            wildMovement.centrePoint = spawnPoint;
+            wildMovement.SetWanderCentre(spawnPosition);
         }
 
         whale.gameObject.name = $"NPCWhale_{whale.whaleName}";
 
-        Debug.Log($"Spawned whale: {whale.whaleName} at {spawnPoint.name} position {spawnPoint.position}");
+        Debug.Log($"Spawned whale: {whale.whaleName} at {spawnPoint.name} position {spawnPosition}");
+    }
+
+    bool TryFindSafeSpawnPosition(Vector3 desiredPosition, out Vector3 safePosition)
+    {
+        safePosition = ClampBelowWater(desiredPosition);
+
+        if (!avoidTerrainSpawns || IsClearOfTerrain(safePosition))
+            return true;
+
+        for (int i = 0; i < spawnSearchAttempts; i++)
+        {
+            Vector2 offset2D = Random.insideUnitCircle * spawnSearchRadius;
+            Vector3 candidate = ClampBelowWater(desiredPosition + new Vector3(offset2D.x, 0f, offset2D.y));
+
+            if (IsClearOfTerrain(candidate))
+            {
+                safePosition = candidate;
+                return true;
+            }
+        }
+
+        if (spawnPoints != null)
+        {
+            int attempts = spawnPoints.Length * fallbackSearchAttemptsPerPoint;
+            for (int i = 0; i < attempts; i++)
+            {
+                Transform fallbackPoint = spawnPoints[Random.Range(0, spawnPoints.Length)];
+                if (fallbackPoint == null)
+                    continue;
+
+                Vector2 offset2D = Random.insideUnitCircle * fallbackSearchRadius;
+                Vector3 candidate = ClampBelowWater(fallbackPoint.position + new Vector3(offset2D.x, 0f, offset2D.y));
+
+                if (IsClearOfTerrain(candidate))
+                {
+                    safePosition = candidate;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    Vector3 ClampBelowWater(Vector3 position)
+    {
+        float maxY = waterLevel - minDepthBelowWater;
+        if (position.y > maxY)
+            position.y = maxY;
+
+        return position;
+    }
+
+    bool IsClearOfTerrain(Vector3 position)
+    {
+        Vector3 rayOrigin = new Vector3(
+            position.x,
+            Mathf.Max(position.y, waterLevel) + terrainRaycastHeight,
+            position.z);
+
+        float rayDistance = terrainRaycastHeight * 2f + Mathf.Abs(position.y - waterLevel);
+        if (!Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, rayDistance,
+                terrainCollisionLayers, QueryTriggerInteraction.Ignore))
+        {
+            return true;
+        }
+
+        return hit.point.y <= position.y - terrainClearance;
     }
 
     void RandomiseWhale(NPCWhale whale)
