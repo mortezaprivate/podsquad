@@ -67,7 +67,7 @@ public class NPCWhale : MonoBehaviour
 
     public bool CanRespondToPlayerCall()
     {
-        return state == NPCWhaleState.Wild || state == NPCWhaleState.Responding;
+        return state == NPCWhaleState.Wild || state == NPCWhaleState.Responding || state == NPCWhaleState.Trapped;
     }
 
     public void RespondToPlayerCall(float volumeMultiplier = 1f)
@@ -75,7 +75,10 @@ public class NPCWhale : MonoBehaviour
         if (!CanRespondToPlayerCall())
             return;
 
-        state = NPCWhaleState.Responding;
+        if (state != NPCWhaleState.Trapped)
+        {
+            state = NPCWhaleState.Responding;
+        }
 
         float finalVolume = responseVolume * Mathf.Clamp01(volumeMultiplier);
         PlayRandomClip(responseCalls, finalVolume);

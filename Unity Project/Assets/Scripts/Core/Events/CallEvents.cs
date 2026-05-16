@@ -16,6 +16,9 @@ public struct WhaleCallResponseEvent
 {
     public Vector3 origin;
     public string whaleName;
+
+    // Default is false, so existing NPC whale responses still show on compass.
+    public bool suppressCompassMarker;
 }
 
 public struct CallDistortedEvent

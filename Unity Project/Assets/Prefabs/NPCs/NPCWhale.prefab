@@ -107,6 +107,8 @@ MonoBehaviour:
   tailAmount: 5.02
   rotationAxis: {x: -2.79, y: 0, z: 0}
   speedInfluence: 2
+  idleTailFreq: 0.25
+  idleTailAmount: 4
   pivotOffset: {x: 0, y: -0.01, z: 0.18}
 --- !u!1 &2592701772301870871
 GameObject:
@@ -302,6 +304,15 @@ MonoBehaviour:
   verticalBobAmount: 0.2
   verticalBobSpeed: 0.9
   centrePoint: {fileID: 0}
+  avoidTerrainTargets: 1
+  terrainCollisionLayers:
+    serializedVersion: 2
+    m_Bits: 1
+  waterLevel: 0
+  minDepthBelowWater: 2
+  terrainClearance: 4
+  targetSearchAttempts: 20
+  terrainRaycastHeight: 120
 --- !u!114 &7910833115351552065
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -355,7 +366,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: ccca6e982ae5bfd47810febf2ab0da17, type: 3}
   minTimeBetweenCalls: 20
   maxTimeBetweenCalls: 45
-  callVolume: 0.4
+  callVolume: 0.3
 --- !u!114 &3877311336991273986
 MonoBehaviour:
   m_ObjectHideFlags: 0
