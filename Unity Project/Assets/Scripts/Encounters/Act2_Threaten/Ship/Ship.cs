@@ -12,6 +12,15 @@ public class Ship : MonoBehaviour
     public float minHearingDistance = 20f;
     public float maxVolume = 1f;
 
+    [Header("Pod Disturbance")]
+    public bool affectsPodDisturbance = true;
+
+    [Tooltip("Fixed disturbance level while player whale is within ship hearing range.")]
+    [Range(0f, 1f)]
+    public float podDisturbanceLevel = 0.6f;
+
+    private bool podDisturbanceActive = false;
+
     private float timer = 0f;
     private AudioSource shipAudio;
 
@@ -53,6 +62,28 @@ public class Ship : MonoBehaviour
         }
 
         UpdateShipVolume();
+
+        UpdatePodDisturbance();
+    }
+
+    void OnDisable()
+    {
+        ClearPodDisturbance();
+    }
+
+    void OnDestroy()
+    {
+        ClearPodDisturbance();
+    }
+
+    void ClearPodDisturbance()
+    {
+        if (podDisturbanceActive && PodManager.Instance != null)
+        {
+            PodManager.Instance.RemoveDisturbanceSource(this);
+        }
+
+        podDisturbanceActive = false;
     }
 
     void SpawnWave()
@@ -75,5 +106,29 @@ public class Ship : MonoBehaviour
         shipAudio.volume = targetVolume;
 
         GameManager.Instance?.AddBoatNoiseContribution(targetVolume);
+    }
+
+    void UpdatePodDisturbance()
+    {
+        if (!affectsPodDisturbance)
+            return;
+
+        if (PodManager.Instance == null || playerWhale == null)
+            return;
+
+        float distance = Vector3.Distance(transform.position, playerWhale.position);
+
+        bool playerInShipRange = distance <= maxHearingDistance;
+
+        if (playerInShipRange && !podDisturbanceActive)
+        {
+            PodManager.Instance.AddDisturbanceSource(this, podDisturbanceLevel);
+            podDisturbanceActive = true;
+        }
+        else if (!playerInShipRange && podDisturbanceActive)
+        {
+            PodManager.Instance.RemoveDisturbanceSource(this);
+            podDisturbanceActive = false;
+        }
     }
 }
