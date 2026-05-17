@@ -26,6 +26,10 @@ public class WhaleSonarHitReceiver : MonoBehaviour
     public float sonarHitFadeIn = 0f;
     public float sonarHitFadeOut = 0.15f;
 
+    [Header("Baby Whale Disruption")]
+    public BabyWhaleFollower babyWhale;
+
+
     private bool hasShownFirstSonarHitNotification = false;
     private Coroutine flinchRoutine;
 
@@ -160,6 +164,22 @@ public class WhaleSonarHitReceiver : MonoBehaviour
         else
         {
             Debug.LogWarning("No NotificationPopupController instance found.");
+        }
+
+        StartCoroutine(SeparateBabyAfterDelay(3.5f));
+    }
+
+    private IEnumerator SeparateBabyAfterDelay(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        if (babyWhale != null)
+        {
+            babyWhale.SeparateBabyRelativeToWorldZ(200f, -30f);
+        }
+        else
+        {
+            Debug.LogWarning("No baby whale reference assigned.");
         }
     }
 }
