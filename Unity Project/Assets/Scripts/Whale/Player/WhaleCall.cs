@@ -79,6 +79,9 @@ public class WhaleCall : MonoBehaviour
     WhaleInput input;
     float cooldownTimer;
     WhaleSingRipple[] ripplePool;
+    private bool trappedWhalePriorityActive;
+    private TrappedWhaleEncounter activeTrappedWhale;
+
 
     // ── Lifecycle ──────────────────────────────────────────────────────────
 
@@ -102,6 +105,17 @@ public class WhaleCall : MonoBehaviour
         if (input != null && input.interactPressed && IsCallReady)
             SendWhisper();
     }
+
+    void OnEnable()
+    {
+        EventBus.Subscribe<TrappedWhalePriorityEvent>(OnTrappedWhalePriorityChanged);
+    }
+
+    void OnDisable()
+    {
+        EventBus.Unsubscribe<TrappedWhalePriorityEvent>(OnTrappedWhalePriorityChanged);
+    }
+    
 
     // ── Public API ────────────────────────────────────────────────────────
 
@@ -165,7 +179,8 @@ public class WhaleCall : MonoBehaviour
         EventBus.Publish(new WhaleCallResponseEvent
         {
             origin = babyWhale.transform.position,
-            whaleName = "Baby Whale"
+            whaleName = "Baby Whale",
+            suppressCompassMarker = true
         });
     }
 
@@ -208,6 +223,12 @@ public class WhaleCall : MonoBehaviour
         });
 
         // Find companions in range
+        if (trappedWhalePriorityActive && activeTrappedWhale != null)
+        {
+            Debug.Log("Trapped whale encounter active. Suppressing normal NPC whale responses.");
+            return;
+        }
+
         NPCWhale targetWhale = FindNearestCallableNPCWhale();
 
         if (targetWhale == null)
@@ -517,5 +538,13 @@ public class WhaleCall : MonoBehaviour
             minDistantResponseVolumeMultiplier,
             distance01
         );
+    }
+
+    void OnTrappedWhalePriorityChanged(TrappedWhalePriorityEvent priorityEvent)
+    {
+        trappedWhalePriorityActive = priorityEvent.active;
+        activeTrappedWhale = priorityEvent.active ? priorityEvent.trappedWhale : null;
+
+        Debug.Log($"Trapped whale priority active: {trappedWhalePriorityActive}");
     }
 }

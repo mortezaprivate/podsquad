@@ -254,9 +254,10 @@ public class CompassBarUI : MonoBehaviour
 
     void OnWhaleCallResponse(WhaleCallResponseEvent response)
     {
-        Debug.Log($"Compass received whale response at {response.origin}");
-
         if (!showWhaleTarget)
+            return;
+
+        if (response.suppressCompassMarker)
             return;
 
         SetWhaleTarget(response.origin);

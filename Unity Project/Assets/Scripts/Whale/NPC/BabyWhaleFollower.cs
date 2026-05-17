@@ -158,7 +158,7 @@ public class BabyWhaleFollower : MonoBehaviour
             {
 
                 // Play whisper response
-                SoundFXManager.instance.PlayWhaleCall(whisperSounds, transform, 0.6f, 0.3f, 1f);
+                SoundFXManager.instance.PlayWhaleCall(whisperSounds, transform, 0.4f, 0.3f, 1f);
 
                 if (whisperVisualPrefab != null && whisperOrigin != null)
                 {

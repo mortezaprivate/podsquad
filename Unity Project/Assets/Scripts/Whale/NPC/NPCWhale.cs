@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 [RequireComponent(typeof(Collider))]
 public class NPCWhale : MonoBehaviour
@@ -21,6 +22,9 @@ public class NPCWhale : MonoBehaviour
     public AudioSource audioSource;
     public AudioClip[] responseCalls;
     public AudioClip[] joinCalls;
+    public bool joinSoundEffectEnabled;
+    public AudioClip joinSound;
+    [SerializeField] private AudioMixerGroup effectsMixerGroup;
 
     [Header("Join Visual")]
     public GameObject joinVisualPrefab;
@@ -67,7 +71,7 @@ public class NPCWhale : MonoBehaviour
 
     public bool CanRespondToPlayerCall()
     {
-        return state == NPCWhaleState.Wild || state == NPCWhaleState.Responding;
+        return state == NPCWhaleState.Wild || state == NPCWhaleState.Responding || state == NPCWhaleState.Trapped;
     }
 
     public void RespondToPlayerCall(float volumeMultiplier = 1f)
@@ -75,7 +79,10 @@ public class NPCWhale : MonoBehaviour
         if (!CanRespondToPlayerCall())
             return;
 
-        state = NPCWhaleState.Responding;
+        if (state != NPCWhaleState.Trapped)
+        {
+            state = NPCWhaleState.Responding;
+        }
 
         float finalVolume = responseVolume * Mathf.Clamp01(volumeMultiplier);
         PlayRandomClip(responseCalls, finalVolume);
@@ -122,6 +129,10 @@ public class NPCWhale : MonoBehaviour
             origin = transform.position,
             whaleName = whaleName
         });
+
+        // Sound effect
+        if (joinSoundEffectEnabled = true)
+            SoundFXManager.instance.PlaySoundFXClip(joinSound, transform, 0.8f, null, effectsMixerGroup);
     }
 
     void PlayRandomClip(AudioClip[] clips, float volume)
