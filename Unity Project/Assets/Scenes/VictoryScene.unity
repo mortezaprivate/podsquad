@@ -288,19 +288,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VictoryScreenUI
   narrativeLines:
   - The migration is complete.
-  - 'Every year, humpback whales travel over 5,000 km
-
-    along the east coast of
-    Australia.
-
-    Their survival depends on the health of the ocean.'
-  - 'Despite the pollution and immense human impact,
-
-    your pod found its way.'
-  - 'But the journey never truly ends.
-
-    Each year, the call of the south draws
-    them back.'
+  - "Every year, humpback whales travel over 5,000 km\nalong the east coast of Australia."
+  - Their survival depends on the health of the ocean.
+  - "Despite the pollution and immense human impact,\nyour pod found its way."
+  - "But the journey never truly ends.\nEach year, the call of the south draws them
+    back."
   - The ocean they return to is up to us.
   gameplaySceneIndex: 1
   darkenDuration: 3
@@ -313,7 +305,8 @@ MonoBehaviour:
   buttonsFadeIn: 0.8
   holdOverrides:
   - 3
-  - 4
+  - 3.5
+  - 3
   - 3.5
   - 3.5
   - 4
