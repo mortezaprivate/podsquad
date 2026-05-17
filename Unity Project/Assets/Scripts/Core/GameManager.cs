@@ -132,11 +132,14 @@ public class GameManager : MonoBehaviour
         OnStateChanged?.Invoke(newState);
 
 
-        // Game over
-        if (newState == GameState.GameOver || newState == GameState.Victory)
+        // End states
+        if (newState == GameState.GameOver)
         {
             SceneManager.LoadScene("GameOverScene");
-            
+        }
+        else if (newState == GameState.Victory)
+        {
+            SceneManager.LoadScene("VictoryScene");
         }
     }
 
