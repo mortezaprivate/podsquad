@@ -26,6 +26,9 @@ public class WhaleCall : MonoBehaviour
     public WhisperVisual whisperVisualPrefab;
     public Transform whisperOrigin;
 
+    [Header("Separated Baby Response")]
+    public float separatedBabyMaxAudibleDistance = 120f;
+
     [Header("NPC Whale Discovery")]
     public LayerMask npcWhaleLayer;
     public PodManager podManager;
@@ -143,15 +146,39 @@ public class WhaleCall : MonoBehaviour
 
         float delay = 0f;
 
-        // ── Audio ─────────────────────────────────────────────────────────
+        if (babyWhale.IsSeparated)
+        {
+            if (singSounds != null && singSounds.Length > 0)
+            {
+                UpdateWhaleAudioEffects();
+
+                // Play whale sound
+                AudioClip playedClip = SoundFXManager.instance.PlayWhaleCall(singSounds, transform, 1f, 0.3f, 1f);
+
+                if (playedClip != null)
+                    delay = playedClip.length;
+            }
+
+            SpawnRipples();
+
+            StartCoroutine(DelayedSeparatedBabyResponse(delay));
+
+            return;
+        }
+
         if (whisperSounds != null && whisperSounds.Length > 0)
         {
             UpdateWhaleAudioEffects();
 
             SpawnWhisperVisual(whisperOrigin);
 
-            // Returns the actual clip played
-            AudioClip playedClip = SoundFXManager.instance.PlayWhaleCall(whisperSounds, transform, 0.6f, 0.3f, 1f);
+            AudioClip playedClip = SoundFXManager.instance.PlayWhaleCall(
+                whisperSounds,
+                transform,
+                0.6f,
+                0.3f,
+                1f
+            );
 
             if (playedClip != null)
                 delay = playedClip.length;
@@ -163,10 +190,10 @@ public class WhaleCall : MonoBehaviour
             return;
         }
 
-        StartCoroutine(DelayedWhisperResponse(delay));
+        StartCoroutine(DelayedNormalBabyWhisperResponse(delay));
     }
 
-    System.Collections.IEnumerator DelayedWhisperResponse(float delay)
+    System.Collections.IEnumerator DelayedNormalBabyWhisperResponse(float delay)
     {
         float reactionDelay = UnityEngine.Random.Range(0.4f, 0.8f);
 
@@ -182,6 +209,36 @@ public class WhaleCall : MonoBehaviour
             whaleName = "Baby Whale",
             suppressCompassMarker = true
         });
+    }
+
+    System.Collections.IEnumerator DelayedSeparatedBabyResponse(float delay)
+    {
+        float reactionDelay = UnityEngine.Random.Range(0.7f, 1.4f);
+
+        yield return new WaitForSeconds(delay + reactionDelay);
+
+        float distanceToBaby = Vector3.Distance(transform.position, babyWhale.transform.position);
+
+        float responseVolume = Mathf.Lerp(
+            maxDistantResponseVolumeMultiplier,
+            minDistantResponseVolumeMultiplier,
+            distanceToBaby / separatedBabyMaxAudibleDistance
+        );
+
+        responseVolume = Mathf.Clamp01(responseVolume);
+
+        babyWhale.Call(responseVolume);
+
+        OnResponseReceived?.Invoke("Baby Whale");
+
+        EventBus.Publish(new WhaleCallResponseEvent
+        {
+            origin = babyWhale.transform.position,
+            whaleName = "Baby Whale",
+            suppressCompassMarker = false
+        });
+
+        Debug.Log("Separated baby whale responded and appeared on compass.");
     }
 
 

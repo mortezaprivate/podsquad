@@ -40,6 +40,15 @@ public class SubmarineSonarPulse : MonoBehaviour
     [Range(0f, 1f)]
     public float closeBoatNoiseLevel = 1f;
 
+    [Header("Pod Disturbance")]
+    public bool affectsPodDisturbance = true;
+
+    [Tooltip("Fixed disturbance level while player whale is within submarine sonar range.")]
+    [Range(0f, 1f)]
+    public float podDisturbanceLevel = 0.9f;
+
+    private bool podDisturbanceActive = false;
+
     [Header("Debug")]
     public bool showDebugLogs = true;
 
@@ -58,6 +67,27 @@ public class SubmarineSonarPulse : MonoBehaviour
     private void Update()
     {
         UpdateSubmarineBoatNoise();
+        UpdatePodDisturbance();
+    }
+
+    private void OnDisable()
+    {
+        ClearPodDisturbance();
+    }
+
+    private void OnDestroy()
+    {
+        ClearPodDisturbance();
+    }
+
+    private void ClearPodDisturbance()
+    {
+        if (podDisturbanceActive && PodManager.Instance != null)
+        {
+            PodManager.Instance.RemoveDisturbanceSource(this);
+        }
+
+        podDisturbanceActive = false;
     }
 
     private void FindWhaleAndReceiver()
@@ -334,5 +364,35 @@ public class SubmarineSonarPulse : MonoBehaviour
         }
 
         GameManager.Instance.AddBoatNoiseContribution(noiseLevel);
+    }
+
+    private void UpdatePodDisturbance()
+    {
+        if (!affectsPodDisturbance)
+            return;
+
+        if (PodManager.Instance == null)
+            return;
+
+        if (whale == null)
+        {
+            FindWhaleAndReceiver();
+            return;
+        }
+
+        float distance = GetXZDistance(transform.position, whale.position);
+
+        bool playerInSubmarineRange = distance <= maxRadius;
+
+        if (playerInSubmarineRange && !podDisturbanceActive)
+        {
+            PodManager.Instance.AddDisturbanceSource(this, podDisturbanceLevel);
+            podDisturbanceActive = true;
+        }
+        else if (!playerInSubmarineRange && podDisturbanceActive)
+        {
+            PodManager.Instance.RemoveDisturbanceSource(this);
+            podDisturbanceActive = false;
+        }
     }
 }

@@ -137,11 +137,6 @@ public class GameManager : MonoBehaviour
         {
             SceneManager.LoadScene("GameOverScene");
             
-            EventBus.Publish(new MigrationCompleteEvent
-            {
-                companionsSurvived = CountLivingCompanions(),
-                totalCompanions = companions.Count
-            });
         }
     }
 
@@ -187,50 +182,6 @@ public class GameManager : MonoBehaviour
     public void AddBoatNoiseContribution(float value)
     {
         maxBoatNoiseThisFrame = Mathf.Max(maxBoatNoiseThisFrame, value);
-    }
-
-    // --- Companions ---
-
-    public void AddCompanion(string whaleName, string whaleType, GameObject whaleObject)
-    {
-        var data = new CompanionData
-        {
-            name = whaleName,
-            type = whaleType,
-            isAlive = true,
-            whaleObject = whaleObject
-        };
-        companions.Add(data);
-        OnCompanionAdded?.Invoke(data);
-
-        EventBus.Publish(new CompanionAddedEvent
-        {
-            whaleName = whaleName,
-            whaleType = whaleType
-        });
-    }
-
-    public void KillCompanion(string whaleName, string cause)
-    {
-        var companion = companions.Find(c => c.name == whaleName && c.isAlive);
-        if (companion == null) return;
-
-        companion.isAlive = false;
-        OnCompanionLost?.Invoke(companion, cause);
-
-        EventBus.Publish(new CompanionLostEvent
-        {
-            whaleName = whaleName,
-            cause = cause
-        });
-    }
-
-    public int CountLivingCompanions()
-    {
-        int count = 0;
-        foreach (var c in companions)
-            if (c.isAlive) count++;
-        return count;
     }
 
     // --- Migration ---

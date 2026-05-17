@@ -32,10 +32,10 @@ public class PodManager : MonoBehaviour
     public float sideSpacingPerRow = 1.5f;
 
     [Header("Formation Variation")]
-    [Tooltip("Extra random variation added to side spacing.")]
+    [Tooltip("Extra stable variation added to side spacing.")]
     public float sideRandomness = 1.2f;
 
-    [Tooltip("Extra random variation added to follow distance.")]
+    [Tooltip("Extra stable variation added to follow distance.")]
     public float distanceRandomness = 1.5f;
 
     [Tooltip("Keep this small unless you want whales at noticeably different heights.")]
@@ -46,6 +46,10 @@ public class PodManager : MonoBehaviour
     public float disturbanceLevel = 0f;
 
     private readonly List<NPCWhale> podWhales = new List<NPCWhale>();
+
+    // Each active encounter/source stores its fixed disturbance value here.
+    // Example: ship = 0.6, submarine = 0.9.
+    private readonly Dictionary<object, float> activeDisturbanceSources = new Dictionary<object, float>();
 
     void Awake()
     {
@@ -70,13 +74,61 @@ public class PodManager : MonoBehaviour
         }
     }
 
+    public void UnregisterPodWhale(NPCWhale whale)
+    {
+        if (whale == null)
+            return;
+
+        if (podWhales.Contains(whale))
+        {
+            podWhales.Remove(whale);
+            ReassignFollowOffsets();
+        }
+    }
+
+    public void AddDisturbanceSource(object source, float level)
+    {
+        if (source == null)
+            return;
+
+        activeDisturbanceSources[source] = Mathf.Clamp01(level);
+        UpdateDisturbanceFromSources();
+    }
+
+    public void RemoveDisturbanceSource(object source)
+    {
+        if (source == null)
+            return;
+
+        if (activeDisturbanceSources.ContainsKey(source))
+        {
+            activeDisturbanceSources.Remove(source);
+            UpdateDisturbanceFromSources();
+        }
+    }
+
     public void SetDisturbanceLevel(float level)
     {
         disturbanceLevel = Mathf.Clamp01(level);
         ReassignFollowOffsets();
     }
 
-    void ReassignFollowOffsets()
+    private void UpdateDisturbanceFromSources()
+    {
+        float highestDisturbance = 0f;
+
+        foreach (float sourceLevel in activeDisturbanceSources.Values)
+        {
+            if (sourceLevel > highestDisturbance)
+            {
+                highestDisturbance = sourceLevel;
+            }
+        }
+
+        SetDisturbanceLevel(highestDisturbance);
+    }
+
+    private void ReassignFollowOffsets()
     {
         for (int i = 0; i < podWhales.Count; i++)
         {
@@ -95,7 +147,7 @@ public class PodManager : MonoBehaviour
         }
     }
 
-    Vector3 GeneratePodOffset(int index)
+    private Vector3 GeneratePodOffset(int index)
     {
         int row = index / 2;
         bool leftSide = index % 2 == 0;
@@ -113,23 +165,32 @@ public class PodManager : MonoBehaviour
             disturbanceLevel
         );
 
-        // This spaces whales further back by row, but also varies each individual whale.
+        // Stable random-ish distance per whale.
+        // This means the whale does not reshuffle randomly every time disturbance changes.
+        float baseFollowDistance = StableRange(index, 10, minDistance, maxDistance);
+        float distanceVariation = StableRange(index, 11, -distanceRandomness, distanceRandomness);
+
         float rowDistanceBoost = row * 2.5f;
-        float followDistance = Random.Range(minDistance, maxDistance)
+
+        float followDistance = baseFollowDistance
                                + rowDistanceBoost
-                               + Random.Range(-distanceRandomness, distanceRandomness);
+                               + distanceVariation;
 
         followDistance = Mathf.Max(2f, followDistance);
 
-        // Side offset grows by row so whales don't stack beside each other.
-        float sideOffset = Random.Range(minSideOffset, maxSideOffset)
+        // Stable random-ish side spacing per whale.
+        float baseSideOffset = StableRange(index, 20, minSideOffset, maxSideOffset);
+        float sideVariation = StableRange(index, 21, -sideRandomness, sideRandomness);
+
+        float sideOffset = baseSideOffset
                            + row * sideSpacingPerRow
-                           + Random.Range(-sideRandomness, sideRandomness);
+                           + sideVariation;
 
         sideOffset = Mathf.Max(2f, sideOffset);
 
+        // Negative-to-zero only, so pod whales do not go above the player whale.
         float verticalOffset = verticalSpread > 0f
-            ? Random.Range(-verticalSpread, 0f)
+            ? StableRange(index, 30, -verticalSpread, 0f)
             : 0f;
 
         return new Vector3(
@@ -137,5 +198,19 @@ public class PodManager : MonoBehaviour
             verticalOffset,
             -followDistance
         );
+    }
+
+    private float StableRange(int index, int salt, float min, float max)
+    {
+        float value01 = Stable01(index, salt);
+        return Mathf.Lerp(min, max, value01);
+    }
+
+    private float Stable01(int index, int salt)
+    {
+        // Deterministic value between 0 and 1.
+        // Good enough for stable formation variation without using Random.Range.
+        float value = Mathf.Sin((index + 1) * 12.9898f + salt * 78.233f) * 43758.5453f;
+        return value - Mathf.Floor(value);
     }
 }
