@@ -108,4 +108,26 @@ public class WhaleHealth : MonoBehaviour
             TakeDamage(damageFromPlastic);
         }
     }
+
+    public void TakeSonarDamage(float damage)
+    {
+        Debug.Log($"TakeSonarDamage called. Damage: {damage:F1}, health before: {currentHealth:F1}");
+
+        currentHealth -= damage;
+
+        if (currentHealth < 0)
+        {
+            currentHealth = 0;
+        }
+
+        UpdateHealthUI();
+
+        Debug.Log($"Health after sonar damage: {currentHealth:F1}");
+
+        if (currentHealth <= 0 && gameManager.state != GameState.GameOver)
+        {
+            gameManager.SetState(GameState.GameOver);
+            Debug.Log("Whale has died from sonar!");
+        }
+    }
 }
