@@ -16,6 +16,17 @@ public class WhaleSonarHitReceiver : MonoBehaviour
     public float shudderAmount = 0.15f;
     public int shudderCount = 5;
 
+    [Header("Sonar Hit Audio")]
+    public AudioClip[] sonarHitWhaleClips;
+
+    [Range(0f, 1f)]
+    public float sonarHitClipChance = 0.3f;
+
+    public float sonarHitClipVolume = 0.8f;
+    public float sonarHitFadeIn = 0f;
+    public float sonarHitFadeOut = 0.15f;
+
+    private bool hasShownFirstSonarHitNotification = false;
     private Coroutine flinchRoutine;
 
     private void Awake()
@@ -45,7 +56,11 @@ public class WhaleSonarHitReceiver : MonoBehaviour
         Debug.Log($"Whale hit by sonar. Damage: {damage:F1}, Distance: {distance:F1}");
 
         ApplyDamage(damage);
-        
+
+        ShowFirstSonarHitNotification();
+
+        TryPlaySonarHitClip();
+
         if (screenFlash != null)
         {
             float severity = 1f - Mathf.Clamp01(distance / maxRadius);
@@ -108,5 +123,43 @@ public class WhaleSonarHitReceiver : MonoBehaviour
 
         whaleVisualRoot.localPosition = originalLocalPosition;
         flinchRoutine = null;
+    }
+
+    private void TryPlaySonarHitClip()
+    {
+        if (sonarHitWhaleClips == null || sonarHitWhaleClips.Length == 0)
+            return;
+
+        if (SoundFXManager.instance == null)
+        {
+            Debug.LogWarning("No SoundFXManager instance found. Cannot play sonar hit whale clip.");
+            return;
+        }
+
+        // 30% chance by default
+        if (Random.value > sonarHitClipChance)
+            return;
+
+        SoundFXManager.instance.PlayWhaleCall(sonarHitWhaleClips, transform, sonarHitClipVolume, sonarHitFadeIn, sonarHitFadeOut);
+    }
+
+    private void ShowFirstSonarHitNotification()
+    {
+        if (hasShownFirstSonarHitNotification)
+            return;
+
+        hasShownFirstSonarHitNotification = true;
+
+        if (NotificationPopupController.Instance != null)
+        {
+            NotificationPopupController.Instance.Show(
+                "The sonar is hurting you! Get away from the submarine!",
+                3f
+            );
+        }
+        else
+        {
+            Debug.LogWarning("No NotificationPopupController instance found.");
+        }
     }
 }

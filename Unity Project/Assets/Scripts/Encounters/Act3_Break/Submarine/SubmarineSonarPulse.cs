@@ -29,6 +29,17 @@ public class SubmarineSonarPulse : MonoBehaviour
     public float maxVolume = 1f;
     public float minVolume = 0.25f;
 
+    [Header("Submarine Noise Contribution")]
+    public bool affectsBoatNoise = true;
+
+    [Tooltip("Noise level at the very edge of sonar range.")]
+    [Range(0f, 1f)]
+    public float edgeBoatNoiseLevel = 0.3f;
+
+    [Tooltip("Noise level at or inside lethal radius.")]
+    [Range(0f, 1f)]
+    public float closeBoatNoiseLevel = 1f;
+
     [Header("Debug")]
     public bool showDebugLogs = true;
 
@@ -42,6 +53,11 @@ public class SubmarineSonarPulse : MonoBehaviour
         SetupPulseCircle();
 
         StartCoroutine(PingLoop());
+    }
+
+    private void Update()
+    {
+        UpdateSubmarineBoatNoise();
     }
 
     private void FindWhaleAndReceiver()
@@ -279,5 +295,44 @@ public class SubmarineSonarPulse : MonoBehaviour
 
             pulseCircle.SetPosition(i, point);
         }
+    }
+
+    private void UpdateSubmarineBoatNoise()
+    {
+        if (!affectsBoatNoise)
+            return;
+
+        if (GameManager.Instance == null)
+            return;
+
+        if (whale == null)
+        {
+            FindWhaleAndReceiver();
+            return;
+        }
+
+        float distance = GetXZDistance(transform.position, whale.position);
+
+        // Outside sonar radius = no submarine noise contribution
+        if (distance > maxRadius)
+            return;
+
+        float noiseLevel;
+
+        if (distance <= lethalRadius)
+        {
+            noiseLevel = closeBoatNoiseLevel;
+        }
+        else
+        {
+            // 0 at edge, 1 near lethal radius
+            float t = Mathf.InverseLerp(maxRadius, lethalRadius, distance);
+
+            // At maxRadius -> edgeBoatNoiseLevel
+            // At lethalRadius -> closeBoatNoiseLevel
+            noiseLevel = Mathf.Lerp(edgeBoatNoiseLevel, closeBoatNoiseLevel, t);
+        }
+
+        GameManager.Instance.AddBoatNoiseContribution(noiseLevel);
     }
 }

@@ -336,13 +336,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5178b49444290284787ff4c8875f74a4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SubmarineSonarPulse
-  pingInterval: 4
+  pingInterval: 3
   pulseSpeed: 70
-  maxRadius: 300
+  maxRadius: 230
   whale: {fileID: 0}
-  lethalRadius: 8
+  lethalRadius: 12
   minDamage: 10
-  maxDamage: 90
+  maxDamage: 100
   damageCurvePower: 3
   pulseCircle: {fileID: 7222369602445507315}
   circleSegments: 128
@@ -352,6 +352,9 @@ MonoBehaviour:
   sonarPingClip: {fileID: 8300000, guid: 8233bb3b592519c44bdbfd9ee7c198a3, type: 3}
   maxVolume: 1
   minVolume: 0.25
+  affectsBoatNoise: 1
+  edgeBoatNoiseLevel: 0.3
+  closeBoatNoiseLevel: 1
   showDebugLogs: 1
 --- !u!82 &-6382568697955871776
 AudioSource:

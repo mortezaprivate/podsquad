@@ -155,12 +155,12 @@ GameObject:
   - component: {fileID: 2435823938384094724}
   - component: {fileID: 176656894929125287}
   - component: {fileID: 951514560175952373}
+  - component: {fileID: 8893232887437630982}
   - component: {fileID: 3994456358685330580}
   - component: {fileID: 7910833115351552065}
   - component: {fileID: 4313428521247237909}
   - component: {fileID: 3877311336991273986}
   - component: {fileID: 6845132612825823070}
-  - component: {fileID: 8893232887437630982}
   m_Layer: 9
   m_Name: NPCWhale
   m_TagString: Player
@@ -282,6 +282,41 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &8893232887437630982
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2963408842399749692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61377e872733de488d0eec65e5f4057, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NPCWhale
+  whaleName: Wild Whale
+  state: 0
+  joinDistance: 12
+  sizeMultiplier: 0.9
+  tintColor: {r: 1, g: 1, b: 1, a: 1}
+  audioSource: {fileID: 6845132612825823070}
+  responseCalls:
+  - {fileID: 8300000, guid: 9f89493abe709e641953f17da4bdbd11, type: 3}
+  - {fileID: 8300000, guid: fdb41f797b3a81648be4e4e7f23148bd, type: 3}
+  - {fileID: 8300000, guid: 45e71aa24612abb4d8ecd1c2da669137, type: 3}
+  - {fileID: 8300000, guid: 843727e068f6fd648971658d19656ce6, type: 3}
+  - {fileID: 8300000, guid: 00dfbefde9becc64280b236d7a3507d4, type: 3}
+  - {fileID: 8300000, guid: e82413cd49d244e4184e653b537ddda6, type: 3}
+  joinCalls:
+  - {fileID: 8300000, guid: 938d7a696954ee74c9b4f750be0366fa, type: 3}
+  joinSoundEffectEnabled: 1
+  joinSound: {fileID: 8300000, guid: 542121e213135fb4ea5e9878a9aeef0f, type: 3}
+  effectsMixerGroup: {fileID: 7288699942209393229, guid: c9013c683640a204f805e3b68dc0bf82, type: 2}
+  joinVisualPrefab: {fileID: 6055131102654058053, guid: 6e5f315c49fdc064a821c44dd1b1793d, type: 3}
+  joinVisualOrigin: {fileID: 2204765233102188095}
+  joinVisualLifetime: 2.5
+  responseVolume: 0.7
+  joinVolume: 0.8
 --- !u!114 &3994456358685330580
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -482,38 +517,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &8893232887437630982
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2963408842399749692}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a61377e872733de488d0eec65e5f4057, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NPCWhale
-  whaleName: Wild Whale
-  state: 0
-  joinDistance: 10
-  sizeMultiplier: 0.9
-  tintColor: {r: 1, g: 1, b: 1, a: 1}
-  audioSource: {fileID: 6845132612825823070}
-  responseCalls:
-  - {fileID: 8300000, guid: 9f89493abe709e641953f17da4bdbd11, type: 3}
-  - {fileID: 8300000, guid: fdb41f797b3a81648be4e4e7f23148bd, type: 3}
-  - {fileID: 8300000, guid: 45e71aa24612abb4d8ecd1c2da669137, type: 3}
-  - {fileID: 8300000, guid: 843727e068f6fd648971658d19656ce6, type: 3}
-  - {fileID: 8300000, guid: 00dfbefde9becc64280b236d7a3507d4, type: 3}
-  - {fileID: 8300000, guid: e82413cd49d244e4184e653b537ddda6, type: 3}
-  joinCalls:
-  - {fileID: 8300000, guid: 938d7a696954ee74c9b4f750be0366fa, type: 3}
-  joinVisualPrefab: {fileID: 6055131102654058053, guid: 6e5f315c49fdc064a821c44dd1b1793d, type: 3}
-  joinVisualOrigin: {fileID: 2204765233102188095}
-  joinVisualLifetime: 2.5
-  responseVolume: 0.7
-  joinVolume: 0.8
 --- !u!1 &6973167491463632494
 GameObject:
   m_ObjectHideFlags: 0

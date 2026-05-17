@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 [RequireComponent(typeof(Collider))]
 public class NPCWhale : MonoBehaviour
@@ -21,6 +22,9 @@ public class NPCWhale : MonoBehaviour
     public AudioSource audioSource;
     public AudioClip[] responseCalls;
     public AudioClip[] joinCalls;
+    public bool joinSoundEffectEnabled;
+    public AudioClip joinSound;
+    [SerializeField] private AudioMixerGroup effectsMixerGroup;
 
     [Header("Join Visual")]
     public GameObject joinVisualPrefab;
@@ -125,6 +129,10 @@ public class NPCWhale : MonoBehaviour
             origin = transform.position,
             whaleName = whaleName
         });
+
+        // Sound effect
+        if (joinSoundEffectEnabled = true)
+            SoundFXManager.instance.PlaySoundFXClip(joinSound, transform, 0.8f, null, effectsMixerGroup);
     }
 
     void PlayRandomClip(AudioClip[] clips, float volume)
