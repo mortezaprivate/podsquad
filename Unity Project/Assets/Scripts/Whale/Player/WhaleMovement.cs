@@ -69,11 +69,31 @@ public class WhaleMovement : MonoBehaviour
         float cameraYaw = Mathf.Atan2(camForwardFlat.x, camForwardFlat.z) * Mathf.Rad2Deg;
 
         float moveZ = 0f;
-        if (UnityEngine.InputSystem.Keyboard.current.wKey.isPressed) moveZ =  1f;
+        float faceZ = 0f;
+        float reverseMult = 1f;
+        if (UnityEngine.InputSystem.Keyboard.current.wKey.isPressed) 
+        {
+            moveZ = 1f;
+            faceZ = 1f;
+        }
+        if (UnityEngine.InputSystem.Keyboard.current.sKey.isPressed) 
+        {
+            moveZ = -1f;
+            reverseMult = 0.3f; // Move backwards slowly
+        }
 
         float moveX = 0f;
-        if (UnityEngine.InputSystem.Keyboard.current.dKey.isPressed) moveX =  1f;
-        if (UnityEngine.InputSystem.Keyboard.current.aKey.isPressed) moveX = -1f;
+        float faceX = 0f;
+        if (UnityEngine.InputSystem.Keyboard.current.dKey.isPressed) 
+        {
+            moveX = 1f;
+            faceX = 1f;
+        }
+        if (UnityEngine.InputSystem.Keyboard.current.aKey.isPressed) 
+        {
+            moveX = -1f;
+            faceX = -1f;
+        }
 
         float vertical = 0f;
         if (UnityEngine.InputSystem.Keyboard.current.spaceKey.isPressed) vertical =  1f;
@@ -89,8 +109,10 @@ public class WhaleMovement : MonoBehaviour
 
         // Build camera-relative movement direction (horizontal)
         Vector3 inputDir = new Vector3(moveX, 0f, moveZ).normalized;
+        Vector3 faceInputDir = new Vector3(faceX, 0f, faceZ).normalized;
         Quaternion camRot = Quaternion.Euler(0f, cameraYaw, 0f);
         Vector3 moveDir = camRot * inputDir;
+        Vector3 faceDir = camRot * faceInputDir;
 
         // Calculate drift movement for whale
         Vector3 currentDir = DirectionToVector(windDirection);
@@ -99,31 +121,31 @@ public class WhaleMovement : MonoBehaviour
             currentDir
             * driftStrength;
 
-        currentSpeed = inputDir.magnitude * swimSpeed * speedMultiplier * sprintFactor;
+        currentSpeed = inputDir.magnitude * swimSpeed * speedMultiplier * sprintFactor * reverseMult;
 
         // Pitch-driven vertical movement when moving forward/backward
         float pitchVertical = 0f;
         if (Mathf.Abs(moveZ) > 0.01f)
         {
             // Camera pitch > 0 means looking down = dive, < 0 means looking up = surface
-            pitchVertical = -Mathf.Sin(cameraPitch * Mathf.Deg2Rad) * Mathf.Abs(moveZ);
+            pitchVertical = -Mathf.Sin(cameraPitch * Mathf.Deg2Rad) * moveZ;
         }
 
         // Manual vertical override (Space/Ctrl) adds on top
-        float totalVertical = pitchVertical * swimSpeed * speedMultiplier * sprintFactor
+        float totalVertical = pitchVertical * swimSpeed * speedMultiplier * sprintFactor * reverseMult
                             + vertical * verticalSpeed * speedMultiplier;
 
         // Move the whale
-        Vector3 movementDelta = moveDir * swimSpeed * speedMultiplier * sprintFactor * Time.deltaTime
+        Vector3 movementDelta = moveDir * swimSpeed * speedMultiplier * sprintFactor * reverseMult * Time.deltaTime
                               + Vector3.up * totalVertical * Time.deltaTime
                               + currentDriftVelocity * Time.deltaTime;
 
         transform.position += ResolveTerrainBlockedMovement(movementDelta);
 
         // Rotate whale to face movement direction (smooth)
-        if (moveDir.sqrMagnitude > 0.001f)
+        if (faceDir.sqrMagnitude > 0.001f)
         {
-            float targetYaw = Mathf.Atan2(moveDir.x, moveDir.z) * Mathf.Rad2Deg;
+            float targetYaw = Mathf.Atan2(faceDir.x, faceDir.z) * Mathf.Rad2Deg;
             currentYaw = Mathf.LerpAngle(currentYaw, targetYaw, turnSmoothing * Time.deltaTime);
         }
 
@@ -131,12 +153,12 @@ public class WhaleMovement : MonoBehaviour
         float targetPitch = 0f;
         if (Mathf.Abs(moveZ) > 0.01f)
         {
-            targetPitch = cameraPitch * Mathf.Sign(moveZ);
+            targetPitch = cameraPitch;
         }
         currentPitch = Mathf.LerpAngle(currentPitch, targetPitch, pitchSmoothing * Time.deltaTime);
 
         // Bank on strafe
-        targetBank = -moveX * bankAmount;
+        targetBank = -faceX * bankAmount;
         currentBank = Mathf.Lerp(currentBank, targetBank, bankSmoothing * Time.deltaTime);
 
         // Morteza added here again for the same reason as outlined at the top

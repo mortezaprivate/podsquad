@@ -141,6 +141,9 @@ public class EncounterTriggerZone : MonoBehaviour
         {
             encounterID = definition.encounterID,
             displayName = definition.displayName,
+            description = definition.description,
+            educationalFact = definition.educationalFact,
+            dataSource = definition.dataSource,
             isForced = definition.isForced
         });
 

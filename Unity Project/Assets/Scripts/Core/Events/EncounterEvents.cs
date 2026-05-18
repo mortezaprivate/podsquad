@@ -7,6 +7,9 @@ public struct EncounterEnteredEvent
 {
     public string encounterID;
     public string displayName;
+    public string description;
+    public string educationalFact;
+    public string dataSource;
     public bool isForced;
 }
 

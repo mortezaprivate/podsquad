@@ -48,12 +48,15 @@ MonoBehaviour:
   playerWhale: {fileID: 0}
   swimmerDuration: 10
   boatLeaveDelay: 4
-  boatSpeed: 1.2
+  boatSpeed: 3.2
   boatHoverHeight: 0.3
-  boatSpawnDistance: 35
-  boatFollowDuration: 10
-  boatFollowDistance: 20
-  boatFollowLerp: 0.65
+  boatSpawnDistance: 42
+  diagonalBoatSpawnDistance: 54
+  boatFollowDuration: 12
+  boatFollowDistance: 28
+  diagonalBoatFollowDistance: 36
+  boatFollowLerp: 0.85
+  boatFadeInDuration: 1.6
   oceanSpawnMargin: 18
   terrainRaycastHeight: 80
   swimmerCount: 3

@@ -36,7 +36,10 @@ public class WhaleReactionController : MonoBehaviour
         reacting = false;
 
         if (reactionRoutine != null)
+        {
             StopCoroutine(reactionRoutine);
+            reactionRoutine = null;
+        }
 
         // reset rotation to normal
         transform.rotation = Quaternion.Euler(
@@ -48,6 +51,16 @@ public class WhaleReactionController : MonoBehaviour
         // Unlock movement
         if (movement != null)
             movement.rotationLocked = false;
+    }
+
+    void OnDisable()
+    {
+        StopContinuousReaction();
+    }
+
+    void OnDestroy()
+    {
+        StopContinuousReaction();
     }
     IEnumerator ReactionLoop()
     {

@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 /// <summary>
 /// Generates a large static ocean base plane that covers all region areas.
@@ -17,22 +20,48 @@ public class OceanFarPlane : MonoBehaviour
     [Tooltip("Add this many extra units to each side so the plane always bleeds past the play volume.")]
     public float padding = 500f;
 
+    [Tooltip("Keeps the far plane just below the animated detail waves to avoid z-fighting while still covering the underwater view upward.")]
+    public float verticalOffset = -0.05f;
+
     [Header("Material")]
     public Material oceanMaterial;
 
     void OnEnable()
     {
-        // Hide in the editor — it only clutters the scene view and overlaps region previews.
-        // The mesh is built at runtime in Start().
-        GetComponent<MeshRenderer>().enabled = Application.isPlaying;
-        if (Application.isPlaying) Build();
+        RefreshSizeAndBuild();
     }
 
     void Start()
     {
-        var rm = RegionManager.Instance;
-        if (rm == null) return;
+        RefreshSizeAndBuild();
+    }
 
+#if UNITY_EDITOR
+    void OnValidate()
+    {
+        EditorApplication.delayCall += () =>
+        {
+            if (this == null) return;
+            RefreshSizeAndBuild();
+        };
+    }
+#endif
+
+    void RefreshSizeAndBuild()
+    {
+        var renderer = GetComponent<MeshRenderer>();
+        if (renderer != null)
+            renderer.enabled = true;
+
+        var rm = ResolveRegionManager();
+        if (rm != null)
+            ApplyRegionSize(rm);
+
+        Build();
+    }
+
+    void ApplyRegionSize(RegionManager rm)
+    {
         int numRegions = (rm.regions != null && rm.regions.Length > 0) ? rm.regions.Length : 1;
         float totalLength = rm.regionLength * numRegions;
 
@@ -42,9 +71,16 @@ public class OceanFarPlane : MonoBehaviour
         // Re-center the plane so it spans from -padding to totalLength+padding in Z.
         Vector3 p = transform.position;
         p.z = totalLength * 0.5f;
+        p.y = verticalOffset;
         transform.position = p;
+    }
 
-        Build();
+    RegionManager ResolveRegionManager()
+    {
+        if (RegionManager.Instance != null)
+            return RegionManager.Instance;
+
+        return FindAnyObjectByType<RegionManager>(FindObjectsInactive.Include);
     }
 
     void Build()

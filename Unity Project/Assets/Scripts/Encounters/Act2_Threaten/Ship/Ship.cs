@@ -50,8 +50,7 @@ public class Ship : MonoBehaviour
 
     void Update()
     {
-        // Move forward
-        transform.position += transform.right * speed * Time.deltaTime;
+        transform.position += GetTravelDirection() * speed * Time.deltaTime;
 
         // Wave spawning
         timer += Time.deltaTime;
@@ -88,10 +87,15 @@ public class Ship : MonoBehaviour
 
     void SpawnWave()
     {
-        Vector3 spawnPos = transform.position + transform.right * 1f;
+        Vector3 spawnPos = transform.position + GetTravelDirection() * 1f;
         spawnPos.y = 0.2f;
 
         Instantiate(wavePrefab, spawnPos, Quaternion.identity);
+    }
+
+    Vector3 GetTravelDirection()
+    {
+        return -transform.right;
     }
 
     void UpdateShipVolume()
