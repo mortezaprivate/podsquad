@@ -86,12 +86,10 @@ public class WindPanelUI : MonoBehaviour
         currentText.text =
             "Current: " + windDirection +
             "\n" +
-            windSpeed + " km/h" +
-            (string.IsNullOrEmpty(station) ? "" : "\n" + station);
+            windSpeed + " km/h";
 
         currentText.SetText(currentText.text);
         currentText.ForceMeshUpdate();
-        Debug.Log($"[WindPanelUI] Panel text updated: {currentText.text.Replace("\n", " | ")}");
     }
 
     void ApplyTestOverride()
@@ -180,10 +178,7 @@ public class WindPanelUI : MonoBehaviour
     [Serializable]
     public class OceanConditions
     {
-        public string station;
-        public float temperature;
         public float wind_speed;
         public string wind_direction;
-        public float pressure;
     }
 }

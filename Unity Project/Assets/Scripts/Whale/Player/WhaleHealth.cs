@@ -103,7 +103,7 @@ public class WhaleHealth : MonoBehaviour
         if (other.gameObject.CompareTag("Ship"))
         {
             TakeDamage(damageFromShip);
-        } else if (other.gameObject.CompareTag("Plastic"))
+        } else if (other.gameObject.tag == "Plastic")
         {
             TakeDamage(damageFromPlastic);
         }

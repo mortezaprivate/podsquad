@@ -13,24 +13,57 @@ key = os.environ.get("SUPABASE_KEY")
 
 supabase = create_client(url, key)
 
-BOM_URLS = {
-    'Region_1': 'https://www.bom.gov.au/fwo/IDQ60801/IDQ60801.94299.json', # Willis Island
-    'Region_2': 'https://www.bom.gov.au/fwo/IDQ60801/IDQ60801.94379.json', # Gannett Cay
-    'Region_3': 'https://www.bom.gov.au/fwo/IDN60801/IDN60801.94939.json', # Montague Island
-    'Region_4': 'https://www.bom.gov.au/fwo/IDT60801/IDT60801.94987.json', # Friendly Beaches
-    'Region_5': 'https://www.bom.gov.au/fwo/IDT60803/IDT60803.94998.json' # Macquarie Island
+REGION_INFO = {
+    'Region_1': {
+        'wind': 'https://www.bom.gov.au/fwo/IDQ60801/IDQ60801.94299.json', # Willis Island
+        'StartLatitude': -9.45,
+        'EndLatitude': -17.983,
+        'StartLongitude': 142.017,
+        'EndLongitude': 158.1
+    },
+    'Region_2': {
+        'wind': 'https://www.bom.gov.au/fwo/IDQ60801/IDQ60801.94379.json', # Gannett Cay
+        'StartLatitude': -17.617,
+        'EndLatitude': -28.967,
+        'StartLongitude': 151.283,
+        'EndLongitude': 177.117
+    },
+    'Region_3': {
+        'wind': 'https://www.bom.gov.au/fwo/IDN60801/IDN60801.94939.json', # Montague Island
+        'StartLatitude': -29.45,
+        'EndLatitude': -38.183,
+        'StartLongitude': 150.117,
+        'EndLongitude': 165.45
+    },
+    'Region_4': {
+        'wind' : 'https://www.bom.gov.au/fwo/IDT60801/IDT60801.94987.json', # Friendly Beaches
+        'StartLatitude': -38.583,
+        'EndLatitude': -44.033,
+        'StartLongitude': 144.017,
+        'EndLongitude': 165.5
+    },
+    'Region_5': {
+        'wind': 'https://www.bom.gov.au/fwo/IDT60803/IDT60803.94998.json', # Macquarie Island
+        'StartLatitude': -47.15,
+        'EndLatitude': -65.617,
+        'StartLongitude': 144.783,
+        'EndLongitude': 165.7
+    }
 }
+
 
 @app.route('/getPlasticData', methods=['GET'])
 def get_plastic_data():
 
-    # Get parameters from unity
-    top_latitude = request.args.get('maxLat', type=float)
-    bottom_latitude = request.args.get('minLat', type=float)
-    top_longitude = request.args.get('maxLon', type=float)
-    bottom_longitude = request.args.get('minLon', type=float)
+    region_number = request.args.get('region', default=1, type=int)
+    region_data = REGION_INFO.get(f"Region_{region_number}")
 
-    print(f"Received request with parameters: maxLat={top_latitude}, minLat={bottom_latitude}, maxLon={top_longitude}, minLon={bottom_longitude}")
+    start_latitude = region_data["StartLatitude"]
+    end_latitude = region_data["EndLatitude"]
+    start_longitude = region_data["StartLongitude"]
+    end_longitude = region_data["EndLongitude"]
+
+    print(f"Received request with parameters: startLat={end_latitude}, endLat={start_latitude}, startLong={end_longitude}, endLong={start_longitude}")
 
     # Get data based on parameters from database
     response = supabase.from_("PlasticMetadata").select('ID, ' \
@@ -38,15 +71,34 @@ def get_plastic_data():
     'EndLatitude, ' \
     'StartLongitude, ' \
     'EndLongitude, '
-    '"PlasticData"(Length, Colour, Type, PolymerType)').gt("EndLatitude", bottom_latitude).lt("StartLatitude", top_latitude).gt("EndLongitude", bottom_longitude).lt("StartLongitude", top_longitude).execute()
+    '"PlasticData"(Length, Colour, Type, PolymerType)').lt("StartLatitude", start_latitude).gt("EndLatitude", end_latitude).gt("StartLongitude", start_longitude).lt("EndLongitude", end_longitude).execute()
 
-    return jsonify({"items": response.data})
+    items = []
+    for metadata in response.data or []:
+        plastic_data = metadata.get("PlasticData") or []
+        if isinstance(plastic_data, dict):
+            plastic_data = [plastic_data]
+
+        for plastic in plastic_data:
+            items.append({
+                "metadata_id": metadata.get("ID"),
+                "type": plastic.get("Type") or "",
+                "polymer_type": plastic.get("PolymerType") or "",
+                "length": plastic.get("Length") or 0,
+                "colour": plastic.get("Colour") or ""
+            })
+
+    return jsonify({"items": items, "count": len(items)})
 
 @app.route('/getOceanConditions')
 def get_ocean_conditions():
-    region = request.args.get('region', default=1, type=int)
-    bom_url = BOM_URLS.get(f"Region_{region}", BOM_URLS["Region_1"])
-    print(f"Fetching ocean conditions for Region_{region}: {bom_url}")
+    region_number = request.args.get('region', default=1, type=int)
+    region_data = REGION_INFO.get(f"Region_{region_number}")
+    if region_data is None:
+        return jsonify({"error": f"Region_{region_number} does not exist"}), 400
+
+    bom_url = region_data["wind"]
+    print(f"Fetching ocean conditions for Region_{region_number}: {bom_url}")
 
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
