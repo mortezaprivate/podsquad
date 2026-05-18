@@ -13,6 +13,14 @@ key = os.environ.get("SUPABASE_KEY")
 
 supabase = create_client(url, key)
 
+BOM_URLS = {
+    'Region_1': 'https://www.bom.gov.au/fwo/IDQ60801/IDQ60801.94299.json', # Willis Island
+    'Region_2': 'https://www.bom.gov.au/fwo/IDQ60801/IDQ60801.94379.json', # Gannett Cay
+    'Region_3': 'https://www.bom.gov.au/fwo/IDN60801/IDN60801.94939.json', # Montague Island
+    'Region_4': 'https://www.bom.gov.au/fwo/IDT60801/IDT60801.94987.json', # Friendly Beaches
+    'Region_5': 'https://www.bom.gov.au/fwo/IDT60803/IDT60803.94998.json' # Macquarie Island
+}
+
 @app.route('/getPlasticData', methods=['GET'])
 def get_plastic_data():
 
@@ -36,8 +44,9 @@ def get_plastic_data():
 
 @app.route('/getOceanConditions')
 def get_ocean_conditions():
-    # Station at Creal Reef which is in the Great Barrier Reef region (-20.53, 150.38)
-    bom_url = "https://www.bom.gov.au/fwo/IDN60801/IDN60801.94599.json"
+    region = request.args.get('region', default=1, type=int)
+    bom_url = BOM_URLS.get(f"Region_{region}", BOM_URLS["Region_1"])
+    print(f"Fetching ocean conditions for Region_{region}: {bom_url}")
 
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
