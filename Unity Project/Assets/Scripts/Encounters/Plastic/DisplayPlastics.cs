@@ -39,7 +39,6 @@ public class DisplayPlastics : MonoBehaviour
 
     [Header("Spawn Count")]
     [SerializeField] float spawnCountMultiplier = 1f;
-    [SerializeField] bool spawnEachAssignedPrefabAtLeastOnce = true;
 
     [Header("Prefab Scale")]
     [SerializeField] float softPlasticScale = 1f;
@@ -50,7 +49,6 @@ public class DisplayPlastics : MonoBehaviour
 
     [Header("Collision")]
     [SerializeField] string spawnedTag = "Plastic";
-    [SerializeField] Vector3 missingColliderSize = Vector3.one;
 
     OceanWavesStylised ocean;
     RegionManager regionManager;
@@ -132,19 +130,11 @@ public class DisplayPlastics : MonoBehaviour
 
         for (int i = 0; i < spawnCount; i++)
         {
-            PrefabOption option = GetPrefabForSpawn(prefabOptions, i);
+            PrefabOption option = prefabOptions[UnityEngine.Random.Range(0, prefabOptions.Count)];
             SpawnPlastic(option);
         }
 
         Debug.Log($"[DisplayPlastics] Spawned {spawnCount} plastics from {items.Length} database items.");
-    }
-
-    PrefabOption GetPrefabForSpawn(List<PrefabOption> options, int spawnIndex)
-    {
-        if (spawnEachAssignedPrefabAtLeastOnce && spawnIndex < options.Count)
-            return options[spawnIndex];
-
-        return options[UnityEngine.Random.Range(0, options.Count)];
     }
 
     void SpawnPlastic(PrefabOption option)
@@ -156,8 +146,6 @@ public class DisplayPlastics : MonoBehaviour
 
         ApplyTagRecursive(plastic.transform);
         BoxCollider boxCollider = plastic.AddComponent<BoxCollider>();
-        boxCollider.size = missingColliderSize;
-        boxCollider.isTrigger = true;
 
         PlasticDrift drift = plastic.AddComponent<PlasticDrift>();
         drift.Init(ocean, spawnedUnderwater, surfaceOffset, depthBelowSurface);
