@@ -54,6 +54,24 @@ public class EnvironmentVisuals : MonoBehaviour
 
     private float transitionT = 1f;  // 1 = fully arrived at target
 
+    [Header("Locked Fog Baseline")]
+    [SerializeField] private Color baselineFogShallow = new Color(0.22f, 0.42f, 0.56f, 0.34117648f);
+    [SerializeField] private Color baselineFogDeep = new Color(0.01f, 0.02f, 0.04f, 1f);
+    [SerializeField] private Color baselineFogSurface = new Color(0.70f, 0.70f, 0.72f, 1f);
+    [SerializeField] private float baselineSurfaceFogDensity = 0.0073f;
+    [SerializeField] private float baselineUnderwaterShallowFogDensity = 0.018f;
+    [SerializeField] private float baselineUnderwaterDeepFogDensity = 0.035f;
+
+    [Header("Above-Water Ocean Haze")]
+    [Tooltip("Base opacity of the ocean surface before depth-based haze is added.")]
+    [Range(0f, 1f)] [SerializeField] private float oceanSurfaceOpacity = 0.78f;
+    [Tooltip("Distance through the water surface before the above-water view becomes mostly obscured.")]
+    [SerializeField] private float waterColumnObscureDistance = 65f;
+    [Tooltip("How strongly looking through the water surface is blended toward underwater fog.")]
+    [Range(0f, 1f)] [SerializeField] private float waterColumnObscureStrength = 0.85f;
+    [Tooltip("How opaque the water surface becomes where the water column is deep.")]
+    [Range(0f, 1f)] [SerializeField] private float waterColumnObscureAlpha = 0.85f;
+
     // Tracks which next-region index we've started a lookahead blend for (-1 = none).
     private int m_lookaheadRegionIndex = -1;
 
@@ -63,6 +81,11 @@ public class EnvironmentVisuals : MonoBehaviour
     static readonly int FoamColorId        = Shader.PropertyToID("_FoamColor");
     static readonly int CausticStrengthId  = Shader.PropertyToID("_CausticStrength");
     static readonly int ShaftStrengthId    = Shader.PropertyToID("_ShaftStrength");
+    static readonly int SurfaceOpacityId = Shader.PropertyToID("_SurfaceOpacity");
+    static readonly int UnderwaterObscureColorId = Shader.PropertyToID("_UnderwaterObscureColor");
+    static readonly int UnderwaterObscureDistanceId = Shader.PropertyToID("_UnderwaterObscureDistance");
+    static readonly int UnderwaterObscureStrengthId = Shader.PropertyToID("_UnderwaterObscureStrength");
+    static readonly int UnderwaterObscureAlphaId = Shader.PropertyToID("_UnderwaterObscureAlpha");
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -85,6 +108,7 @@ public class EnvironmentVisuals : MonoBehaviour
         // Unity's default Linear mode uses start/end distances and ignores density.
         RenderSettings.fog     = true;
         RenderSettings.fogMode = FogMode.Exponential;
+        InitializeFogBaseline();
 
         // Try to grab the volume material now that UnderwaterEffect.Start() has run.
         TryGrabVolumeMaterial();
@@ -214,11 +238,23 @@ public class EnvironmentVisuals : MonoBehaviour
             oceanMat.SetColor(ShallowColorId, v.shallowColor);
             oceanMat.SetColor(DeepColorId, v.deepColor);
             oceanMat.SetColor(FoamColorId, v.foamColor);
+            oceanMat.SetFloat(SurfaceOpacityId, oceanSurfaceOpacity);
+            oceanMat.SetColor(UnderwaterObscureColorId, baselineFogShallow);
+            oceanMat.SetFloat(UnderwaterObscureDistanceId, waterColumnObscureDistance);
+            oceanMat.SetFloat(UnderwaterObscureStrengthId, waterColumnObscureStrength);
+            oceanMat.SetFloat(UnderwaterObscureAlphaId, waterColumnObscureAlpha);
         }
 
         if (underwaterDepth != null)
         {
-            underwaterDepth.SetFogColors(v.fogShallow, v.fogDeep, v.fogSurface);
+            underwaterDepth.SetFogSettings(
+                baselineFogShallow,
+                baselineFogDeep,
+                baselineFogSurface,
+                baselineSurfaceFogDensity,
+                baselineUnderwaterShallowFogDensity,
+                baselineUnderwaterDeepFogDensity
+            );
         }
 
         if (underwaterEffect != null)
@@ -237,8 +273,9 @@ public class EnvironmentVisuals : MonoBehaviour
             volumeMat.SetFloat(ShaftStrengthId, v.shaftStrength);
         }
 
-        RenderSettings.fogDensity = v.fogDensity;
-        RenderSettings.fogColor = v.fogSurface;
+        // Keep fog locked to the Region 1 baseline; region transitions should not change visibility.
+        RenderSettings.fogDensity = baselineSurfaceFogDensity;
+        RenderSettings.fogColor = baselineFogSurface;
 
         if (environmentParticles != null)
         {
@@ -248,6 +285,19 @@ public class EnvironmentVisuals : MonoBehaviour
                 v.particleRate
             );
         }
+    }
+
+    private void InitializeFogBaseline()
+    {
+        var rm = RegionManager.Instance;
+        if (rm == null || rm.regions == null || rm.regions.Length == 0 || rm.regions[0] == null)
+            return;
+
+        var regionOne = rm.regions[0];
+        baselineFogShallow = regionOne.fogShallow;
+        baselineFogDeep = regionOne.fogDeep;
+        baselineFogSurface = regionOne.fogSurface;
+        baselineSurfaceFogDensity = regionOne.fogDensity;
     }
 
     // ── Volume material lazy-grab ──────────────────────────────────────────────

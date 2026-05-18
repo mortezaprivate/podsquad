@@ -46,11 +46,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WhaleWatcherEncounter
   definition: {fileID: 0}
   playerWhale: {fileID: 0}
-  swimmerDropDelay: 5
-  swimmerDuration: 8
-  boatLeaveDelay: 3
-  boatSpeed: 1.5
+  swimmerDuration: 10
+  boatLeaveDelay: 4
+  boatSpeed: 3.2
   boatHoverHeight: 0.3
-  swimmerSinkDepth: 3
-  swimmerSinkSpeed: 1.5
-  swimmerSpeedPenalty: 0.2
+  boatSpawnDistance: 42
+  diagonalBoatSpawnDistance: 54
+  boatFollowDuration: 12
+  boatFollowDistance: 28
+  diagonalBoatFollowDistance: 36
+  boatFollowLerp: 0.85
+  boatFadeInDuration: 1.6
+  oceanSpawnMargin: 18
+  terrainRaycastHeight: 80
+  swimmerCount: 3
+  swimmerDropInterval: 1.5
+  swimmerSinkDepth: 4
+  swimmerSinkSpeed: 1.2
+  swimmerSpreadRadius: 3
+  swimmerSpeedPenalty: 0.5
+  boatNoiseClip: {fileID: 8300000, guid: a93bd6ea3dbe967439410a5cf3f7d521, type: 3}
+  boatMixerGroup: {fileID: 7356696171716991217, guid: c9013c683640a204f805e3b68dc0bf82, type: 2}
+  boatNoiseVolume: 0.1
+  boatNoiseMinDistance: 8
+  boatNoiseMaxDistance: 80
+  randomiseBoatAudioPitch: 1

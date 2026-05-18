@@ -51,6 +51,10 @@ public class BabyWhaleFollower : MonoBehaviour
     [Header("Positioning")]
     public float verticalOffset = 0f;
 
+    [Header("Disturbance Response")]
+    [Tooltip("How quickly the calf moves into and out of a temporary disturbance dive.")]
+    public float disturbanceDiveBlendSpeed = 1.5f;
+
     [Header("Whisper")]
     [SerializeField] private AudioClip[] whisperSounds;
     public WhisperVisual whisperVisualPrefab;
@@ -62,6 +66,9 @@ public class BabyWhaleFollower : MonoBehaviour
     private Vector3 separatedAnchorPosition;
     private Vector3 separatedTargetPosition;
     private float separatedTargetTimer;
+    private float disturbanceDiveTimer;
+    private float targetDisturbanceDiveOffset;
+    private float currentDisturbanceDiveOffset;
 
     void Start()
     {
@@ -76,6 +83,7 @@ public class BabyWhaleFollower : MonoBehaviour
         if (motherWhale == null) return;
 
         currentDistanceFromMother = Vector3.Distance(transform.position, motherWhale.position);
+        UpdateDisturbanceDive();
 
         if (currentState == BabyState.FollowingMother)
         {
@@ -115,6 +123,7 @@ public class BabyWhaleFollower : MonoBehaviour
             directionFromMother * GetCurrentPreferredDistance() +
             motherWhale.right * sideOffset +
             Vector3.up * (verticalOffset + verticalBob);
+        targetPosition.y += currentDisturbanceDiveOffset;
 
         transform.position = Vector3.Lerp(
             transform.position,
@@ -252,6 +261,39 @@ public class BabyWhaleFollower : MonoBehaviour
         }
 
         Debug.Log("Baby whale has rejoined the mother.");
+    }
+
+    public void TriggerDisturbanceDive(float depth, float duration)
+    {
+        if (currentState != BabyState.FollowingMother)
+            return;
+
+        targetDisturbanceDiveOffset = -Mathf.Abs(depth);
+        disturbanceDiveTimer = Mathf.Max(0f, duration);
+    }
+
+    public void ClearDisturbanceDive()
+    {
+        disturbanceDiveTimer = 0f;
+        targetDisturbanceDiveOffset = 0f;
+    }
+
+    void UpdateDisturbanceDive()
+    {
+        if (disturbanceDiveTimer > 0f)
+        {
+            disturbanceDiveTimer -= Time.deltaTime;
+        }
+        else
+        {
+            targetDisturbanceDiveOffset = 0f;
+        }
+
+        currentDisturbanceDiveOffset = Mathf.Lerp(
+            currentDisturbanceDiveOffset,
+            targetDisturbanceDiveOffset,
+            disturbanceDiveBlendSpeed * Time.deltaTime
+        );
     }
 
     float GetCurrentPreferredDistance()

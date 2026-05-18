@@ -69,7 +69,7 @@ Material:
     - _FoamSoftness: 0.35
     - _FoamSpeed: 0.3
     - _FoamStrength: 1.08
-    - _FoamThreshold: 0.74
+    - _FoamThreshold: 0.231
     - _FresnelPower: 2.6
     - _GlossMapScale: 1
     - _Glossiness: 0.5
@@ -81,7 +81,11 @@ Material:
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
+    - _SurfaceOpacity: 0.878
     - _UVSec: 0
+    - _UnderwaterObscureAlpha: 0.449
+    - _UnderwaterObscureDistance: 90
+    - _UnderwaterObscureStrength: 0.899
     - _WaveHeight: 1.38
     - _ZWrite: 1
     m_Colors:
@@ -89,6 +93,7 @@ Material:
     - _DeepColor: {r: 0, g: 0.08490568, b: 0.16981131, a: 0.9}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _FoamColor: {r: 1, g: 1, b: 1, a: 1}
-    - _ShallowColor: {r: 0.45882338, g: 0.98931724, b: 1, a: 0.2}
+    - _ShallowColor: {r: 0.45882356, g: 0.93218696, b: 1, a: 0.5372549}
+    - _UnderwaterObscureColor: {r: 0.21999997, g: 0.41999996, b: 0.56, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

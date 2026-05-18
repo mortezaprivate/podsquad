@@ -30,6 +30,13 @@ public class EnvironmentParticles : MonoBehaviour
     [Tooltip("Frequency of the Y oscillation.")]
     public float oscillationFrequency = 0.4f;
 
+    [Header("Waterline")]
+    [Tooltip("World-space Y value of the ocean surface. Particles are kept below this line.")]
+    public float waterlineY = 0f;
+
+    [Tooltip("Minimum distance below the waterline where particles may appear.")]
+    public float minDepthBelowWaterline = 0.25f;
+
     // ── Private ────────────────────────────────────────────────────────────────
 
     ParticleSystem  ps;
@@ -38,6 +45,14 @@ public class EnvironmentParticles : MonoBehaviour
     ParticleSystem.ShapeModule    shape;
     ParticleSystem.ColorOverLifetimeModule colorOverLifetime;
     ParticleSystem.VelocityOverLifetimeModule velocity;
+    ParticleSystem.NoiseModule noise;
+
+    float appliedSpawnRadius = -1f;
+    float appliedParticleSize = -1f;
+    float appliedDriftSpeed = -1f;
+    float appliedOscillationAmplitude = -1f;
+    float appliedOscillationFrequency = -1f;
+    ParticleSystem.Particle[] particleBuffer;
 
     // ── Lifecycle ──────────────────────────────────────────────────────────────
 
@@ -51,10 +66,16 @@ public class EnvironmentParticles : MonoBehaviour
         // Keep the spawn sphere centred on the target.
         if (followTarget != null && ps != null)
         {
-            var s = ps.shape;
             // Moving the GameObject itself is simplest.
             transform.position = followTarget.position;
         }
+
+        ApplySerializedSettings();
+    }
+
+    void LateUpdate()
+    {
+        KeepParticlesBelowWaterline();
     }
 
     // ── Public API ─────────────────────────────────────────────────────────────
@@ -97,6 +118,7 @@ public class EnvironmentParticles : MonoBehaviour
         main.playOnAwake  = false;
         main.duration     = 10f;
         main.maxParticles = 500;
+        particleBuffer    = new ParticleSystem.Particle[main.maxParticles];
 
         // Lifetime: long enough to drift slowly through the volume.
         main.startLifetime    = new ParticleSystem.MinMaxCurve(8f, 14f);
@@ -117,17 +139,16 @@ public class EnvironmentParticles : MonoBehaviour
         shape.radius          = spawnRadius;
         shape.radiusThickness = 1f;   // spawn throughout volume, not just on surface
 
-        // ---- Velocity over lifetime — gentle random drift + Y oscillation ----
+        // ---- Velocity over lifetime — gentle random drift + buoyancy ----
         velocity              = ps.velocityOverLifetime;
         velocity.enabled      = true;
         velocity.space        = ParticleSystemSimulationSpace.World;
 
-        // Random sideways drift
-        velocity.x = new ParticleSystem.MinMaxCurve(-driftSpeed * 0.5f, driftSpeed * 0.5f);
-        velocity.z = new ParticleSystem.MinMaxCurve(-driftSpeed * 0.5f, driftSpeed * 0.5f);
-
-        // Y oscillation via a sine curve on the curve module (approximated with random)
-        velocity.y = new ParticleSystem.MinMaxCurve(-oscillationAmplitude, oscillationAmplitude);
+        // ---- Noise — actual suspended-particle oscillation ----
+        noise                 = ps.noise;
+        noise.enabled         = true;
+        noise.quality         = ParticleSystemNoiseQuality.Medium;
+        noise.damping         = true;
 
         // ---- Color over lifetime — fade in then out for natural look ----
         colorOverLifetime         = ps.colorOverLifetime;
@@ -175,5 +196,71 @@ public class EnvironmentParticles : MonoBehaviour
 
         renderer.material = mat;
         renderer.sortingOrder = 1;
+
+        ApplySerializedSettings(true);
+    }
+
+    void ApplySerializedSettings(bool force = false)
+    {
+        if (ps == null) return;
+
+        float safeSpawnRadius = Mathf.Max(0.1f, spawnRadius);
+        float safeParticleSize = Mathf.Max(0.001f, particleSize);
+        float safeDriftSpeed = Mathf.Max(0f, driftSpeed);
+        float safeOscillationAmplitude = Mathf.Max(0f, oscillationAmplitude);
+        float safeOscillationFrequency = Mathf.Max(0.01f, oscillationFrequency);
+
+        if (!force
+            && Mathf.Approximately(appliedSpawnRadius, safeSpawnRadius)
+            && Mathf.Approximately(appliedParticleSize, safeParticleSize)
+            && Mathf.Approximately(appliedDriftSpeed, safeDriftSpeed)
+            && Mathf.Approximately(appliedOscillationAmplitude, safeOscillationAmplitude)
+            && Mathf.Approximately(appliedOscillationFrequency, safeOscillationFrequency))
+        {
+            return;
+        }
+
+        shape.radius = safeSpawnRadius;
+        main.startSpeed = new ParticleSystem.MinMaxCurve(0f, safeDriftSpeed);
+        main.startSize = new ParticleSystem.MinMaxCurve(safeParticleSize * 0.6f, safeParticleSize * 1.4f);
+
+        velocity.x = new ParticleSystem.MinMaxCurve(-safeDriftSpeed * 0.5f, safeDriftSpeed * 0.5f);
+        velocity.z = new ParticleSystem.MinMaxCurve(-safeDriftSpeed * 0.5f, safeDriftSpeed * 0.5f);
+        velocity.y = new ParticleSystem.MinMaxCurve(-safeOscillationAmplitude * 0.35f, safeOscillationAmplitude * 0.35f);
+
+        noise.strength = new ParticleSystem.MinMaxCurve(safeOscillationAmplitude);
+        noise.frequency = safeOscillationFrequency;
+        noise.scrollSpeed = new ParticleSystem.MinMaxCurve(safeDriftSpeed);
+
+        appliedSpawnRadius = safeSpawnRadius;
+        appliedParticleSize = safeParticleSize;
+        appliedDriftSpeed = safeDriftSpeed;
+        appliedOscillationAmplitude = safeOscillationAmplitude;
+        appliedOscillationFrequency = safeOscillationFrequency;
+    }
+
+    void KeepParticlesBelowWaterline()
+    {
+        if (ps == null || particleBuffer == null) return;
+
+        int count = ps.GetParticles(particleBuffer);
+        if (count == 0) return;
+
+        float maxY = waterlineY - Mathf.Max(0.01f, minDepthBelowWaterline);
+        bool changed = false;
+
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 position = particleBuffer[i].position;
+            if (position.y <= maxY) continue;
+
+            float distanceAboveLimit = position.y - maxY;
+            position.y = maxY - distanceAboveLimit;
+            particleBuffer[i].position = position;
+            changed = true;
+        }
+
+        if (changed)
+            ps.SetParticles(particleBuffer, count);
     }
 }
