@@ -7,13 +7,6 @@ using UnityEngine.Networking;
 public class DisplayPlastics : MonoBehaviour
 {
     [Serializable]
-    public class ExtraPlasticPrefab
-    {
-        public GameObject prefab;
-        public float scale = 1f;
-    }
-
-    [Serializable]
     class PlasticResponse
     {
         public PlasticItem[] items;
@@ -62,7 +55,6 @@ public class DisplayPlastics : MonoBehaviour
     OceanWavesStylised ocean;
     RegionManager regionManager;
     readonly List<GameObject> spawnedPlastics = new List<GameObject>();
-    Coroutine fetchCoroutine;
 
     class PrefabOption
     {
@@ -112,10 +104,7 @@ public class DisplayPlastics : MonoBehaviour
 
     void FetchCurrentRegionPlastics()
     {
-        if (fetchCoroutine != null)
-            StopCoroutine(fetchCoroutine);
-
-        fetchCoroutine = StartCoroutine(GetPlasticData());
+        StartCoroutine(GetPlasticData());
     }
 
     IEnumerator GetPlasticData()
@@ -124,33 +113,20 @@ public class DisplayPlastics : MonoBehaviour
         using UnityWebRequest webRequest = UnityWebRequest.Get(url);
         yield return webRequest.SendWebRequest();
 
-        if (webRequest.result != UnityWebRequest.Result.Success)
+        if (webRequest.result == UnityWebRequest.Result.Success)
         {
-            Debug.LogError($"[DisplayPlastics] Backend request failed: {webRequest.error}");
-            fetchCoroutine = null;
-            yield break;
-        }
+            PlasticResponse response = JsonUtility.FromJson<PlasticResponse>(webRequest.downloadHandler.text);
+            SpawnPlastics(response.items);
 
-        PlasticResponse response = JsonUtility.FromJson<PlasticResponse>(webRequest.downloadHandler.text);
-        if (response == null || response.items == null || response.items.Length == 0)
+        } else
         {
-            Debug.LogWarning("[DisplayPlastics] No plastics returned from backend.");
-            fetchCoroutine = null;
-            yield break;
+            Debug.LogError($"Error: {webRequest.error}");
         }
-
-        SpawnPlastics(response.items);
-        fetchCoroutine = null;
     }
 
     void SpawnPlastics(PlasticItem[] items)
     {
         List<PrefabOption> prefabOptions = GetPrefabOptions();
-        if (prefabOptions.Count == 0)
-        {
-            Debug.LogWarning("[DisplayPlastics] No plastic prefabs assigned.");
-            return;
-        }
 
         int spawnCount = Mathf.CeilToInt(items.Length * Mathf.Max(0f, spawnCountMultiplier));
 
@@ -160,7 +136,7 @@ public class DisplayPlastics : MonoBehaviour
             SpawnPlastic(option);
         }
 
-        Debug.Log($"[DisplayPlastics] Spawned {spawnCount} plastics from {items.Length} backend items.");
+        Debug.Log($"[DisplayPlastics] Spawned {spawnCount} plastics from {items.Length} database items.");
     }
 
     PrefabOption GetPrefabForSpawn(List<PrefabOption> options, int spawnIndex)
@@ -227,31 +203,46 @@ public class DisplayPlastics : MonoBehaviour
 
     Vector3 GetRandomSpawnPosition(out bool spawnedUnderwater, out float depthBelowSurface)
     {
-        float halfWidth = fallbackHalfWidth;
-        float zMin = fallbackZMin;
-        float zMax = fallbackZMax;
-
-        if (spawnInsideRegion && regionManager != null)
-        {
-            halfWidth = regionManager.regionHalfWidth;
-            float regionStartZ = Mathf.Max(0, regionIndex - 1) * regionManager.regionLength;
-            zMin = regionStartZ;
-            zMax = regionStartZ + regionManager.regionLength;
-        }
-
+        GetSpawnBounds(out float halfWidth, out float zMin, out float zMax);
         float x = UnityEngine.Random.Range(-halfWidth, halfWidth);
         float z = UnityEngine.Random.Range(zMin, zMax);
-        float surfaceY = ocean != null ? ocean.transform.position.y + ocean.SampleHeight(x, z, Time.time * ocean.speed) : 0f;
+        float surfaceY = GetSurfaceY(x, z);
 
         spawnedUnderwater = UnityEngine.Random.value < underwaterSpawnChance;
-        if (!spawnedUnderwater)
-        {
-            depthBelowSurface = 0f;
-            return new Vector3(x, surfaceY + surfaceOffset, z);
-        }
+        depthBelowSurface = spawnedUnderwater ? GetRandomDepthBelowSurface() : 0f;
+        float y = spawnedUnderwater ? surfaceY - depthBelowSurface : surfaceY + surfaceOffset;
 
-        depthBelowSurface = UnityEngine.Random.Range(Mathf.Max(0f, minDepthBelowSurface), Mathf.Max(minDepthBelowSurface, maxDepthBelowSurface));
-        return new Vector3(x, surfaceY - depthBelowSurface, z);
+        return new Vector3(x, y, z);
+    }
+
+    void GetSpawnBounds(out float halfWidth, out float zMin, out float zMax)
+    {
+        halfWidth = fallbackHalfWidth;
+        zMin = fallbackZMin;
+        zMax = fallbackZMax;
+
+        if (!spawnInsideRegion || regionManager == null)
+            return;
+
+        halfWidth = regionManager.regionHalfWidth;
+        float regionStartZ = Mathf.Max(0, regionIndex - 1) * regionManager.regionLength;
+        zMin = regionStartZ;
+        zMax = regionStartZ + regionManager.regionLength;
+    }
+
+    float GetSurfaceY(float x, float z)
+    {
+        if (ocean == null)
+            return 0f;
+
+        return ocean.transform.position.y + ocean.SampleHeight(x, z, Time.time * ocean.speed);
+    }
+
+    float GetRandomDepthBelowSurface()
+    {
+        float minDepth = Mathf.Max(0f, minDepthBelowSurface);
+        float maxDepth = Mathf.Max(minDepth, maxDepthBelowSurface);
+        return UnityEngine.Random.Range(minDepth, maxDepth);
     }
 
     Quaternion GetRandomRotation()
