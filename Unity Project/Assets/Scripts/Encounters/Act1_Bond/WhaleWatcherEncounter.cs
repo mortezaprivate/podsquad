@@ -5,11 +5,11 @@ using UnityEngine;
 /// Act 1.2 — Whale Watchers (Hervey Bay)
 ///
 /// Flow:
-///   1. Boat spawns on the ocean surface, drifts slowly toward the player
-///   2. Boat circles the player for a short observation pass
-///   3. After circling, 3 swimmers drop into the water at staggered intervals
-///   4. Swimmer presence applies speed reduction (disrupts resting)
-///   5. Swimmers return to boat, boat motors away
+///   1. Two boats spawn on the ocean surface, one from the left and one ahead
+///   2. Boats slowly follow the player for a short observation pass
+///   3. Swimmer presence applies speed reduction (disrupts resting)
+///   4. Swimmers drop into the water at staggered intervals
+///   5. Swimmers return to boats, boats motor away
 ///   6. Fact card: calf pods dive more within 300m, swimmers cut resting 50%
 ///
 /// This is a story beat — first introduction to human interaction.
@@ -18,7 +18,6 @@ using UnityEngine;
 public class WhaleWatcherEncounter : BaseEncounterController
 {
     [Header("Timing")]
-    public float swimmerDropDelay = 5f;
     public float swimmerDuration = 10f;
     public float boatLeaveDelay = 4f;
 
@@ -26,9 +25,11 @@ public class WhaleWatcherEncounter : BaseEncounterController
     public float boatSpeed = 1.2f;
     public float boatHoverHeight = 0.3f;
     public float boatSpawnDistance = 35f;
-    public float boatCircleDuration = 6f;
-    public float boatCircleRadius = 18f;
-    public float boatCircleAngularSpeed = 35f;
+    public float boatFollowDuration = 10f;
+    public float boatFollowDistance = 20f;
+    public float boatFollowLerp = 0.65f;
+    public float oceanSpawnMargin = 18f;
+    public float terrainRaycastHeight = 80f;
 
     [Header("Swimmers")]
     public int swimmerCount = 3;
@@ -36,16 +37,13 @@ public class WhaleWatcherEncounter : BaseEncounterController
     public float swimmerSinkDepth = 4f;
     public float swimmerSinkSpeed = 1.2f;
     public float swimmerSpreadRadius = 3f;
-    public float swimmerSpeedPenalty = 0.25f;
+    public float swimmerSpeedPenalty = 0.5f;
 
     // Runtime state
-    GameObject boat;
+    readonly List<BoatAgent> boats = new();
     readonly List<GameObject> swimmers = new();
     float timer;
     WatcherPhase phase;
-    Vector3 boatDirection;
-    Vector3 circleCenter;
-    float circleAngle;
     bool speedPenaltyApplied;
     int swimmersDropped;
     float dropTimer;
@@ -63,8 +61,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     enum WatcherPhase
     {
-        BoatApproaching,
-        BoatCircling,
+        BoatsFollowing,
         DroppingSwimmers,
         SwimmersInWater,
         SwimmersReturning,
@@ -78,11 +75,11 @@ public class WhaleWatcherEncounter : BaseEncounterController
         SetPhase(EncounterPhase.Active);
 
         CreateSharedMaterials();
-        SpawnBoat();
-        phase = WatcherPhase.BoatApproaching;
-        timer = swimmerDropDelay;
+        SpawnBoats();
+        phase = WatcherPhase.BoatsFollowing;
+        timer = boatFollowDuration;
 
-        Debug.Log($"[WhaleWatcher] Boat spawned. Circling begins in {swimmerDropDelay}s.");
+        Debug.Log($"[WhaleWatcher] Two boats spawned. Following for {boatFollowDuration}s before swimmers drop.");
     }
 
     public override void OnEncounterUpdate()
@@ -91,27 +88,21 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
         switch (phase)
         {
-            case WatcherPhase.BoatApproaching:
-                DriftBoat();
-                if (timer <= 0f)
-                {
-                    BeginCircling();
-                }
-                break;
-
-            case WatcherPhase.BoatCircling:
-                CircleBoat();
+            case WatcherPhase.BoatsFollowing:
+                FollowBoats();
                 if (timer <= 0f)
                 {
                     phase = WatcherPhase.DroppingSwimmers;
                     swimmersDropped = 0;
                     dropTimer = 0f;
-                    Debug.Log("[WhaleWatcher] Boat finished circling. Swimmers preparing to drop.");
+                    ApplySwimmerEffect();
+                    SetPhase(EncounterPhase.Climax);
+                    Debug.Log("[WhaleWatcher] Boats finished following. Speed reduced and swimmers preparing to drop.");
                 }
                 break;
 
             case WatcherPhase.DroppingSwimmers:
-                CircleBoat();
+                FollowBoats();
                 dropTimer -= Time.deltaTime;
                 if (dropTimer <= 0f && swimmersDropped < swimmerCount)
                 {
@@ -124,8 +115,6 @@ public class WhaleWatcherEncounter : BaseEncounterController
                     {
                         phase = WatcherPhase.SwimmersInWater;
                         timer = swimmerDuration;
-                        SetPhase(EncounterPhase.Climax);
-                        ApplySwimmerEffect();
                         Debug.Log("[WhaleWatcher] All swimmers in water. Speed reduced.");
                     }
                 }
@@ -134,7 +123,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
                 break;
 
             case WatcherPhase.SwimmersInWater:
-                CircleBoat();
+                FollowBoats();
                 UpdateSwimmersSink();
                 AnimateSwimmers();
                 if (timer <= 0f)
@@ -147,7 +136,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
                 break;
 
             case WatcherPhase.SwimmersReturning:
-                CircleBoat();
+                FollowBoats();
                 RaiseSwimmers();
                 if (timer <= 0f)
                 {
@@ -160,12 +149,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
                 break;
 
             case WatcherPhase.BoatLeaving:
-                if (boat != null)
-                {
-                    boat.transform.position += boatDirection * boatSpeed * 4f * Time.deltaTime;
-                    ApplyBoatSurfaceMotion();
-                    SetBoatHeading(boatDirection);
-                }
+                MoveBoatsAway();
                 if (timer <= 0f)
                 {
                     phase = WatcherPhase.Done;
@@ -181,7 +165,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         Debug.Log("[WhaleWatcher] Encounter ended. Cleaning up.");
         RemoveSwimmerEffect();
         DestroySwimmers();
-        if (boat != null) Destroy(boat);
+        DestroyBoats();
         CleanupMaterials();
     }
 
@@ -221,25 +205,44 @@ public class WhaleWatcherEncounter : BaseEncounterController
     // BOAT — proper whale watching vessel scale
     // ================================================================
 
-    void SpawnBoat()
+    void SpawnBoats()
     {
         Vector3 playerPos = playerWhale != null ? playerWhale.transform.position : transform.position;
+        Vector3 forward = playerWhale != null ? playerWhale.transform.forward : transform.forward;
+        Vector3 right = playerWhale != null ? playerWhale.transform.right : transform.right;
+        forward.y = 0f;
+        right.y = 0f;
+        if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
+        if (right.sqrMagnitude < 0.0001f) right = Vector3.right;
+        forward.Normalize();
+        right.Normalize();
 
-        // Spawn to the side and ahead of the player
-        Vector3 spawnPos = playerPos + new Vector3(boatSpawnDistance, 0f, boatSpawnDistance * 0.5f);
-        spawnPos.y = boatHoverHeight;
+        CreateBoatAgent("WatcherBoat_Left", playerPos, -right * boatSpawnDistance, -right * boatFollowDistance);
+        CreateBoatAgent("WatcherBoat_Front", playerPos, forward * boatSpawnDistance, forward * boatFollowDistance);
+    }
 
-        boatDirection = (playerPos - spawnPos).normalized;
-        boatDirection.y = 0f;
-        circleCenter = playerPos;
-        circleCenter.y = boatHoverHeight;
-        Vector3 fromCenter = spawnPos - circleCenter;
-        fromCenter.y = 0f;
-        circleAngle = Mathf.Atan2(fromCenter.z, fromCenter.x) * Mathf.Rad2Deg;
+    void CreateBoatAgent(string name, Vector3 playerPos, Vector3 spawnOffset, Vector3 followOffset)
+    {
+        Vector3 spawnPos = ResolveOceanSurfacePosition(playerPos, spawnOffset);
+        Vector3 direction = playerPos - spawnPos;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.0001f)
+            direction = -spawnOffset;
+        direction.y = 0f;
+        direction.Normalize();
 
-        boat = BuildBoat();
+        GameObject boat = BuildBoat();
+        boat.name = name;
         boat.transform.position = spawnPos;
-        boat.transform.rotation = Quaternion.LookRotation(boatDirection);
+        boat.transform.rotation = Quaternion.LookRotation(direction);
+
+        boats.Add(new BoatAgent
+        {
+            root = boat,
+            followOffset = followOffset,
+            moveDirection = direction,
+            leaveDirection = -direction
+        });
     }
 
     GameObject BuildBoat()
@@ -341,84 +344,124 @@ public class WhaleWatcherEncounter : BaseEncounterController
         return go;
     }
 
-    void DriftBoat()
+    void FollowBoats()
     {
-        if (boat == null) return;
+        if (boats.Count == 0) return;
 
-        boat.transform.position += boatDirection * boatSpeed * Time.deltaTime;
+        Vector3 playerPos = playerWhale != null ? playerWhale.transform.position : transform.position;
 
-        ApplyBoatSurfaceMotion();
-        SetBoatHeading(boatDirection);
-    }
-
-    void BeginCircling()
-    {
-        Vector3 playerPos = playerWhale != null ? playerWhale.transform.position : circleCenter;
-        circleCenter = playerPos;
-        circleCenter.y = boatHoverHeight;
-
-        if (boat != null)
+        foreach (var agent in boats)
         {
-            Vector3 offset = boat.transform.position - circleCenter;
-            offset.y = 0f;
-            if (offset.sqrMagnitude < 0.01f)
-                offset = Vector3.right * boatCircleRadius;
+            if (agent.root == null) continue;
 
-            circleAngle = Mathf.Atan2(offset.z, offset.x) * Mathf.Rad2Deg;
+            Vector3 target = ResolveOceanSurfacePosition(playerPos, agent.followOffset);
+            Vector3 oldPos = agent.root.transform.position;
+            Vector3 newPos = Vector3.MoveTowards(oldPos, target, boatSpeed * Time.deltaTime);
+            newPos = Vector3.Lerp(oldPos, newPos, Mathf.Clamp01(boatFollowLerp));
+            newPos.y = boatHoverHeight;
+            agent.root.transform.position = newPos;
+
+            Vector3 movement = newPos - oldPos;
+            movement.y = 0f;
+            if (movement.sqrMagnitude > 0.0001f)
+                agent.moveDirection = movement.normalized;
+
+            ApplyBoatSurfaceMotion(agent.root);
+            SetBoatHeading(agent.root, agent.moveDirection);
         }
-
-        phase = WatcherPhase.BoatCircling;
-        timer = boatCircleDuration;
-        Debug.Log($"[WhaleWatcher] Boat circling for {boatCircleDuration}s.");
     }
 
-    void CircleBoat()
+    void MoveBoatsAway()
     {
-        if (boat == null) return;
+        foreach (var agent in boats)
+        {
+            if (agent.root == null) continue;
 
-        Vector3 playerPos = playerWhale != null ? playerWhale.transform.position : circleCenter;
-        circleCenter = Vector3.Lerp(circleCenter, new Vector3(playerPos.x, boatHoverHeight, playerPos.z), Time.deltaTime * 0.6f);
-
-        circleAngle += boatCircleAngularSpeed * Time.deltaTime;
-        float rad = circleAngle * Mathf.Deg2Rad;
-        float radius = Mathf.Max(2f, boatCircleRadius);
-        Vector3 target = circleCenter + new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)) * radius;
-
-        Vector3 oldPos = boat.transform.position;
-        Vector3 newPos = Vector3.MoveTowards(oldPos, target, boatSpeed * 2.2f * Time.deltaTime);
-        newPos.y = boatHoverHeight;
-        boat.transform.position = newPos;
-
-        Vector3 tangent = newPos - oldPos;
-        tangent.y = 0f;
-        if (tangent.sqrMagnitude > 0.0001f)
-            boatDirection = tangent.normalized;
-
-        ApplyBoatSurfaceMotion();
-        SetBoatHeading(boatDirection);
+            agent.root.transform.position += agent.leaveDirection * boatSpeed * 4f * Time.deltaTime;
+            ApplyBoatSurfaceMotion(agent.root);
+            SetBoatHeading(agent.root, agent.leaveDirection);
+        }
     }
 
-    void ApplyBoatSurfaceMotion()
+    void ApplyBoatSurfaceMotion(GameObject boatRoot)
     {
-        if (boat == null) return;
+        if (boatRoot == null) return;
 
-        Vector3 pos = boat.transform.position;
+        Vector3 pos = boatRoot.transform.position;
         pos.y = boatHoverHeight + Mathf.Sin(Time.time * 1.2f) * 0.15f;
-        boat.transform.position = pos;
+        boatRoot.transform.position = pos;
 
-        Vector3 euler = boat.transform.eulerAngles;
+        Vector3 euler = boatRoot.transform.eulerAngles;
         euler.z = Mathf.Sin(Time.time * 0.8f) * 2f; // subtle roll
         euler.x = Mathf.Sin(Time.time * 1.0f) * 1f; // subtle pitch
-        boat.transform.eulerAngles = euler;
+        boatRoot.transform.eulerAngles = euler;
     }
 
-    void SetBoatHeading(Vector3 direction)
+    void SetBoatHeading(GameObject boatRoot, Vector3 direction)
     {
-        if (boat == null || direction.sqrMagnitude < 0.0001f) return;
+        if (boatRoot == null || direction.sqrMagnitude < 0.0001f) return;
 
-        Vector3 euler = boat.transform.eulerAngles;
+        Vector3 euler = boatRoot.transform.eulerAngles;
         euler.y = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
-        boat.transform.eulerAngles = euler;
+        boatRoot.transform.eulerAngles = euler;
+    }
+
+    Vector3 ResolveOceanSurfacePosition(Vector3 playerPos, Vector3 desiredOffset)
+    {
+        Vector3[] offsets =
+        {
+            desiredOffset,
+            desiredOffset + Vector3.right * 12f,
+            desiredOffset - Vector3.right * 12f,
+            desiredOffset + Vector3.forward * 12f,
+            desiredOffset - Vector3.forward * 12f,
+            desiredOffset.normalized * Mathf.Max(boatSpawnDistance * 0.5f, desiredOffset.magnitude * 0.7f)
+        };
+
+        foreach (Vector3 offset in offsets)
+        {
+            Vector3 candidate = ClampToOceanRegion(playerPos + offset);
+            candidate.y = boatHoverHeight;
+            if (IsOceanSurfacePosition(candidate))
+                return candidate;
+        }
+
+        Vector3 fallback = ClampToOceanRegion(playerPos);
+        fallback.y = boatHoverHeight;
+        return fallback;
+    }
+
+    Vector3 ClampToOceanRegion(Vector3 position)
+    {
+        var rm = RegionManager.Instance;
+        if (rm != null)
+        {
+            float xLimit = Mathf.Max(0f, rm.regionHalfWidth - oceanSpawnMargin);
+            position.x = Mathf.Clamp(position.x, -xLimit, xLimit);
+
+            int regionIndex = Mathf.Max(0, rm.CurrentIndex);
+            float zMin = regionIndex * rm.regionLength + oceanSpawnMargin;
+            float zMax = (regionIndex + 1) * rm.regionLength - oceanSpawnMargin;
+            if (zMax > zMin)
+                position.z = Mathf.Clamp(position.z, zMin, zMax);
+        }
+
+        return position;
+    }
+
+    bool IsOceanSurfacePosition(Vector3 position)
+    {
+        Vector3 origin = new Vector3(position.x, boatHoverHeight + terrainRaycastHeight, position.z);
+        float distance = terrainRaycastHeight * 2f;
+
+        if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, distance, ~0, QueryTriggerInteraction.Ignore))
+            return true;
+
+        bool terrainHit = hit.collider is TerrainCollider || hit.collider.GetComponent<Terrain>() != null;
+        if (!terrainHit)
+            return true;
+
+        return hit.point.y < boatHoverHeight - 0.5f;
     }
 
     // ================================================================
@@ -489,8 +532,9 @@ public class WhaleWatcherEncounter : BaseEncounterController
         float angle = (360f / swimmerCount) * index * Mathf.Deg2Rad;
         Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * swimmerSpreadRadius;
 
-        if (boat != null)
-            root.transform.position = boat.transform.position + Vector3.down * 0.5f + offset;
+        BoatAgent dropBoat = boats.Count > 0 ? boats[index % boats.Count] : null;
+        if (dropBoat != null && dropBoat.root != null)
+            root.transform.position = dropBoat.root.transform.position + Vector3.down * 0.5f + offset;
 
         // Swimmers face slightly downward (diving posture)
         root.transform.rotation = Quaternion.Euler(25f, Random.Range(0f, 360f), 0f);
@@ -531,11 +575,11 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void RaiseSwimmers()
     {
-        if (boat == null) return;
+        if (boats.Count == 0) return;
         foreach (var s in swimmers)
         {
             if (s == null) continue;
-            Vector3 target = boat.transform.position + Vector3.down * 0.5f;
+            Vector3 target = GetNearestBoatPosition(s.transform.position) + Vector3.down * 0.5f;
             s.transform.position = Vector3.MoveTowards(
                 s.transform.position, target, swimmerSinkSpeed * 2.5f * Time.deltaTime);
         }
@@ -546,6 +590,34 @@ public class WhaleWatcherEncounter : BaseEncounterController
         foreach (var s in swimmers)
             if (s != null) Destroy(s);
         swimmers.Clear();
+    }
+
+    void DestroyBoats()
+    {
+        foreach (var agent in boats)
+            if (agent != null && agent.root != null)
+                Destroy(agent.root);
+        boats.Clear();
+    }
+
+    Vector3 GetNearestBoatPosition(Vector3 position)
+    {
+        Vector3 nearest = position;
+        float bestSqr = float.PositiveInfinity;
+
+        foreach (var agent in boats)
+        {
+            if (agent.root == null) continue;
+
+            float sqr = (agent.root.transform.position - position).sqrMagnitude;
+            if (sqr < bestSqr)
+            {
+                bestSqr = sqr;
+                nearest = agent.root.transform.position;
+            }
+        }
+
+        return nearest;
     }
 
     // ================================================================
@@ -572,5 +644,13 @@ public class WhaleWatcherEncounter : BaseEncounterController
             movement.speedMultiplier /= (1f - swimmerSpeedPenalty);
 
         speedPenaltyApplied = false;
+    }
+
+    class BoatAgent
+    {
+        public GameObject root;
+        public Vector3 followOffset;
+        public Vector3 moveDirection;
+        public Vector3 leaveDirection;
     }
 }

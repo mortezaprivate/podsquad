@@ -66,6 +66,7 @@ public class RegionTimeOfDay : MonoBehaviour
 
     Coroutine transitionRoutine;
     TimeState currentState;
+    int lastTargetRegionIndex = -1;
 
     static readonly int SkyTintId = Shader.PropertyToID("_Tint");
     static readonly int SkyExposureId = Shader.PropertyToID("_Exposure");
@@ -97,20 +98,49 @@ public class RegionTimeOfDay : MonoBehaviour
         int index = rm != null ? Mathf.Max(0, rm.CurrentIndex) : 0;
         int count = rm != null && rm.regions != null && rm.regions.Length > 0 ? rm.regions.Length : 5;
         currentState = Evaluate(index, count);
+        lastTargetRegionIndex = index;
         Apply(currentState);
+    }
+
+    void Update()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        var rm = RegionManager.Instance;
+        if (rm == null || rm.CurrentIndex < 0)
+            return;
+
+        if (rm.CurrentIndex != lastTargetRegionIndex)
+            BeginTransitionToIndex(rm.CurrentIndex);
     }
 
     void HandleRegionChanged(RegionDefinition region)
     {
         if (region == null) return;
 
+        int index = Mathf.Max(0, region.regionIndex - 1);
+        BeginTransitionToIndex(index);
+    }
+
+    void BeginTransitionToIndex(int index)
+    {
         var rm = RegionManager.Instance;
         int count = rm != null && rm.regions != null && rm.regions.Length > 0 ? rm.regions.Length : 5;
-        int index = Mathf.Max(0, region.regionIndex - 1);
         TimeState target = Evaluate(index, count);
+        lastTargetRegionIndex = index;
 
         if (transitionRoutine != null)
             StopCoroutine(transitionRoutine);
+
+        if (!Application.isPlaying || !isActiveAndEnabled || transitionDuration <= 0f)
+        {
+            currentState = target;
+            Apply(currentState);
+            transitionRoutine = null;
+            return;
+        }
+
         transitionRoutine = StartCoroutine(TransitionTo(target));
     }
 
