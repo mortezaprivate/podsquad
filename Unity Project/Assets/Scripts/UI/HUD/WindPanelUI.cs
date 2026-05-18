@@ -30,7 +30,22 @@ public class WindPanelUI : MonoBehaviour
     void Start()
     {
         if (testOverride) ApplyTestOverride();
-        else StartCoroutine(GetLiveData());
+    }
+
+    void OnEnable()
+    {
+        RegionManager.OnRegionChanged += HandleRegionChanged;
+    }
+
+    void OnDisable()
+    {
+        RegionManager.OnRegionChanged -= HandleRegionChanged;
+    }
+
+    void HandleRegionChanged(RegionDefinition region)
+    {
+        if (!testOverride)
+            StartCoroutine(GetLiveData());
     }
 
     void Update()
@@ -65,13 +80,16 @@ public class WindPanelUI : MonoBehaviour
     // Updates UI to show to the user
     public void UpdateCurrentUI()
     {
-        worldAngle  = GetAngle(windDirection);
+        worldAngle = GetAngle(windDirection);
         if (currentText == null) return;
 
         currentText.text =
-            "Current " + windDirection +
+            "Current: " + windDirection +
             "\n" +
             windSpeed + " km/h";
+
+        currentText.SetText(currentText.text);
+        currentText.ForceMeshUpdate();
     }
 
     void ApplyTestOverride()
@@ -117,10 +135,14 @@ public class WindPanelUI : MonoBehaviour
         return 0;
     }
 
-        IEnumerator GetLiveData()
+    IEnumerator GetLiveData()
     {
+        int regionIndex = 1;
+
         // URL that calls to the backend
-        string url = "http://127.0.0.1:5000/getOceanConditions";
+        if (RegionManager.Instance != null && RegionManager.Instance.CurrentRegion != null)
+            regionIndex = RegionManager.Instance.CurrentRegion.regionIndex;
+        string url = $"http://127.0.0.1:5000/getOceanConditions?region={regionIndex}";
         using UnityWebRequest webRequest = UnityWebRequest.Get(url);
         yield return webRequest.SendWebRequest();
 
@@ -132,6 +154,18 @@ public class WindPanelUI : MonoBehaviour
             OceanConditions oceanConditions = JsonUtility.FromJson<OceanConditions>(jsonResponse);
             windDirection = oceanConditions.wind_direction;
             windSpeed = oceanConditions.wind_speed;
+
+
+            if (windDirection == "-" || windDirection == "CALM")
+            {
+                windDirection = "N/A";
+            }
+
+            if (windSpeed == null)
+            {
+                windSpeed = 0;
+            }
+
             UpdateCurrentUI();
         }
         else
@@ -144,10 +178,7 @@ public class WindPanelUI : MonoBehaviour
     [Serializable]
     public class OceanConditions
     {
-        public string station;
-        public float temperature;
         public float wind_speed;
         public string wind_direction;
-        public float pressure;
     }
 }

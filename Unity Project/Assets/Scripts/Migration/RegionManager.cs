@@ -151,6 +151,7 @@ public class RegionManager : MonoBehaviour
     {
         if (index < 0 || index >= regions.Length) return;
         if (regions[index] == null) return;
+        if (index == CurrentIndex) return;
 
         CurrentIndex  = index;
         CurrentRegion = regions[index];

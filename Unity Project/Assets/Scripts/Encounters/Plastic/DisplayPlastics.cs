@@ -1,175 +1,263 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Networking;
-using System.Collections;
-using TMPro;
-using System.Collections.Generic;
-using System;
 
 public class DisplayPlastics : MonoBehaviour
 {
-    public string baseURL = "http://127.0.0.1:5000/getPlasticData";
+    [Serializable]
+    class PlasticResponse
+    {
+        public PlasticItem[] items;
+    }
 
-    [Header("Filter Bounds Sent To Backend")]
-    public float minLatitude;
-    public float maxLatitude;
-    public float minLongitude;
-    public float maxLongitude;
+    [Serializable]
+    class PlasticItem { }
 
-    [Header("Shape Prefabs")]
+    [Header("Backend")]
+    [SerializeField] int regionIndex = 1;
+    [SerializeField] string backendUrl = "http://127.0.0.1:5000/getPlasticData";
+
+    [Header("Default Plastic Prefabs")]
     public GameObject softPlasticPrefab;
     public GameObject hardPlasticPrefab;
     public GameObject styrofoamPrefab;
     public GameObject linePrefab;
     public GameObject pelletPrefab;
 
-    [Header("Coordinate Scaler")]
-    public float coordinateScaler = 1;
+    [Header("Spawn Area")]
+    [SerializeField] bool spawnInsideRegion = true;
+    [SerializeField] float fallbackHalfWidth = 100f;
+    [SerializeField] float fallbackZMin = 0f;
+    [SerializeField] float fallbackZMax = 318.4f;
+    [Range(0f, 1f)]
+    [SerializeField] float underwaterSpawnChance = 0.35f;
+    [SerializeField] float surfaceOffset = -0.75f;
+    [SerializeField] float minDepthBelowSurface = 0.5f;
+    [SerializeField] float maxDepthBelowSurface = 6f;
 
-    [Header("Map Origin")]
-    public float originLat = -39.31105f;
-    public float originLon = 163.59665f;
+    [Header("Spawn Count")]
+    [SerializeField] float spawnCountMultiplier = 1f;
+    [SerializeField] bool spawnEachAssignedPrefabAtLeastOnce = true;
 
+    [Header("Prefab Scale")]
+    [SerializeField] float softPlasticScale = 1f;
+    [SerializeField] float hardPlasticScale = 1f;
+    [SerializeField] float styrofoamScale = 1f;
+    [SerializeField] float lineScale = 1f;
+    [SerializeField] float pelletScale = 1f;
+
+    [Header("Collision")]
+    [SerializeField] string spawnedTag = "Plastic";
+    [SerializeField] Vector3 missingColliderSize = Vector3.one;
+
+    OceanWavesStylised ocean;
+    RegionManager regionManager;
+    readonly List<GameObject> spawnedPlastics = new List<GameObject>();
+
+    class PrefabOption
+    {
+        public GameObject prefab;
+        public float scale;
+    }
+
+    void OnEnable()
+    {
+        RegionManager.OnRegionChanged += HandleRegionChanged;
+    }
+
+    void OnDisable()
+    {
+        RegionManager.OnRegionChanged -= HandleRegionChanged;
+    }
 
     void Start()
     {
-        StartCoroutine(GetPlasticData());        
+        EnsureReferences();
+
+        if (regionManager != null && regionManager.CurrentIndex >= 0)
+            regionIndex = regionManager.CurrentIndex + 1;
+
+        FetchCurrentRegionPlastics();
+    }
+
+    void HandleRegionChanged(RegionDefinition region)
+    {
+        EnsureReferences();
+
+        if (regionManager != null && regionManager.CurrentIndex >= 0)
+            regionIndex = regionManager.CurrentIndex + 1;
+
+        ClearSpawnedPlastics();
+        FetchCurrentRegionPlastics();
+    }
+
+    void EnsureReferences()
+    {
+        if (ocean == null)
+            ocean = FindObjectOfType<OceanWavesStylised>();
+
+        if (regionManager == null)
+            regionManager = FindObjectOfType<RegionManager>();
+    }
+
+    void FetchCurrentRegionPlastics()
+    {
+        StartCoroutine(GetPlasticData());
     }
 
     IEnumerator GetPlasticData()
     {
-        // URL that calls to the backend
-        string url = $"{baseURL}?maxLat={maxLatitude}&minLat={minLatitude}&maxLon={maxLongitude}&minLon={minLongitude}";
+        string url = $"{backendUrl}?region={regionIndex}";
         using UnityWebRequest webRequest = UnityWebRequest.Get(url);
         yield return webRequest.SendWebRequest();
 
-        // If request was successful
         if (webRequest.result == UnityWebRequest.Result.Success)
         {
-            string jsonResponse = webRequest.downloadHandler.text;
-            Debug.Log($"Received JSON: {jsonResponse}");
+            PlasticResponse response = JsonUtility.FromJson<PlasticResponse>(webRequest.downloadHandler.text);
+            SpawnPlastics(response.items);
 
-            // Spawn shapes based on data
-            PlasticWrapper wrapper = JsonUtility.FromJson<PlasticWrapper>(jsonResponse);
-            SpawnShapes(wrapper);
-        }
-        else
+        } else
         {
             Debug.LogError($"Error: {webRequest.error}");
         }
     }
 
-    void SpawnShapes(PlasticWrapper wrapper)
+    void SpawnPlastics(PlasticItem[] items)
     {
-        // Iterate through each plastic item
-        foreach (PlasticItem item in wrapper.items)
+        List<PrefabOption> prefabOptions = GetPrefabOptions();
+
+        int spawnCount = Mathf.CeilToInt(items.Length * Mathf.Max(0f, spawnCountMultiplier));
+
+        for (int i = 0; i < spawnCount; i++)
         {
-            // Item has no data
-            if (item.PlasticData == null || item.PlasticData.Count == 0)
-            {
-                Debug.LogWarning($"PlasticItem with ID {item.ID} has no PlasticData.");
-                continue;
-            }
-
-            // Spawns plastic at the specific coordinate depending on the lat and long
-            Debug.Log($"Spawning plastic with ID {item.ID} at coordinates ({item.StartLatitude}, {item.StartLongitude}) to ({item.EndLatitude}, {item.EndLongitude})");
-            float latDiff = item.StartLatitude - originLat;
-            float lonDiff = item.StartLongitude - originLon;
-            Vector3 spawn = new Vector3(lonDiff * coordinateScaler, 0, latDiff * coordinateScaler);
-
-            // Determines the type of plastic and the corresponding prefab
-            GameObject prefab;
-            string plasticType = item.PlasticData[0].Type.ToLower();
-
-            switch (plasticType)
-            {
-                case "soft":
-                    prefab = softPlasticPrefab;
-                    break;
-                case "hard":
-                    prefab = hardPlasticPrefab;
-                    break;
-                case "styrofoam":
-                    prefab = styrofoamPrefab;
-                    break;
-                case "line":
-                    prefab = linePrefab;
-                    break;
-                case "pellet":
-                    prefab = pelletPrefab;
-                    break;
-                default:
-                    Debug.LogWarning($"Unknown plastic type '{plasticType}' for item ID {item.ID}. Using soft plastic prefab as default.");
-                    prefab = softPlasticPrefab;
-                    break;
-            }
-
-            GameObject spawnedObject = Instantiate(prefab, spawn, Quaternion.identity);
-
-            spawnedObject.tag = "Plastic";
-
-            // Sets the colour and scale depending on the data from the backend
-            Color color = getColorFromString(item.PlasticData[0].Colour);
-
-            Renderer renderer = spawnedObject.GetComponent<Renderer>();
-            if (renderer != null)
-            {
-                renderer.material.color = color;
-            }
-            float plasticLength = item.PlasticData[0].Length;
-            float newScale = plasticLength / 10f; 
-            spawnedObject.transform.localScale = new Vector3(newScale, newScale, newScale);
-
-            spawnedObject.name = $"Plastic_{item.ID}_{plasticType}";
+            PrefabOption option = GetPrefabForSpawn(prefabOptions, i);
+            SpawnPlastic(option);
         }
+
+        Debug.Log($"[DisplayPlastics] Spawned {spawnCount} plastics from {items.Length} database items.");
     }
 
-
-    // Helper to get unity colour from string
-    private Color getColorFromString(string color)
+    PrefabOption GetPrefabForSpawn(List<PrefabOption> options, int spawnIndex)
     {
-        if (string.IsNullOrEmpty(color))
-            return Color.grey;
+        if (spawnEachAssignedPrefabAtLeastOnce && spawnIndex < options.Count)
+            return options[spawnIndex];
 
-        color = color.ToLower();
-        return color switch
-        {
-            "orange" => Color.red,
-            "purple" => Color.blue,
-            "red" => Color.red,
-            "yellow" => Color.yellow,
-            "green" => Color.green,
-            "brown" => Color.brown,
-            "black" => Color.black,
-            "blue" => Color.blue,
-            "white/transparent" => new Color(1f, 1f, 1f, 0.5f),
-            _ => Color.grey
-        };
+        return options[UnityEngine.Random.Range(0, options.Count)];
     }
-}
 
-[Serializable]
-public class PlasticItem
-{
-    public int ID;
-    public float StartLatitude;
-    public float EndLatitude;
-    public float StartLongitude;
-    public float EndLongitude;
-    
-    public List<PlasticDetail> PlasticData; 
-}
+    void SpawnPlastic(PrefabOption option)
+    {
+        bool spawnedUnderwater;
+        float depthBelowSurface;
+        GameObject plastic = Instantiate(option.prefab, GetRandomSpawnPosition(out spawnedUnderwater, out depthBelowSurface), GetRandomRotation(), transform);
+        plastic.transform.localScale = Vector3.Scale(plastic.transform.localScale, Vector3.one * Mathf.Max(0.01f, option.scale));
 
-[Serializable]
-public class PlasticDetail
-{
-    public string Colour;
-    public float Length;
-    public string PolymerType;
-    public string Type;
-}
+        ApplyTagRecursive(plastic.transform);
+        BoxCollider boxCollider = plastic.AddComponent<BoxCollider>();
+        boxCollider.size = missingColliderSize;
+        boxCollider.isTrigger = true;
 
-[Serializable]
-public class PlasticWrapper
-{
-    public List<PlasticItem> items;
+        PlasticDrift drift = plastic.AddComponent<PlasticDrift>();
+        drift.Init(ocean, spawnedUnderwater, surfaceOffset, depthBelowSurface);
+
+        spawnedPlastics.Add(plastic);
+    }
+
+    void ClearSpawnedPlastics()
+    {
+        for (int i = spawnedPlastics.Count - 1; i >= 0; i--)
+        {
+            if (spawnedPlastics[i] != null)
+                Destroy(spawnedPlastics[i]);
+        }
+
+        spawnedPlastics.Clear();
+    }
+
+    List<PrefabOption> GetPrefabOptions()
+    {
+        List<PrefabOption> options = new List<PrefabOption>();
+
+        AddPrefabOption(options, softPlasticPrefab, softPlasticScale);
+        AddPrefabOption(options, hardPlasticPrefab, hardPlasticScale);
+        AddPrefabOption(options, styrofoamPrefab, styrofoamScale);
+        AddPrefabOption(options, linePrefab, lineScale);
+        AddPrefabOption(options, pelletPrefab, pelletScale);
+
+        return options;
+    }
+
+    void AddPrefabOption(List<PrefabOption> options, GameObject prefab, float scale)
+    {
+        if (prefab == null)
+            return;
+
+        options.Add(new PrefabOption
+        {
+            prefab = prefab,
+            scale = scale
+        });
+    }
+
+    Vector3 GetRandomSpawnPosition(out bool spawnedUnderwater, out float depthBelowSurface)
+    {
+        GetSpawnBounds(out float halfWidth, out float zMin, out float zMax);
+        float x = UnityEngine.Random.Range(-halfWidth, halfWidth);
+        float z = UnityEngine.Random.Range(zMin, zMax);
+        float surfaceY = GetSurfaceY(x, z);
+
+        spawnedUnderwater = UnityEngine.Random.value < underwaterSpawnChance;
+        depthBelowSurface = spawnedUnderwater ? GetRandomDepthBelowSurface() : 0f;
+        float y = spawnedUnderwater ? surfaceY - depthBelowSurface : surfaceY + surfaceOffset;
+
+        return new Vector3(x, y, z);
+    }
+
+    void GetSpawnBounds(out float halfWidth, out float zMin, out float zMax)
+    {
+        halfWidth = fallbackHalfWidth;
+        zMin = fallbackZMin;
+        zMax = fallbackZMax;
+
+        if (!spawnInsideRegion || regionManager == null)
+            return;
+
+        halfWidth = regionManager.regionHalfWidth;
+        float regionStartZ = Mathf.Max(0, regionIndex - 1) * regionManager.regionLength;
+        zMin = regionStartZ;
+        zMax = regionStartZ + regionManager.regionLength;
+    }
+
+    float GetSurfaceY(float x, float z)
+    {
+        if (ocean == null)
+            return 0f;
+
+        return ocean.transform.position.y + ocean.SampleHeight(x, z, Time.time * ocean.speed);
+    }
+
+    float GetRandomDepthBelowSurface()
+    {
+        float minDepth = Mathf.Max(0f, minDepthBelowSurface);
+        float maxDepth = Mathf.Max(minDepth, maxDepthBelowSurface);
+        return UnityEngine.Random.Range(minDepth, maxDepth);
+    }
+
+    Quaternion GetRandomRotation()
+    {
+        return Quaternion.Euler(
+            UnityEngine.Random.Range(-10f, 10f),
+            UnityEngine.Random.Range(0f, 360f),
+            UnityEngine.Random.Range(-10f, 10f));
+    }
+
+    void ApplyTagRecursive(Transform root)
+    {
+        root.gameObject.tag = spawnedTag;
+
+        for (int i = 0; i < root.childCount; i++)
+            ApplyTagRecursive(root.GetChild(i));
+    }
 }
