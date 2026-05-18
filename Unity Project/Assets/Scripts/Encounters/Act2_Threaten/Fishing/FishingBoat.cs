@@ -10,7 +10,7 @@ public class FishingBoat : MonoBehaviour
 
     public float spawnRadius = 250f;
 
-    public int maxNets = 1000;
+    public int maxNets = 500;
     private int currentNets = 0;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created

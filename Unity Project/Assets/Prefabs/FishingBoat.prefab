@@ -29,7 +29,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.7069834, y: 0, z: 0, w: 0.7072302}
   m_LocalPosition: {x: -2.0834198, y: 5.4167666, z: 17.978218}
-  m_LocalScale: {x: 60.6, y: 99.7, z: 69.6}
+  m_LocalScale: {x: 55.3, y: 80.9, z: 66.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -112,4 +112,4 @@ MonoBehaviour:
   minSpawnTime: 0
   maxSpawnTime: 0.5
   spawnRadius: 250
-  maxNets: 1000
+  maxNets: 500
