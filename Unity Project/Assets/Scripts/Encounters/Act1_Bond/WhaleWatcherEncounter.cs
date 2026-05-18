@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Audio;
 
 /// <summary>
 /// Act 1.2 — Whale Watchers (Hervey Bay)
@@ -38,6 +39,14 @@ public class WhaleWatcherEncounter : BaseEncounterController
     public float swimmerSinkSpeed = 1.2f;
     public float swimmerSpreadRadius = 3f;
     public float swimmerSpeedPenalty = 0.5f;
+
+    [Header("Boat Audio")]
+    public AudioClip boatNoiseClip;
+    public AudioMixerGroup boatMixerGroup;
+    public float boatNoiseVolume = 0.45f;
+    public float boatNoiseMinDistance = 8f;
+    public float boatNoiseMaxDistance = 80f;
+    public bool randomiseBoatAudioPitch = true;
 
     // Runtime state
     readonly List<BoatAgent> boats = new();
@@ -235,6 +244,8 @@ public class WhaleWatcherEncounter : BaseEncounterController
         boat.name = name;
         boat.transform.position = spawnPos;
         boat.transform.rotation = Quaternion.LookRotation(direction);
+
+        AddBoatAudio(boat);
 
         boats.Add(new BoatAgent
         {
@@ -652,5 +663,34 @@ public class WhaleWatcherEncounter : BaseEncounterController
         public Vector3 followOffset;
         public Vector3 moveDirection;
         public Vector3 leaveDirection;
+    }
+
+    void AddBoatAudio(GameObject boat)
+    {
+        if (boat == null || boatNoiseClip == null) return;
+
+        AudioSource source = boat.AddComponent<AudioSource>();
+        source.clip = boatNoiseClip;
+        source.loop = true;
+        source.playOnAwake = false;
+
+        source.outputAudioMixerGroup = boatMixerGroup;
+
+        // 3D audio
+        source.spatialBlend = 1f;
+        source.rolloffMode = AudioRolloffMode.Linear;
+        source.minDistance = boatNoiseMinDistance;
+        source.maxDistance = boatNoiseMaxDistance;
+
+        source.volume = boatNoiseVolume;
+
+        if (randomiseBoatAudioPitch)
+            source.pitch = Random.Range(0.92f, 1.08f);
+
+        AudioLowPassFilter lowPass = boat.AddComponent<AudioLowPassFilter>();
+        lowPass.cutoffFrequency = 900f;
+        lowPass.lowpassResonanceQ = 1f;
+
+        source.Play();
     }
 }
