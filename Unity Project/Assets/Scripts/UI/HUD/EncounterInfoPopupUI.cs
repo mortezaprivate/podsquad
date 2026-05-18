@@ -7,6 +7,8 @@ using UnityEngine.UI;
 public class EncounterInfoPopupUI : MonoBehaviour
 {
     const string ExpandKeyLabel = "Q";
+    const string ExpandActionLabel = "DETAILS";
+    const string CollapseActionLabel = "CLOSE";
 
     [Header("Timing")]
     public float fadeInDuration = 0.18f;
@@ -14,15 +16,16 @@ public class EncounterInfoPopupUI : MonoBehaviour
     public float expandDuration = 0.18f;
 
     [Header("Layout")]
-    public Vector2 collapsedSize = new Vector2(360f, 48f);
-    public Vector2 expandedSize = new Vector2(360f, 380f);
-    public Vector2 anchoredPosition = new Vector2(-72f, 44f);
+    public Vector2 collapsedSize = new Vector2(430f, 64f);
+    public Vector2 expandedSize = new Vector2(430f, 320f);
+    public Vector2 anchoredPosition = new Vector2(-48f, 62f);
 
     CanvasGroup canvasGroup;
     RectTransform panelRect;
     GameObject bodyGO;
     TextMeshProUGUI titleTMP;
     TextMeshProUGUI bodyTMP;
+    TextMeshProUGUI keyActionTMP;
 
     string currentEncounterID;
     bool isShowing;
@@ -37,7 +40,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
     {
-        if (FindFirstObjectByType<EncounterInfoPopupUI>() != null)
+        if (FindAnyObjectByType<EncounterInfoPopupUI>() != null)
             return;
 
         var go = new GameObject("_EncounterInfoPopupUI");
@@ -83,6 +86,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
         currentEncounterID = evt.encounterID;
         titleTMP.text = string.IsNullOrWhiteSpace(evt.displayName) ? "Encounter" : evt.displayName;
         bodyTMP.text = BuildBodyText(evt);
+        SetPromptAction(ExpandActionLabel);
 
         isExpanded = false;
         isShowing = true;
@@ -100,23 +104,34 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     string BuildBodyText(EncounterEnteredEvent evt)
     {
-        string fact = string.IsNullOrWhiteSpace(evt.educationalFact)
+        string description = EscapeRichText(evt.description);
+        string fact = EscapeRichText(string.IsNullOrWhiteSpace(evt.educationalFact)
             ? evt.description
-            : evt.educationalFact;
+            : evt.educationalFact);
 
         if (string.IsNullOrWhiteSpace(fact))
             fact = "This encounter can affect whale movement and behaviour.";
 
-        if (!string.IsNullOrWhiteSpace(evt.dataSource))
-            fact += "\n\nSource: " + evt.dataSource;
+        string text = fact;
 
-        return fact;
+        if (!string.IsNullOrWhiteSpace(description) && description != fact)
+            text = description + "\n\n" + fact;
+
+        if (!string.IsNullOrWhiteSpace(evt.dataSource))
+        {
+            text += "\n\n<size=16><color=#B6C5C9>Source: ";
+            text += EscapeRichText(evt.dataSource);
+            text += "</color></size>";
+        }
+
+        return text;
     }
 
     void Expand()
     {
         isExpanded = true;
         bodyGO.SetActive(true);
+        SetPromptAction(CollapseActionLabel);
         ResizeTo(expandedSize);
         FadeTo(1f, fadeInDuration);
     }
@@ -125,6 +140,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
     {
         isExpanded = false;
         bodyGO.SetActive(false);
+        SetPromptAction(ExpandActionLabel);
         ResizeTo(collapsedSize);
         FadeTo(1f, fadeInDuration);
     }
@@ -203,10 +219,27 @@ public class EncounterInfoPopupUI : MonoBehaviour
         panelRect.sizeDelta = size;
     }
 
+    void SetPromptAction(string action)
+    {
+        if (keyActionTMP != null)
+            keyActionTMP.text = action;
+    }
+
+    string EscapeRichText(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return value;
+
+        return value
+            .Replace("&", "&amp;")
+            .Replace("<", "&lt;")
+            .Replace(">", "&gt;");
+    }
+
     void BuildUI()
     {
         panelSprite = CreateRoundedSprite(48, 48, 7f, Color.white);
-        keySprite = CreateRoundedSprite(40, 28, 6f, Color.white);
+        keySprite = CreateRoundedSprite(40, 30, 6f, Color.white);
         warningSprite = CreateWarningTriangleSprite(64);
 
         var canvasGO = new GameObject("_EncounterInfoCanvas", typeof(RectTransform));
@@ -236,8 +269,12 @@ public class EncounterInfoPopupUI : MonoBehaviour
         var panelImage = panelGO.AddComponent<Image>();
         panelImage.sprite = panelSprite;
         panelImage.type = Image.Type.Sliced;
-        panelImage.color = new Color(0.82f, 0.82f, 0.82f, 0.94f);
+        panelImage.color = new Color(0.045f, 0.072f, 0.084f, 0.94f);
         panelImage.raycastTarget = false;
+
+        var panelOutline = panelGO.AddComponent<Outline>();
+        panelOutline.effectColor = new Color(0.74f, 0.94f, 1f, 0.18f);
+        panelOutline.effectDistance = new Vector2(1f, -1f);
 
         BuildHeader(panelGO.transform);
         BuildBody(panelGO.transform);
@@ -252,7 +289,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
         headerRect.anchorMax = new Vector2(1f, 1f);
         headerRect.pivot = new Vector2(0.5f, 1f);
         headerRect.anchoredPosition = new Vector2(0f, -8f);
-        headerRect.sizeDelta = new Vector2(-18f, 40f);
+        headerRect.sizeDelta = new Vector2(-20f, 48f);
 
         var iconGO = new GameObject("WarningIcon", typeof(RectTransform));
         iconGO.transform.SetParent(headerGO.transform, false);
@@ -260,8 +297,8 @@ public class EncounterInfoPopupUI : MonoBehaviour
         iconRect.anchorMin = new Vector2(0f, 0.5f);
         iconRect.anchorMax = new Vector2(0f, 0.5f);
         iconRect.pivot = new Vector2(0f, 0.5f);
-        iconRect.anchoredPosition = new Vector2(8f, 0f);
-        iconRect.sizeDelta = new Vector2(34f, 34f);
+        iconRect.anchoredPosition = new Vector2(10f, 0f);
+        iconRect.sizeDelta = new Vector2(32f, 32f);
         var iconImage = iconGO.AddComponent<Image>();
         iconImage.sprite = warningSprite;
         iconImage.raycastTarget = false;
@@ -275,10 +312,10 @@ public class EncounterInfoPopupUI : MonoBehaviour
         markRect.offsetMax = Vector2.zero;
         var markTMP = markGO.AddComponent<TextMeshProUGUI>();
         markTMP.text = "!";
-        markTMP.fontSize = 24f;
+        markTMP.fontSize = 22f;
         markTMP.fontStyle = FontStyles.Bold;
         markTMP.alignment = TextAlignmentOptions.Center;
-        markTMP.color = Color.black;
+        markTMP.color = new Color(0.05f, 0.055f, 0.06f, 1f);
         markTMP.raycastTarget = false;
 
         var titleGO = new GameObject("Title", typeof(RectTransform));
@@ -286,17 +323,30 @@ public class EncounterInfoPopupUI : MonoBehaviour
         var titleRect = titleGO.GetComponent<RectTransform>();
         titleRect.anchorMin = new Vector2(0f, 0f);
         titleRect.anchorMax = new Vector2(1f, 1f);
-        titleRect.offsetMin = new Vector2(54f, 0f);
-        titleRect.offsetMax = new Vector2(-84f, 0f);
+        titleRect.offsetMin = new Vector2(56f, 0f);
+        titleRect.offsetMax = new Vector2(-138f, 0f);
         titleTMP = titleGO.AddComponent<TextMeshProUGUI>();
-        titleTMP.fontSize = 27f;
-        titleTMP.color = Color.black;
+        titleTMP.fontSize = 25f;
+        titleTMP.fontStyle = FontStyles.Bold;
+        titleTMP.color = new Color(0.92f, 0.98f, 1f, 1f);
         titleTMP.alignment = TextAlignmentOptions.MidlineLeft;
         titleTMP.textWrappingMode = TextWrappingModes.NoWrap;
         titleTMP.overflowMode = TextOverflowModes.Ellipsis;
         titleTMP.raycastTarget = false;
 
         BuildPromptKey(headerGO.transform);
+
+        var dividerGO = new GameObject("HeaderDivider", typeof(RectTransform));
+        dividerGO.transform.SetParent(headerGO.transform, false);
+        var dividerRect = dividerGO.GetComponent<RectTransform>();
+        dividerRect.anchorMin = new Vector2(0f, 0f);
+        dividerRect.anchorMax = new Vector2(1f, 0f);
+        dividerRect.pivot = new Vector2(0.5f, 0f);
+        dividerRect.offsetMin = new Vector2(8f, -1f);
+        dividerRect.offsetMax = new Vector2(-8f, 1f);
+        var dividerImage = dividerGO.AddComponent<Image>();
+        dividerImage.color = new Color(1f, 1f, 1f, 0.1f);
+        dividerImage.raycastTarget = false;
     }
 
     void BuildPromptKey(Transform parent)
@@ -307,26 +357,26 @@ public class EncounterInfoPopupUI : MonoBehaviour
         outerRect.anchorMin = new Vector2(1f, 0.5f);
         outerRect.anchorMax = new Vector2(1f, 0.5f);
         outerRect.pivot = new Vector2(1f, 0.5f);
-        outerRect.anchoredPosition = new Vector2(-2f, 0f);
-        outerRect.sizeDelta = new Vector2(86f, 42f);
+        outerRect.anchoredPosition = new Vector2(-4f, 0f);
+        outerRect.sizeDelta = new Vector2(124f, 40f);
         var outerImage = keyOuter.AddComponent<Image>();
         outerImage.sprite = panelSprite;
         outerImage.type = Image.Type.Sliced;
-        outerImage.color = new Color(0.68f, 0.68f, 0.68f, 0.85f);
+        outerImage.color = new Color(1f, 1f, 1f, 0.08f);
         outerImage.raycastTarget = false;
 
         var keyInner = new GameObject("PromptKey", typeof(RectTransform));
         keyInner.transform.SetParent(keyOuter.transform, false);
         var innerRect = keyInner.GetComponent<RectTransform>();
-        innerRect.anchorMin = new Vector2(0.5f, 0.5f);
-        innerRect.anchorMax = new Vector2(0.5f, 0.5f);
-        innerRect.pivot = new Vector2(0.5f, 0.5f);
-        innerRect.anchoredPosition = Vector2.zero;
-        innerRect.sizeDelta = new Vector2(42f, 30f);
+        innerRect.anchorMin = new Vector2(0f, 0.5f);
+        innerRect.anchorMax = new Vector2(0f, 0.5f);
+        innerRect.pivot = new Vector2(0f, 0.5f);
+        innerRect.anchoredPosition = new Vector2(8f, 0f);
+        innerRect.sizeDelta = new Vector2(40f, 28f);
         var innerImage = keyInner.AddComponent<Image>();
         innerImage.sprite = keySprite;
         innerImage.type = Image.Type.Sliced;
-        innerImage.color = new Color(0.88f, 0.84f, 0.97f, 1f);
+        innerImage.color = new Color(0.93f, 0.82f, 0.32f, 1f);
         innerImage.raycastTarget = false;
 
         var keyTextGO = new GameObject("PromptKeyText", typeof(RectTransform));
@@ -338,10 +388,30 @@ public class EncounterInfoPopupUI : MonoBehaviour
         textRect.offsetMax = Vector2.zero;
         var keyTMP = keyTextGO.AddComponent<TextMeshProUGUI>();
         keyTMP.text = ExpandKeyLabel;
-        keyTMP.fontSize = 14f;
-        keyTMP.color = new Color(0.13f, 0.12f, 0.22f, 1f);
+        keyTMP.fontSize = 17f;
+        keyTMP.fontStyle = FontStyles.Bold;
+        keyTMP.characterSpacing = 2f;
+        keyTMP.color = new Color(0.05f, 0.055f, 0.06f, 1f);
         keyTMP.alignment = TextAlignmentOptions.Center;
         keyTMP.raycastTarget = false;
+
+        var actionGO = new GameObject("PromptAction", typeof(RectTransform));
+        actionGO.transform.SetParent(keyOuter.transform, false);
+        var actionRect = actionGO.GetComponent<RectTransform>();
+        actionRect.anchorMin = new Vector2(0f, 0f);
+        actionRect.anchorMax = new Vector2(1f, 1f);
+        actionRect.offsetMin = new Vector2(58f, 0f);
+        actionRect.offsetMax = new Vector2(-10f, 0f);
+        keyActionTMP = actionGO.AddComponent<TextMeshProUGUI>();
+        keyActionTMP.text = ExpandActionLabel;
+        keyActionTMP.fontSize = 12f;
+        keyActionTMP.fontStyle = FontStyles.Bold;
+        keyActionTMP.characterSpacing = 6f;
+        keyActionTMP.color = new Color(0.74f, 0.86f, 0.9f, 1f);
+        keyActionTMP.alignment = TextAlignmentOptions.MidlineLeft;
+        keyActionTMP.textWrappingMode = TextWrappingModes.NoWrap;
+        keyActionTMP.overflowMode = TextOverflowModes.Ellipsis;
+        keyActionTMP.raycastTarget = false;
     }
 
     void BuildBody(Transform parent)
@@ -351,13 +421,13 @@ public class EncounterInfoPopupUI : MonoBehaviour
         var bodyRect = bodyGO.GetComponent<RectTransform>();
         bodyRect.anchorMin = new Vector2(0f, 0f);
         bodyRect.anchorMax = new Vector2(1f, 1f);
-        bodyRect.offsetMin = new Vector2(15f, 15f);
-        bodyRect.offsetMax = new Vector2(-15f, -72f);
+        bodyRect.offsetMin = new Vector2(18f, 18f);
+        bodyRect.offsetMax = new Vector2(-18f, -76f);
 
         var bodyBg = bodyGO.AddComponent<Image>();
         bodyBg.sprite = panelSprite;
         bodyBg.type = Image.Type.Sliced;
-        bodyBg.color = new Color(0.96f, 0.96f, 0.96f, 0.98f);
+        bodyBg.color = new Color(1f, 1f, 1f, 0.075f);
         bodyBg.raycastTarget = false;
 
         var textGO = new GameObject("BodyText", typeof(RectTransform));
@@ -365,15 +435,17 @@ public class EncounterInfoPopupUI : MonoBehaviour
         var textRect = textGO.GetComponent<RectTransform>();
         textRect.anchorMin = Vector2.zero;
         textRect.anchorMax = Vector2.one;
-        textRect.offsetMin = new Vector2(26f, 22f);
-        textRect.offsetMax = new Vector2(-24f, -22f);
+        textRect.offsetMin = new Vector2(22f, 20f);
+        textRect.offsetMax = new Vector2(-22f, -20f);
 
         bodyTMP = textGO.AddComponent<TextMeshProUGUI>();
-        bodyTMP.fontSize = 24f;
-        bodyTMP.color = Color.black;
+        bodyTMP.fontSize = 20f;
+        bodyTMP.lineSpacing = 8f;
+        bodyTMP.color = new Color(0.89f, 0.96f, 0.98f, 1f);
         bodyTMP.alignment = TextAlignmentOptions.TopLeft;
         bodyTMP.textWrappingMode = TextWrappingModes.Normal;
         bodyTMP.overflowMode = TextOverflowModes.Ellipsis;
+        bodyTMP.richText = true;
         bodyTMP.raycastTarget = false;
     }
 

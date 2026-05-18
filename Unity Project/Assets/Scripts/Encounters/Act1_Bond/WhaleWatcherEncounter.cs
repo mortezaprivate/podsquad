@@ -71,6 +71,8 @@ public class WhaleWatcherEncounter : BaseEncounterController
     float dropTimer;
     bool calfDiveTriggered;
     BabyWhaleFollower calfWhale;
+    Vector3 boatFollowForward = Vector3.forward;
+    Vector3 boatFollowRight = Vector3.right;
 
     // Shared materials (created once)
     Material hullMat;
@@ -262,6 +264,8 @@ public class WhaleWatcherEncounter : BaseEncounterController
         Vector3 forward = playerWhale != null ? playerWhale.transform.forward : transform.forward;
         Vector3 right = playerWhale != null ? playerWhale.transform.right : transform.right;
         FlattenBasis(ref forward, ref right);
+        boatFollowForward = forward;
+        boatFollowRight = right;
 
         CreateBoatAgent(
             "WatcherBoat_Side",
@@ -411,15 +415,12 @@ public class WhaleWatcherEncounter : BaseEncounterController
         if (boats.Count == 0) return;
 
         Vector3 playerPos = playerWhale != null ? playerWhale.transform.position : transform.position;
-        Vector3 forward = playerWhale != null ? playerWhale.transform.forward : transform.forward;
-        Vector3 right = playerWhale != null ? playerWhale.transform.right : transform.right;
-        FlattenBasis(ref forward, ref right);
 
         foreach (var agent in boats)
         {
             if (agent.root == null) continue;
 
-            Vector3 targetOffset = right * agent.sideOffset + forward * agent.forwardOffset;
+            Vector3 targetOffset = boatFollowRight * agent.sideOffset + boatFollowForward * agent.forwardOffset;
             Vector3 target = ResolveOceanSurfacePosition(playerPos, targetOffset);
             Vector3 oldPos = agent.root.transform.position;
             Vector3 newPos = Vector3.MoveTowards(oldPos, target, boatSpeed * Time.deltaTime);

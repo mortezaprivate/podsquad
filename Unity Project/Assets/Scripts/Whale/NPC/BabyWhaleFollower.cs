@@ -55,6 +55,12 @@ public class BabyWhaleFollower : MonoBehaviour
     [Tooltip("How quickly the calf moves into and out of a temporary disturbance dive.")]
     public float disturbanceDiveBlendSpeed = 1.5f;
 
+    [Tooltip("Small sideways shake applied while the calf is disturbed.")]
+    public float disturbanceShudderAmount = 0.18f;
+
+    [Tooltip("How quickly the calf shudders while disturbed.")]
+    public float disturbanceShudderSpeed = 18f;
+
     [Header("Whisper")]
     [SerializeField] private AudioClip[] whisperSounds;
     public WhisperVisual whisperVisualPrefab;
@@ -67,8 +73,10 @@ public class BabyWhaleFollower : MonoBehaviour
     private Vector3 separatedTargetPosition;
     private float separatedTargetTimer;
     private float disturbanceDiveTimer;
+    private float disturbanceShudderTimer;
     private float targetDisturbanceDiveOffset;
     private float currentDisturbanceDiveOffset;
+    private float currentDisturbanceShudderStrength;
 
     void Start()
     {
@@ -124,6 +132,16 @@ public class BabyWhaleFollower : MonoBehaviour
             motherWhale.right * sideOffset +
             Vector3.up * (verticalOffset + verticalBob);
         targetPosition.y += currentDisturbanceDiveOffset;
+
+        if (currentDisturbanceShudderStrength > 0.001f)
+        {
+            float shudder =
+                Mathf.Sin(Time.time * disturbanceShudderSpeed) *
+                disturbanceShudderAmount *
+                currentDisturbanceShudderStrength;
+
+            targetPosition += motherWhale.right * shudder;
+        }
 
         transform.position = Vector3.Lerp(
             transform.position,
@@ -270,11 +288,13 @@ public class BabyWhaleFollower : MonoBehaviour
 
         targetDisturbanceDiveOffset = -Mathf.Abs(depth);
         disturbanceDiveTimer = Mathf.Max(0f, duration);
+        disturbanceShudderTimer = disturbanceDiveTimer;
     }
 
     public void ClearDisturbanceDive()
     {
         disturbanceDiveTimer = 0f;
+        disturbanceShudderTimer = 0f;
         targetDisturbanceDiveOffset = 0f;
     }
 
@@ -289,9 +309,21 @@ public class BabyWhaleFollower : MonoBehaviour
             targetDisturbanceDiveOffset = 0f;
         }
 
+        if (disturbanceShudderTimer > 0f)
+        {
+            disturbanceShudderTimer -= Time.deltaTime;
+        }
+
         currentDisturbanceDiveOffset = Mathf.Lerp(
             currentDisturbanceDiveOffset,
             targetDisturbanceDiveOffset,
+            disturbanceDiveBlendSpeed * Time.deltaTime
+        );
+
+        float targetShudderStrength = disturbanceShudderTimer > 0f ? 1f : 0f;
+        currentDisturbanceShudderStrength = Mathf.Lerp(
+            currentDisturbanceShudderStrength,
+            targetShudderStrength,
             disturbanceDiveBlendSpeed * Time.deltaTime
         );
     }

@@ -35,11 +35,13 @@ public class WhaleMovement : MonoBehaviour
     [SerializeField] float terrainCollisionPadding = 0.05f;
 
     BoxCollider bodyCollider;
+    WhaleBounds movementBounds;
     readonly Collider[] terrainHits = new Collider[16];
 
     void Start()
     {
         bodyCollider = GetComponent<BoxCollider>();
+        movementBounds = GetComponent<WhaleBounds>();
 
         if (currentSource == null)
         {
@@ -139,6 +141,7 @@ public class WhaleMovement : MonoBehaviour
         Vector3 movementDelta = moveDir * swimSpeed * speedMultiplier * sprintFactor * reverseMult * Time.deltaTime
                               + Vector3.up * totalVertical * Time.deltaTime
                               + currentDriftVelocity * Time.deltaTime;
+        movementDelta = ClampMovementBelowSurface(movementDelta);
 
         transform.position += ResolveTerrainBlockedMovement(movementDelta);
 
@@ -166,6 +169,22 @@ public class WhaleMovement : MonoBehaviour
         {
             transform.rotation = Quaternion.Euler(currentPitch, currentYaw, currentBank);
         }
+    }
+
+    Vector3 ClampMovementBelowSurface(Vector3 movementDelta)
+    {
+        if (movementBounds == null || movementDelta.y <= 0f)
+            return movementDelta;
+
+        float maxUpwardDelta = movementBounds.yMax - transform.position.y;
+        if (maxUpwardDelta <= 0f)
+        {
+            movementDelta.y = 0f;
+            return movementDelta;
+        }
+
+        movementDelta.y = Mathf.Min(movementDelta.y, maxUpwardDelta);
+        return movementDelta;
     }
 
     Vector3 ResolveTerrainBlockedMovement(Vector3 movementDelta)
