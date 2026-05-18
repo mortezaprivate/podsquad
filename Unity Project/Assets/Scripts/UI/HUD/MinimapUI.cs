@@ -84,9 +84,11 @@ public class MinimapUI : MonoBehaviour
     [SerializeField] float regionLabelFontSize = 22f;
     [SerializeField] Color regionLabelColor = Color.white;
     [SerializeField] Color regionLabelBgColor = new Color(0f, 0f, 0f, 0.55f);
+    [SerializeField] float expandedRegionLabelWidth = 180f;
+    [SerializeField] float expandedRegionLabelRightGap = 12f;
 
-    TMPro.TextMeshProUGUI regionLabel;
-    RectTransform regionLabelRT;
+    TMPro.TextMeshProUGUI[] regionLabels;
+    RectTransform[] regionLabelRTs;
 
     [Header("Panel Lock-to-Region")]
     [Tooltip("Resize the minimap panel so its aspect ratio matches one region tile. " +
@@ -194,7 +196,7 @@ public class MinimapUI : MonoBehaviour
         if (GetComponent<UnityEngine.UI.RectMask2D>() == null)
             gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
 
-        if (showRegionLabel) BuildRegionLabel();
+        if (showRegionLabel) BuildRegionLabels();
         if (showGuideLine)   BuildGuideDashes();
 
         // Snap initial scroll to region 0's centre.
@@ -259,7 +261,7 @@ public class MinimapUI : MonoBehaviour
         if (RegionManager.Instance?.CurrentRegion != null)
             HandleRegionChanged(RegionManager.Instance.CurrentRegion);
         else
-            UpdateRegionLabel();
+            UpdateRegionLabelTexts();
     }
 
     void SyncFromRegionManager()
@@ -274,6 +276,7 @@ public class MinimapUI : MonoBehaviour
         {
             totalRegions = newTotal;
             InitBandHeights(currentRegionIndex, animated: false);
+            if (showRegionLabel) BuildRegionLabels();
         }
 
         // Z length — prefer RegionManager over auto-detect / manual override
@@ -386,7 +389,7 @@ public class MinimapUI : MonoBehaviour
         targetScrollUV = routeRect.yMin + bandFracV * routeRect.height;
         scrollVelocity = 0f;
 
-        UpdateRegionLabel();
+        UpdateRegionLabelTexts();
     }
 
     void ApplyOverlayColors(int activeIndex)
@@ -499,6 +502,7 @@ public class MinimapUI : MonoBehaviour
         TickWhaleAnimation(world);
 
         if (showGuideLine) UpdateGuideDashes(markerLocal, currentZoom);
+        if (showRegionLabel) UpdateRegionLabelLayout(t);
     }
 
     void TickWhaleAnimation(Vector3 worldPos)
@@ -710,60 +714,119 @@ public class MinimapUI : MonoBehaviour
         }
     }
 
-    void BuildRegionLabel()
+    void BuildRegionLabels()
     {
         // Sibling of the panel (so the panel's RectMask2D doesn't clip it).
         var parent = panelRect.parent != null ? panelRect.parent : (Transform)panelRect;
-        var go = new GameObject("MinimapRegionLabel", typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        regionLabelRT = (RectTransform)go.transform;
 
-        // Copy panel's anchors + pivot so we can offset by the panel's own height
-        // regardless of where it's anchored on the canvas.
-        regionLabelRT.anchorMin = panelRect.anchorMin;
-        regionLabelRT.anchorMax = panelRect.anchorMax;
-        regionLabelRT.pivot     = panelRect.pivot;
-        regionLabelRT.sizeDelta = new Vector2(panelRect.rect.width, regionLabelHeight);
-        regionLabelRT.anchoredPosition = panelRect.anchoredPosition
-            + new Vector2(0f, -panelRect.rect.height - regionLabelGap);
+        if (regionLabelRTs != null)
+        {
+            for (int i = 0; i < regionLabelRTs.Length; i++)
+                if (regionLabelRTs[i] != null) Destroy(regionLabelRTs[i].gameObject);
+        }
 
-        // Background.
-        var bg = go.AddComponent<UnityEngine.UI.Image>();
-        bg.color = regionLabelBgColor;
-        bg.raycastTarget = false;
+        int count = Mathf.Max(1, totalRegions);
+        regionLabels = new TMPro.TextMeshProUGUI[count];
+        regionLabelRTs = new RectTransform[count];
 
-        // Text child.
-        var textGO = new GameObject("Text", typeof(RectTransform));
-        textGO.transform.SetParent(go.transform, false);
-        var textRT = (RectTransform)textGO.transform;
-        textRT.anchorMin = Vector2.zero;
-        textRT.anchorMax = Vector2.one;
-        textRT.offsetMin = new Vector2(8f, 4f);
-        textRT.offsetMax = new Vector2(-8f, -4f);
+        for (int i = 0; i < count; i++)
+        {
+            var go = new GameObject($"MinimapRegionLabel_{i + 1}", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var labelRT = (RectTransform)go.transform;
+            labelRT.anchorMin = labelRT.anchorMax = new Vector2(0.5f, 0.5f);
+            labelRT.pivot = new Vector2(0.5f, 0.5f);
+            labelRT.sizeDelta = new Vector2(panelRect.rect.width, regionLabelHeight);
 
-        regionLabel = textGO.AddComponent<TMPro.TextMeshProUGUI>();
-        if (regionLabel.font == null)
-            regionLabel.font = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF")
-                            ?? TMPro.TMP_Settings.defaultFontAsset;
-        regionLabel.fontSize = regionLabelFontSize;
-        regionLabel.color    = regionLabelColor;
-        regionLabel.alignment = TMPro.TextAlignmentOptions.Center;
-        regionLabel.raycastTarget = false;
-        regionLabel.text = "";
+            var bg = go.AddComponent<UnityEngine.UI.Image>();
+            bg.color = regionLabelBgColor;
+            bg.raycastTarget = false;
+
+            var textGO = new GameObject("Text", typeof(RectTransform));
+            textGO.transform.SetParent(go.transform, false);
+            var textRT = (RectTransform)textGO.transform;
+            textRT.anchorMin = Vector2.zero;
+            textRT.anchorMax = Vector2.one;
+            textRT.offsetMin = new Vector2(8f, 4f);
+            textRT.offsetMax = new Vector2(-8f, -4f);
+
+            var label = textGO.AddComponent<TMPro.TextMeshProUGUI>();
+            if (label.font == null)
+                label.font = Resources.Load<TMPro.TMP_FontAsset>("Fonts & Materials/LiberationSans SDF")
+                             ?? TMPro.TMP_Settings.defaultFontAsset;
+            label.fontSize = regionLabelFontSize;
+            label.color = regionLabelColor;
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.raycastTarget = false;
+            label.text = "";
+
+            regionLabelRTs[i] = labelRT;
+            regionLabels[i] = label;
+        }
+
+        UpdateRegionLabelTexts();
+        UpdateRegionLabelLayout(isZoomedOut ? 1f : 0f);
     }
 
-    void UpdateRegionLabel()
+    void UpdateRegionLabelTexts()
     {
-        if (regionLabel == null) return;
+        if (regionLabels == null) return;
         var rm = RegionManager.Instance;
-        string name = "";
-        if (rm != null && rm.regions != null
-            && currentRegionIndex >= 0 && currentRegionIndex < rm.regions.Length
-            && rm.regions[currentRegionIndex] != null)
+
+        for (int i = 0; i < regionLabels.Length; i++)
         {
-            name = rm.regions[currentRegionIndex].displayName;
+            if (regionLabels[i] == null) continue;
+            string name = "";
+            if (rm != null && rm.regions != null
+                && i >= 0 && i < rm.regions.Length
+                && rm.regions[i] != null)
+            {
+                name = rm.regions[i].displayName;
+            }
+            regionLabels[i].text = string.IsNullOrEmpty(name) ? $"Region {i + 1}" : name;
         }
-        regionLabel.text = string.IsNullOrEmpty(name) ? $"Region {currentRegionIndex + 1}" : name;
+    }
+
+    void UpdateRegionLabelLayout(float zoomOutT)
+    {
+        if (regionLabelRTs == null || panelRect == null || mapRect == null) return;
+
+        bool expanded = zoomOutT > 0.5f;
+        for (int i = 0; i < regionLabelRTs.Length; i++)
+        {
+            RectTransform rt = regionLabelRTs[i];
+            if (rt == null) continue;
+
+            bool visible = expanded || i == currentRegionIndex;
+            rt.gameObject.SetActive(visible);
+            if (!visible) continue;
+
+            if (expanded)
+            {
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                Rect routeRect = GetPlayableMapArea();
+                float bandFracV = 1f - (i + 0.5f) / Mathf.Max(1, totalRegions);
+                float mapY = routeRect.yMin + bandFracV * routeRect.height;
+                float mapRight = routeRect.xMax;
+                Vector2 mapLocal = new Vector2(
+                    (mapRight - 0.5f) * spriteSize.x,
+                    (mapY - 0.5f) * spriteSize.y);
+
+                rt.pivot = new Vector2(0f, 0.5f);
+                rt.sizeDelta = new Vector2(expandedRegionLabelWidth, regionLabelHeight);
+                rt.position = mapRect.TransformPoint(mapLocal)
+                              + mapRect.TransformVector(new Vector3(expandedRegionLabelRightGap, 0f, 0f));
+            }
+            else
+            {
+                rt.anchorMin = panelRect.anchorMin;
+                rt.anchorMax = panelRect.anchorMax;
+                rt.pivot = panelRect.pivot;
+                rt.sizeDelta = new Vector2(panelRect.rect.width, regionLabelHeight);
+                rt.anchoredPosition = panelRect.anchoredPosition
+                                      + new Vector2(0f, -panelRect.rect.height - regionLabelGap);
+            }
+        }
     }
 
     void ResizePanelToRegionAspect()
@@ -809,6 +872,8 @@ public class MinimapUI : MonoBehaviour
         if (mapImage != null) mapRect = mapImage.rectTransform;
         if (useJourneyProgress && autoDetectRegionLength) DetectRegionLength();
         if (bandHeights == null) InitBandHeights(currentRegionIndex, animated: false);
+        if (showRegionLabel && (regionLabelRTs == null || regionLabelRTs.Length != Mathf.Max(1, totalRegions)))
+            BuildRegionLabels();
         ComputeSpriteSize();
         LayoutRegionOverlays();
     }

@@ -25,7 +25,9 @@ public class EncounterTriggerZone : MonoBehaviour
     public float approachRadius = 60f;
 
     bool playerInside;
+    bool hasStarted;
     bool approachCuePlayed;
+    int playerOverlapCount;
     Transform playerTransform;
     GameObject resolvedPlayerWhale;
     BaseEncounterController activeController;
@@ -125,7 +127,15 @@ public class EncounterTriggerZone : MonoBehaviour
         }
 
         Debug.Log($"[EncounterTriggerZone] PLAYER ENTERED '{definition.encounterID}'");
+        playerOverlapCount++;
+        if (playerInside || hasStarted)
+        {
+            playerInside = true;
+            return;
+        }
+
         playerInside = true;
+        hasStarted = true;
 
         EventBus.Publish(new EncounterEnteredEvent
         {
@@ -164,6 +174,9 @@ public class EncounterTriggerZone : MonoBehaviour
     void OnTriggerExit(Collider other)
     {
         if (!IsPlayerWhale(other.gameObject)) return;
+
+        playerOverlapCount = Mathf.Max(0, playerOverlapCount - 1);
+        if (playerOverlapCount > 0) return;
 
         Debug.Log($"[EncounterTriggerZone] PLAYER EXITED '{definition.encounterID}'");
         playerInside = false;
