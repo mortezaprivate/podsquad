@@ -11,6 +11,7 @@ public class RegionTimeOfDay : MonoBehaviour
     [Header("References")]
     [SerializeField] Light sun;
     [SerializeField] Material skyboxMaterial;
+    [SerializeField] Texture finalRegionSkyboxTexture;
 
     [Header("Transition")]
     [SerializeField] float transitionDuration = 2.5f;
@@ -65,7 +66,10 @@ public class RegionTimeOfDay : MonoBehaviour
 
     Coroutine transitionRoutine;
     TimeState currentState;
+    Texture defaultSkyboxTexture;
+    Texture currentSkyboxTexture;
 
+    static readonly int SkyTextureId = Shader.PropertyToID("_Tex");
     static readonly int SkyTintId = Shader.PropertyToID("_Tint");
     static readonly int SkyExposureId = Shader.PropertyToID("_Exposure");
     static readonly int SkyRotationId = Shader.PropertyToID("_Rotation");
@@ -87,7 +91,11 @@ public class RegionTimeOfDay : MonoBehaviour
 
     void Start()
     {
+        if (!Application.isPlaying)
+            return;
+
         AutoWire();
+        CacheDefaultSkyboxTexture();
 
         var rm = RegionManager.Instance;
         int index = rm != null ? Mathf.Max(0, rm.CurrentIndex) : 0;
@@ -143,6 +151,7 @@ public class RegionTimeOfDay : MonoBehaviour
             ambientColor = EvaluatePalette(journeyT, ambientSunrise, ambientDay, ambientDusk, ambientNight),
             ambientIntensity = ambientIntensity.Evaluate(journeyT),
             reflectionIntensity = reflectionIntensity.Evaluate(journeyT),
+            useFinalRegionSkybox = regionCount > 0 && regionIndex >= regionCount - 1,
         };
     }
 
@@ -162,6 +171,11 @@ public class RegionTimeOfDay : MonoBehaviour
         Material sky = skyboxMaterial != null ? skyboxMaterial : RenderSettings.skybox;
         if (sky != null)
         {
+            Texture targetTexture = state.useFinalRegionSkybox && finalRegionSkyboxTexture != null
+                ? finalRegionSkyboxTexture
+                : defaultSkyboxTexture;
+            ApplySkyboxTexture(sky, targetTexture);
+
             if (sky.HasProperty(SkyTintId))
                 sky.SetColor(SkyTintId, state.skyTint);
             if (sky.HasProperty(SkyExposureId))
@@ -190,6 +204,25 @@ public class RegionTimeOfDay : MonoBehaviour
             skyboxMaterial = RenderSettings.skybox;
     }
 
+    void CacheDefaultSkyboxTexture()
+    {
+        Material sky = skyboxMaterial != null ? skyboxMaterial : RenderSettings.skybox;
+        if (sky != null && sky.HasProperty(SkyTextureId))
+        {
+            defaultSkyboxTexture = sky.GetTexture(SkyTextureId);
+            currentSkyboxTexture = defaultSkyboxTexture;
+        }
+    }
+
+    void ApplySkyboxTexture(Material sky, Texture targetTexture)
+    {
+        if (!sky.HasProperty(SkyTextureId) || currentSkyboxTexture == targetTexture)
+            return;
+
+        sky.SetTexture(SkyTextureId, targetTexture);
+        currentSkyboxTexture = targetTexture;
+    }
+
     static Color EvaluatePalette(float t, Color sunrise, Color day, Color dusk, Color night)
     {
         if (t < 0.35f)
@@ -210,6 +243,7 @@ public class RegionTimeOfDay : MonoBehaviour
         public Color ambientColor;
         public float ambientIntensity;
         public float reflectionIntensity;
+        public bool useFinalRegionSkybox;
 
         public static TimeState Lerp(TimeState a, TimeState b, float t)
         {
@@ -224,6 +258,7 @@ public class RegionTimeOfDay : MonoBehaviour
                 ambientColor = Color.Lerp(a.ambientColor, b.ambientColor, t),
                 ambientIntensity = Mathf.Lerp(a.ambientIntensity, b.ambientIntensity, t),
                 reflectionIntensity = Mathf.Lerp(a.reflectionIntensity, b.reflectionIntensity, t),
+                useFinalRegionSkybox = b.useFinalRegionSkybox && t >= 0.5f,
             };
         }
     }
