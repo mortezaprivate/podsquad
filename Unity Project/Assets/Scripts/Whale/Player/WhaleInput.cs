@@ -31,7 +31,7 @@ public class WhaleInput : MonoBehaviour
         if (kb.spaceKey.isPressed) diveInput = 1f;
         if (kb.leftCtrlKey.isPressed) diveInput = -1f;
 
-        sprintHeld = kb.leftShiftKey.isPressed;
+        sprintHeld = kb.leftShiftKey.isPressed && kb.wKey.isPressed;
 
         callPressed = kb.eKey.wasPressedThisFrame;
         interactPressed = kb.fKey.wasPressedThisFrame;

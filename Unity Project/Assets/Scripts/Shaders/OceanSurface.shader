@@ -8,6 +8,12 @@ Shader "Custom/OceanSurface_StableStylised"
 
         _WaveHeight ("Wave Height", Float) = 0.4
         _FoamThreshold ("Foam Threshold", Range(0,1)) = 0.6
+        _SurfaceOpacity ("Surface Opacity", Range(0,1)) = 0.78
+
+        _UnderwaterObscureColor ("Underwater Obscure Color", Color) = (0.22,0.42,0.56,1)
+        _UnderwaterObscureDistance ("Underwater Obscure Distance", Float) = 90
+        _UnderwaterObscureStrength ("Underwater Obscure Strength", Range(0,1)) = 0.75
+        _UnderwaterObscureAlpha ("Underwater Obscure Alpha", Range(0,1)) = 0.75
     }
 
     SubShader
@@ -30,8 +36,9 @@ Shader "Custom/OceanSurface_StableStylised"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-            float4 _ShallowColor, _DeepColor, _FoamColor;
-            float _WaveHeight, _FoamThreshold;
+            float4 _ShallowColor, _DeepColor, _FoamColor, _UnderwaterObscureColor;
+            float _WaveHeight, _FoamThreshold, _SurfaceOpacity;
+            float _UnderwaterObscureDistance, _UnderwaterObscureStrength, _UnderwaterObscureAlpha;
             CBUFFER_END
 
             struct Attributes {
@@ -74,7 +81,7 @@ Shader "Custom/OceanSurface_StableStylised"
                 float heightFactor = saturate((IN.localY + _WaveHeight) / (_WaveHeight * 2));
                 float4 waterColor = lerp(_DeepColor, _ShallowColor, heightFactor);
 
-                waterColor.a = 0.5;
+                waterColor.a = _SurfaceOpacity;
 
                 // Crest detection (using local height)
                 float crest = saturate(IN.localY / (_WaveHeight * 0.6));
@@ -107,6 +114,15 @@ Shader "Custom/OceanSurface_StableStylised"
                 // Half-lambert wrap for softer stylised lighting
                 float NdotL = saturate(dot(normal, mainLight.direction) * 0.5 + 0.5);
                 col.rgb = col.rgb * mainLight.color.rgb * NdotL;
+
+                // --- ABOVE-WATER WATER COLUMN HAZE ---
+                // Transparent water does not apply underwater fog to objects behind it.
+                // Use the sampled scene depth below the surface to fade that view into
+                // the underwater fog color before the regular scene fog pass.
+                float obscureDistance = max(0.001, _UnderwaterObscureDistance);
+                float waterColumnT = saturate(depthDiff / obscureDistance) * _UnderwaterObscureStrength;
+                col.rgb = lerp(col.rgb, _UnderwaterObscureColor.rgb, waterColumnT);
+                col.a = saturate(max(col.a, waterColumnT * _UnderwaterObscureAlpha));
 
                 col.rgb = MixFog(col.rgb, IN.fogFactor);
 

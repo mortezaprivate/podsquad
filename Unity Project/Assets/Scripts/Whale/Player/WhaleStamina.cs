@@ -34,7 +34,9 @@ public class WhaleStamina : MonoBehaviour
     {
         // Get shift key from keyboard
         var kb = UnityEngine.InputSystem.Keyboard.current;
-        bool wantsSprint = kb != null && kb.leftShiftKey.isPressed;
+        bool wantsSprint = kb != null
+            && kb.leftShiftKey.isPressed
+            && kb.wKey.isPressed;
 
         if (isExhausted)
         {
