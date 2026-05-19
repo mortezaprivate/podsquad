@@ -131,6 +131,7 @@ Transform:
   - {fileID: 4136857832056689178}
   - {fileID: 8673338745276866828}
   - {fileID: 6249303329572803349}
+  - {fileID: 5176213502243647269}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3987614609165566413
@@ -274,11 +275,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ship
   speed: 5
   wavePrefab: {fileID: 1577672022167532658, guid: 1fdf229d7def05547afb0447454726e3, type: 3}
+  waveSpawnPoint: {fileID: 5176213502243647269}
   waveInterval: 1
   playerWhale: {fileID: 0}
   maxHearingDistance: 100
   minHearingDistance: 5
   maxVolume: 1
+  affectsPodDisturbance: 1
+  podDisturbanceLevel: 0.6
 --- !u!82 &-6981307112807346516
 AudioSource:
   m_ObjectHideFlags: 0
@@ -376,6 +380,37 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!1 &5293741427585829095
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5176213502243647269}
+  m_Layer: 0
+  m_Name: WaveSpawnPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5176213502243647269
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5293741427585829095}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -24.41, y: 0.2, z: -32.33}
+  m_LocalScale: {x: 0.8333333, y: 0.8333333, z: 0.8333333}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1745267416304535892}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6879420759875403728
 GameObject:
   m_ObjectHideFlags: 0

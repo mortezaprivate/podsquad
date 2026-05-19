@@ -4,6 +4,7 @@ public class Ship : MonoBehaviour
 {
     public float speed = 5f;
     public GameObject wavePrefab;
+    public Transform waveSpawnPoint;
     public float waveInterval = 8f;
 
     [Header("Ship Sound")]
@@ -87,10 +88,12 @@ public class Ship : MonoBehaviour
 
     void SpawnWave()
     {
-        Vector3 spawnPos = transform.position + GetTravelDirection() * 1f;
-        spawnPos.y = 0.2f;
+        //Vector3 spawnPos = transform.position + GetTravelDirection() * 1f;
+        //Vector3 spawnPos = transform.position;
+        Vector3 pos = waveSpawnPoint.position;
+        pos.y = 0.2f;
 
-        Instantiate(wavePrefab, spawnPos, Quaternion.identity);
+        Instantiate(wavePrefab, pos, Quaternion.identity);
     }
 
     Vector3 GetTravelDirection()
