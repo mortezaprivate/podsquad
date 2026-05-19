@@ -7,6 +7,7 @@ public class WhaleShipInteraction : MonoBehaviour
 
     private WhaleReactionController reaction;
     private float lastWaveContactTime = float.NegativeInfinity;
+    public float waveDamage = 0.5f;
 
     void Awake()
     {
@@ -19,6 +20,13 @@ public class WhaleShipInteraction : MonoBehaviour
             return;
 
         MarkWaveContact();
+
+        // Applying damage here
+        WhaleHealth health = GetComponent<WhaleHealth>();
+        if (health != null)
+        {
+            health.TakeDamage(waveDamage);
+        }
     }
 
     private void OnTriggerStay(Collider other)
