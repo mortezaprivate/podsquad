@@ -16,6 +16,9 @@ public class WhaleHealth : MonoBehaviour
 
     private GameManager gameManager;
 
+    [Header("Screen Feedback")]
+    public SonarDamageScreenFlash screenFlash;
+
     void Start()
     {
         // Starting Health
@@ -33,12 +36,12 @@ public class WhaleHealth : MonoBehaviour
     }
 
     // Handles the damage taken by the whale from collisions.
-    public void TakeDamage(float damage)
+    public bool TakeDamage(float damage)
     {
         // Cooldown for damage
         if (Time.time < lastDamageTime + damageCooldown)
         {
-            return;
+            return false;
         }
 
         // Record time when damage was taken
@@ -59,6 +62,7 @@ public class WhaleHealth : MonoBehaviour
             gameManager.SetState(GameState.GameOver);
             Debug.Log("Whale has died!");
         }
+        return true;
     }
 
     // Handles damage taken by the whale from drowning
@@ -105,7 +109,13 @@ public class WhaleHealth : MonoBehaviour
             TakeDamage(damageFromShip);
         } else if (other.gameObject.tag == "Plastic")
         {
-            TakeDamage(damageFromPlastic);
+            if (TakeDamage(damageFromPlastic))
+            {
+                if (screenFlash != null)
+                {
+                    screenFlash.Pulse(1f);
+                }
+            }
         }
     }
 
