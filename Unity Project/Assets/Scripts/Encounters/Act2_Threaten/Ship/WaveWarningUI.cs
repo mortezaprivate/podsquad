@@ -1,0 +1,33 @@
+using TMPro;
+using UnityEngine;
+
+public class WaveWarningUI : MonoBehaviour
+{
+    public TextMeshProUGUI warningText;
+    public float fadeSpeed = 3f;
+
+    private float targetAlpha = 0f;
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        Color c = warningText.color;
+        c.a = Mathf.Lerp(c.a, targetAlpha, Time.deltaTime * fadeSpeed);
+        warningText.color = c;
+    }
+    
+    public void ShowWarning()
+    {
+        targetAlpha = 1f;
+    }
+
+    public void HideWarning()
+    {
+        targetAlpha = 0f;
+    }
+}
