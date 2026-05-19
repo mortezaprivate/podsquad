@@ -1,0 +1,260 @@
+fileFormatVersion: 2
+guid: a358617eda9d34296a96fedbdeb5d47a
+ModelImporter:
+  serializedVersion: 24200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cilindro.002_pezzo_centraleMat
+    second: {fileID: 2100000, guid: ecd316be7d0c0194ba54dd7b4b82b1f5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cilindro.010_connettore_dxMat
+    second: {fileID: 2100000, guid: ecd316be7d0c0194ba54dd7b4b82b1f5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cilindro.010_connettore_sxMat
+    second: {fileID: 2100000, guid: ecd316be7d0c0194ba54dd7b4b82b1f5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cilindro.014_grigliaMat
+    second: {fileID: 2100000, guid: ecd316be7d0c0194ba54dd7b4b82b1f5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cube.002_Yellow_rubberMat
+    second: {fileID: 2100000, guid: 537ce61e7875e4f6e9e059ddb0f5d42d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GroupMat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plane_Rubber_BlackMat
+    second: {fileID: 2100000, guid: 912ab720795754a2da4cf1fbafbab2ba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Railing_White_leatherMat
+    second: {fileID: 2100000, guid: 4d3179cf4f1494d52901620d60f3b85a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Window_Material.006Mat
+    second: {fileID: 2100000, guid: ca383af9743e24566b8602c5c93fdbaa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: base_Concrete_PavementMat
+    second: {fileID: 2100000, guid: acbec863a0dd8458db882e38cadae979, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: first_part_of_the_crane_Yellow_concreteMat
+    second: {fileID: 2100000, guid: ecd316be7d0c0194ba54dd7b4b82b1f5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_Container_rods_MAT.002Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_Container_rods_MAT.003Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_Container_rods_MAT.004Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_Container_rods_MAT.005Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_container.002Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_container.003Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_container.004Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_container.005Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_text.002Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_text.003Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_text.004Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: handles02.003_text.005Mat
+    second: {fileID: 2100000, guid: 90b2a26dd151a42c78b3ad792cc1efaf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: hook_Light_ironMat
+    second: {fileID: 2100000, guid: a942e961c6c87eb4d976346ad1e88a28, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: offMat
+    second: {fileID: 2100000, guid: a942e961c6c87eb4d976346ad1e88a28, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: second_crane_Car_leather_redMat
+    second: {fileID: 2100000, guid: ecd316be7d0c0194ba54dd7b4b82b1f5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: shoring_blocks_2_granular_concreteMat
+    second: {fileID: 2100000, guid: acbec863a0dd8458db882e38cadae979, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: shoring_blocks_ConcrateMat
+    second: {fileID: 2100000, guid: a942e961c6c87eb4d976346ad1e88a28, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: support_posts_Concrete_materialMat
+    second: {fileID: 2100000, guid: a942e961c6c87eb4d976346ad1e88a28, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: warehouse.005_MaterialMat
+    second: {fileID: 2100000, guid: 537ce61e7875e4f6e9e059ddb0f5d42d, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
