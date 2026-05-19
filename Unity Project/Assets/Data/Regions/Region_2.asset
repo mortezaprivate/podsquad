@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: db396b87fd01d4835a4fe76d6783790c, type: 3}
   m_Name: Region_2
   m_EditorClassIdentifier: Assembly-CSharp::RegionDefinition
-  displayName: Whitsundays
+  displayName: NSW Coast
   regionIndex: 2
   description: 'zone. Boat traffic and tourist encounters.
 

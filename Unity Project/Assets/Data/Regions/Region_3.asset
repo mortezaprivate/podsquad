@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: db396b87fd01d4835a4fe76d6783790c, type: 3}
   m_Name: Region_3
   m_EditorClassIdentifier: Assembly-CSharp::RegionDefinition
-  displayName: NSW Coast
+  displayName: Bass Strait
   regionIndex: 3
   description: 'lanes and urban noise pollution.
 

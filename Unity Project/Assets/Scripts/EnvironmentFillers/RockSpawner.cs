@@ -3,32 +3,32 @@ using UnityEngine;
 public class RockSpawner : MonoBehaviour
 {
     [Header("Prefabs")]
-    [Tooltip("Smaller rock prefab (used for Whitsundays)")]
+    [Tooltip("Smaller rock prefab (used for NSW Coast)")]
     public GameObject rock1Prefab;
 
-    [Tooltip("Larger rock prefab (used for NSW Coast and Bass Strait)")]
+    [Tooltip("Larger rock prefab (used for Bass Strait and Southern Ocean)")]
     public GameObject rock3Prefab;
 
     [Header("Embed")]
     [Tooltip("How far below the seabed surface to sink rock bases (prevents floating)")]
     public float embedDepth = 0.5f;
 
-    [Header("Whitsundays (Z 1038–2076) — normal rocks")]
+    [Header("NSW Coast (Z 1038–2076) — normal rocks")]
     public int   whitsundaysCount    = 200;
     public float whitsundaysScaleMin = 0.6f;
     public float whitsundaysScaleMax = 1.2f;
 
-    [Header("NSW Coast (Z 2076–3113) — bigger rocks")]
+    [Header("Bass Strait (Z 2076–3113) — bigger rocks")]
     public int   nswCount    = 300;
     public float nswScaleMin = 1.4f;
     public float nswScaleMax = 2.4f;
 
-    [Header("Bass Strait (Z 3113–4151) — biggest rocks")]
+    [Header("Southern Ocean (Z 3113–4151) — biggest rocks")]
     public int   bassCount    = 200;
     public float bassScaleMin = 2.6f;
     public float bassScaleMax = 4.0f;
 
-    [Tooltip("Extra uniform scale multiplier applied only to Bass Strait rocks")]
+    [Tooltip("Extra uniform scale multiplier applied only to Southern Ocean rocks")]
     public float bassScaleMultiplier = 1.8f;
 
     void Start()
@@ -57,15 +57,15 @@ public class RockSpawner : MonoBehaviour
 
         SpawnRegion(rock1Prefab, whitsundaysCount, 1038f, 2076f,
                     whitsundaysScaleMin, whitsundaysScaleMax, 1f,
-                    hw, seabed, "Whitsundays");
+                    hw, seabed, "NSWCoast");
 
         SpawnRegion(rock3Prefab, nswCount, 2076f, 3113f,
                     nswScaleMin, nswScaleMax, 1f,
-                    hw, seabed, "NSWCoast");
+                    hw, seabed, "BassStrait");
 
         SpawnRegion(rock3Prefab, bassCount, 3113f, 4151f,
                     bassScaleMin, bassScaleMax, bassScaleMultiplier,
-                    hw, seabed, "BassStrait");
+                    hw, seabed, "SouthernOcean");
     }
 
     void SpawnRegion(GameObject prefab, int count, float zStart, float zEnd,

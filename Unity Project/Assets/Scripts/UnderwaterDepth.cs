@@ -94,6 +94,14 @@ public class UnderwaterDepth : MonoBehaviour
         }
     }
 
+    public void SetUnderwaterViewDistance(float farClip)
+    {
+        underwaterFarClip = farClip;
+
+        if (isUnderwater && mainCam != null)
+            mainCam.farClipPlane = underwaterFarClip;
+    }
+
     private void Update()
     {
         if (cam == null) return;

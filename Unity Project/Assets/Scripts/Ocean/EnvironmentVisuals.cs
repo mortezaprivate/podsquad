@@ -61,6 +61,18 @@ public class EnvironmentVisuals : MonoBehaviour
     [SerializeField] private float baselineSurfaceFogDensity = 0.0073f;
     [SerializeField] private float baselineUnderwaterShallowFogDensity = 0.018f;
     [SerializeField] private float baselineUnderwaterDeepFogDensity = 0.035f;
+    [SerializeField] private float baselineUnderwaterFarClip = 220f;
+
+    [Header("Late-Region Underwater Fog")]
+    [Tooltip("1-based region index where underwater fog begins reducing.")]
+    [SerializeField] private float reducedUnderwaterFogStartRegion = 4f;
+    [SerializeField] private float reducedUnderwaterShallowFogDensity = 0.004f;
+    [SerializeField] private float reducedUnderwaterDeepFogDensity = 0.010f;
+
+    [Header("Region 5 Underwater Visibility")]
+    [SerializeField] private float regionFiveUnderwaterFarClip = 520f;
+    [SerializeField] private float regionFiveShallowFogDensity = 0.002f;
+    [SerializeField] private float regionFiveDeepFogDensity = 0.006f;
 
     [Header("Above-Water Ocean Haze")]
     [Tooltip("Base opacity of the ocean surface before depth-based haze is added.")]
@@ -247,13 +259,53 @@ public class EnvironmentVisuals : MonoBehaviour
 
         if (underwaterDepth != null)
         {
+            float reducedFogT = Mathf.Clamp01(
+                Mathf.InverseLerp(
+                    reducedUnderwaterFogStartRegion - 1f,
+                    reducedUnderwaterFogStartRegion,
+                    v.regionIndex
+                )
+            );
+
+            float shallowFogDensity = Mathf.Lerp(
+                baselineUnderwaterShallowFogDensity,
+                reducedUnderwaterShallowFogDensity,
+                reducedFogT
+            );
+
+            float deepFogDensity = Mathf.Lerp(
+                baselineUnderwaterDeepFogDensity,
+                reducedUnderwaterDeepFogDensity,
+                reducedFogT
+            );
+
+            float regionFiveT = Mathf.Clamp01(Mathf.InverseLerp(4f, 5f, v.regionIndex));
+            shallowFogDensity = Mathf.Lerp(
+                shallowFogDensity,
+                regionFiveShallowFogDensity,
+                regionFiveT
+            );
+            deepFogDensity = Mathf.Lerp(
+                deepFogDensity,
+                regionFiveDeepFogDensity,
+                regionFiveT
+            );
+
             underwaterDepth.SetFogSettings(
                 baselineFogShallow,
                 baselineFogDeep,
                 baselineFogSurface,
                 baselineSurfaceFogDensity,
-                baselineUnderwaterShallowFogDensity,
-                baselineUnderwaterDeepFogDensity
+                shallowFogDensity,
+                deepFogDensity
+            );
+
+            underwaterDepth.SetUnderwaterViewDistance(
+                Mathf.Lerp(
+                    baselineUnderwaterFarClip,
+                    regionFiveUnderwaterFarClip,
+                    regionFiveT
+                )
             );
         }
 
@@ -273,7 +325,8 @@ public class EnvironmentVisuals : MonoBehaviour
             volumeMat.SetFloat(ShaftStrengthId, v.shaftStrength);
         }
 
-        // Keep fog locked to the Region 1 baseline; region transitions should not change visibility.
+        // Keep surface fog locked to the Region 1 baseline; underwater density
+        // can still ease down for the final regions.
         RenderSettings.fogDensity = baselineSurfaceFogDensity;
         RenderSettings.fogColor = baselineFogSurface;
 
@@ -322,6 +375,7 @@ public struct RegionVisualSnapshot
     public Color shallowColor;
     public Color deepColor;
     public Color foamColor;
+    public float regionIndex;
 
     public Color fogShallow;
     public Color fogDeep;
@@ -346,6 +400,7 @@ public struct RegionVisualSnapshot
         shallowColor = r.shallowColor;
         deepColor = r.deepColor;
         foamColor = r.foamColor;
+        regionIndex = r.regionIndex;
 
         fogShallow = r.fogShallow;
         fogDeep = r.fogDeep;
@@ -377,6 +432,7 @@ public struct RegionVisualSnapshot
             shallowColor = Color.Lerp(a.shallowColor, b.shallowColor, t),
             deepColor = Color.Lerp(a.deepColor, b.deepColor, t),
             foamColor = Color.Lerp(a.foamColor, b.foamColor, t),
+            regionIndex = Mathf.Lerp(a.regionIndex, b.regionIndex, t),
 
             fogShallow = Color.Lerp(a.fogShallow, b.fogShallow, t),
             fogDeep = Color.Lerp(a.fogDeep, b.fogDeep, t),

@@ -139,7 +139,7 @@ public class GameplayPromptUI : MonoBehaviour
         yield return new WaitForSeconds(pauseBetweenPrompts * 1.5f);
 
         // Phase 6: Tab hint (smaller, subtler)
-        yield return ShowHint(FormatKey("Tab") + FormatAction("View controls"));
+        yield return ShowHint(FormatHintKey("Press ", "Tab", " to view controls"));
     }
 
     // ── Public API for external triggers ───────────────────────────────────────
@@ -174,6 +174,13 @@ public class GameplayPromptUI : MonoBehaviour
         string sepHex = ColorUtility.ToHtmlStringRGBA(separatorColor);
         string actHex = ColorUtility.ToHtmlStringRGBA(actionColor);
         return $"  <color=#{sepHex}>\u00B7</color>  <color=#{actHex}>{action}</color>";
+    }
+
+    string FormatHintKey(string prefix, string key, string suffix)
+    {
+        string keyHex = ColorUtility.ToHtmlStringRGBA(keyColor);
+        string actHex = ColorUtility.ToHtmlStringRGBA(actionColor);
+        return $"<color=#{actHex}>{prefix}</color><color=#{keyHex}><b>{key}</b></color><color=#{actHex}>{suffix}</color>";
     }
 
     // ── Prompt display ─────────────────────────────────────────────────────────

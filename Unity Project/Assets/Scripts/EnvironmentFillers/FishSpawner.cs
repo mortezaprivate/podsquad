@@ -2,21 +2,21 @@ using UnityEngine;
 
 public class FishSpawner : MonoBehaviour
 {
-    [Header("Reef / Whitsundays (Z 0–2076)")]
+    [Header("Great Barrier Reef / NSW Coast (Z 0–2076)")]
     public GameObject clownFishPrefab;
     public GameObject doryFishPrefab;
     public GameObject turtlePrefab;
     public int reefCount = 500;
 
-    [Header("NSW Coast (Z 2076–3113)")]
+    [Header("Bass Strait (Z 2076–3113)")]
     public GameObject tunaFishPrefab;
     public int nswCount = 300;
 
-    [Header("Bass Strait (Z 3113–4151)")]
+    [Header("Southern Ocean (Z 3113–4151)")]
     public GameObject brownFishPrefab;
     public int bassCount = 300;
 
-    [Header("Southern Ocean (Z 4151+)")]
+    [Header("Antarctica (Z 4151+)")]
     public GameObject jellyfishPrefab;
     public int southernCount = 300;
 
@@ -41,17 +41,17 @@ public class FishSpawner : MonoBehaviour
         float hw = mgr.regionHalfWidth;
         float southernZ = mgr.regionLength * 5f;
 
-        // Reef + Whitsundays — clownfish, dory, turtle mixed
+        // Great Barrier Reef + NSW Coast — clownfish, dory, turtle mixed
         GameObject[] reefPrefabs = new GameObject[] { clownFishPrefab, doryFishPrefab, turtlePrefab };
         SpawnRegion(reefPrefabs,                   reefCount,    0f,     2076f,  hw, seabed, "Reef");
 
-        // NSW Coast — tuna only
+        // Bass Strait — tuna only
         SpawnRegion(new[] { tunaFishPrefab },      nswCount,     2076f,  3113f,  hw, seabed, "NSW");
 
-        // Bass Strait — brown fish only
+        // Southern Ocean — brown fish only
         SpawnRegion(new[] { brownFishPrefab },     bassCount,    3113f,  4151f,  hw, seabed, "Bass");
 
-        // Southern Ocean — jellyfish only
+        // Antarctica — jellyfish only
         SpawnRegion(new[] { jellyfishPrefab },     southernCount, 4151f, southernZ, hw, seabed, "Southern");
     }
 

@@ -53,6 +53,7 @@ public class IntroOverlayUI : MonoBehaviour
 
     bool isVisible = false;
     bool hintShown = false;
+    bool showingHint = false;
     Coroutine fadeRoutine;
 
     // ── Lifecycle ──────────────────────────────────────────────────────────────
@@ -77,7 +78,7 @@ public class IntroOverlayUI : MonoBehaviour
 
         if (Keyboard.current.tabKey.wasPressedThisFrame)
         {
-            if (isVisible)
+            if (isVisible && !showingHint)
                 Hide();
             else
                 ShowControls();
@@ -91,6 +92,7 @@ public class IntroOverlayUI : MonoBehaviour
     {
         if (isVisible) return;
         isVisible = true;
+        showingHint = false;
 
         // Switch to full controls view
         if (hintGO != null) hintGO.SetActive(false);
@@ -104,6 +106,7 @@ public class IntroOverlayUI : MonoBehaviour
     {
         if (!isVisible) return;
         isVisible = false;
+        showingHint = false;
 
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
         fadeRoutine = StartCoroutine(FadeTo(0f, fadeOutDuration));
@@ -116,6 +119,7 @@ public class IntroOverlayUI : MonoBehaviour
         if (controlsPanelGO != null) controlsPanelGO.SetActive(false);
 
         isVisible = true;
+        showingHint = true;
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
         fadeRoutine = StartCoroutine(FadeTo(1f, fadeInDuration));
     }
@@ -149,6 +153,7 @@ public class IntroOverlayUI : MonoBehaviour
     {
         yield return FadeTo(0f, fadeOutDuration);
         isVisible = false;
+        showingHint = false;
     }
 
     IEnumerator FadeTo(float targetAlpha, float duration)
@@ -200,11 +205,10 @@ public class IntroOverlayUI : MonoBehaviour
 
         var hintTMP = hintGO.AddComponent<TextMeshProUGUI>();
         string hintKeyHex  = ColorUtility.ToHtmlStringRGBA(keyColor);
-        string hintDashHex = ColorUtility.ToHtmlStringRGBA(dashColor);
         string hintActHex  = ColorUtility.ToHtmlStringRGBA(new Color(1f, 1f, 1f, 0.5f));
-        hintTMP.text = $"<color=#{hintKeyHex}><b>Tab</b></color>  " +
-                       $"<color=#{hintDashHex}>—</color>  " +
-                       $"<color=#{hintActHex}>Controls</color>";
+        hintTMP.text = $"<color=#{hintActHex}>Press</color> " +
+                       $"<color=#{hintKeyHex}><b>Tab</b></color> " +
+                       $"<color=#{hintActHex}>to view controls</color>";
         hintTMP.fontSize  = controlsFontSize * 0.85f;
         hintTMP.alignment = TextAlignmentOptions.Right;
         hintTMP.textWrappingMode = TextWrappingModes.NoWrap;

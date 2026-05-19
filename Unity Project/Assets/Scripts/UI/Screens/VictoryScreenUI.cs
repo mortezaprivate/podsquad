@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Cinematic victory screen. Shown when the player completes the migration
-/// through all five regions and reaches the Southern Ocean.
+/// through all five regions and reaches Antarctica.
 ///
 /// Uses a clean single-text sequential approach (like IntroNarrativeUI):
 /// one centred text area, each line fades in → holds → fades out, then the
