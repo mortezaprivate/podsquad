@@ -9,7 +9,7 @@ public class WhaleStamina : MonoBehaviour
     public float staminaRegenRate = 15f;
     public float exhaustionThreshold = 20f;
 
-    public float sprintMultiplier = 1.8f;
+    public float sprintMultiplier = 0f;
 
     public Image staminaBarUI;
 

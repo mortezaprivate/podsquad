@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -118,7 +119,30 @@ public class RegionTrigger : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player"))
-            RegionManager.Instance?.EnterRegion(targetRegionIndex);
+        if (!other.CompareTag("Player")) return;
+
+        var rm = RegionManager.Instance;
+        if (rm == null) return;
+
+        if (IsFinalRegionWrapTrigger(rm))
+        {
+            CompleteMigration();
+            return;
+        }
+
+        rm.EnterRegion(targetRegionIndex);
+    }
+
+    bool IsFinalRegionWrapTrigger(RegionManager rm)
+    {
+        return targetRegionIndex == 0 && ParentRegionIndex(rm) == rm.regionObjects.Length - 1;
+    }
+
+    void CompleteMigration()
+    {
+        if (GameManager.Instance != null)
+            GameManager.Instance.SetState(GameState.Victory);
+        else
+            SceneManager.LoadScene("VictoryScene");
     }
 }

@@ -70,9 +70,9 @@ public class EnvironmentVisuals : MonoBehaviour
     [SerializeField] private float reducedUnderwaterDeepFogDensity = 0.010f;
 
     [Header("Region 5 Underwater Visibility")]
-    [SerializeField] private float regionFiveUnderwaterFarClip = 520f;
-    [SerializeField] private float regionFiveShallowFogDensity = 0.002f;
-    [SerializeField] private float regionFiveDeepFogDensity = 0.006f;
+    [SerializeField] private float regionFiveUnderwaterFarClip = 800f;
+    [SerializeField] private float regionFiveShallowFogDensity = 0.0012f;
+    [SerializeField] private float regionFiveDeepFogDensity = 0.0035f;
 
     [Header("Above-Water Ocean Haze")]
     [Tooltip("Base opacity of the ocean surface before depth-based haze is added.")]

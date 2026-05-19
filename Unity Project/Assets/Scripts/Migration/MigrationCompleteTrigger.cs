@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -8,9 +9,9 @@ using UnityEditor;
 /// enters this trigger it fires GameManager.SetState(Victory), ending the
 /// migration successfully.
 ///
-/// Positioned slightly BEFORE the region boundary so it fires before any
-/// wrap-around RegionTrigger, and disables sibling RegionTriggers to prevent
-/// the "Great Barrier Reef" title card from flashing on screen.
+/// Positioned manually in the scene near the end of Region 5. Disables sibling
+/// RegionTriggers to prevent the "Great Barrier Reef" title card from flashing
+/// on screen.
 ///
 /// Scene Setup:
 ///   Create a child GameObject under the Region 5 root, add this component.
@@ -23,11 +24,6 @@ public class MigrationCompleteTrigger : MonoBehaviour
     [Header("Auto-sizing (Y)")]
     [Tooltip("Extra height added above and below the ocean play volume.")]
     public float yPadding = 20f;
-
-    [Header("Positioning")]
-    [Tooltip("How many units BEFORE the region boundary to place this trigger. " +
-             "Must be > 0 so this fires before any wrap-around RegionTrigger.")]
-    public float offsetBeforeEnd = 10f;
 
     bool hasFired;
 
@@ -64,21 +60,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
             return;
         }
 
-        // Position slightly BEFORE the end of the final region so this
-        // trigger fires before any wrap-around RegionTrigger at the boundary.
-        int lastIndex = rm.regions.Length - 1;
-        float worldZ = (lastIndex + 1) * rm.regionLength - offsetBeforeEnd;
-
         Vector3 p = transform.position;
-        if (!Mathf.Approximately(p.z, worldZ))
-        {
-#if UNITY_EDITOR
-            if (!Application.isPlaying)
-                Undo.RecordObject(transform, "AutoAlign MigrationCompleteTrigger");
-#endif
-            p.z = worldZ;
-            transform.position = p;
-        }
 
         // Size the BoxCollider to cover the full region cross-section.
         var wb = FindObjectOfType<WhaleBounds>();
@@ -106,22 +88,23 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
         Debug.Log("[MigrationCompleteTrigger] Player reached the end of the migration!");
 
-        // Disable any RegionTrigger siblings in the same region root to
-        // prevent a wrap-around from firing and flashing "Great Barrier Reef".
-        DisableSiblingRegionTriggers();
+        // Disable region transition triggers before loading the victory scene
+        // so a same-frame wrap trigger cannot send the whale back to Region 1.
+        DisableRegionTriggers();
 
         if (GameManager.Instance != null)
             GameManager.Instance.SetState(GameState.Victory);
+        else
+            SceneManager.LoadScene("VictoryScene");
     }
 
-    void DisableSiblingRegionTriggers()
+    void DisableRegionTriggers()
     {
-        // Walk up to the region root (parent in RegionManager.regionObjects)
-        // and disable every RegionTrigger found in children.
-        Transform regionRoot = transform.parent;
-        if (regionRoot == null) return;
+        var triggers = FindObjectsByType<RegionTrigger>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None
+        );
 
-        var triggers = regionRoot.GetComponentsInChildren<RegionTrigger>(true);
         foreach (var trigger in triggers)
         {
             trigger.enabled = false;

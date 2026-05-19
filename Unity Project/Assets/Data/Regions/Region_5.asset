@@ -24,13 +24,13 @@ MonoBehaviour:
   fogShallow: {r: 0.22, g: 0.42, b: 0.56, a: 1}
   fogDeep: {r: 0.01, g: 0.02, b: 0.04, a: 1}
   fogSurface: {r: 0.7, g: 0.7, b: 0.72, a: 1}
-  tintShallow: {r: 0.04, g: 0.22, b: 0.32, a: 0.18}
-  tintDeep: {r: 0, g: 0.04, b: 0.1, a: 0.8}
-  volumeShallow: {r: 0.05, g: 0.4, b: 0.5, a: 0.25}
-  volumeDeep: {r: 0, g: 0.06, b: 0.18, a: 0.9}
+  tintShallow: {r: 0.04, g: 0.22, b: 0.32, a: 0.08}
+  tintDeep: {r: 0, g: 0.04, b: 0.1, a: 0.32}
+  volumeShallow: {r: 0.05, g: 0.4, b: 0.5, a: 0.1}
+  volumeDeep: {r: 0, g: 0.06, b: 0.18, a: 0.32}
   causticStrength: 0.2
   shaftStrength: 0.1
   fogDensity: 0.0073
   enableParticles: 1
-  particleColor: {r: 0.46, g: 0.54, b: 0.58, a: 0.45}
-  particleRate: 32
+  particleColor: {r: 0.46, g: 0.54, b: 0.58, a: 0.25}
+  particleRate: 18
