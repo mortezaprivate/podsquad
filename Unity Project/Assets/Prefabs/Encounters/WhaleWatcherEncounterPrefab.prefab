@@ -65,9 +65,17 @@ MonoBehaviour:
   swimmerSinkSpeed: 1.2
   swimmerSpreadRadius: 3
   swimmerSpeedPenalty: 0.5
+  calfDiveTriggerDistance: 32
+  calfDiveDepth: 5
+  calfDiveDuration: 4
   boatNoiseClip: {fileID: 8300000, guid: a93bd6ea3dbe967439410a5cf3f7d521, type: 3}
   boatMixerGroup: {fileID: 7356696171716991217, guid: c9013c683640a204f805e3b68dc0bf82, type: 2}
   boatNoiseVolume: 0.1
   boatNoiseMinDistance: 8
   boatNoiseMaxDistance: 80
   randomiseBoatAudioPitch: 1
+  affectsBoatNoise: 1
+  watcherBoatNoiseLevel: 0.3
+  affectsPodDisturbance: 1
+  podDisturbanceLevel: 0.3
+  podDisturbanceRange: 70

@@ -61,6 +61,18 @@ public class WhaleWatcherEncounter : BaseEncounterController
     public float boatNoiseMaxDistance = 80f;
     public bool randomiseBoatAudioPitch = true;
 
+    [Header("Environment Effects")]
+    public bool affectsBoatNoise = true;
+    [Range(0f, 1f)] public float watcherBoatNoiseLevel = 0.5f;
+
+    public bool affectsPodDisturbance = true;
+    [Range(0f, 1f)] public float podDisturbanceLevel = 0.4f;
+
+    [Tooltip("Distance from watcher boats where pod disturbance is active.")]
+    public float podDisturbanceRange = 80f;
+
+    bool podDisturbanceActive;
+
     // Runtime state
     readonly List<BoatAgent> boats = new();
     readonly List<GameObject> swimmers = new();
@@ -113,6 +125,9 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     public override void OnEncounterUpdate()
     {
+        UpdateWatcherBoatNoise();
+        UpdatePodDisturbance();
+
         timer -= Time.deltaTime;
 
         switch (phase)
@@ -207,6 +222,13 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         Debug.Log("[WhaleWatcher] Encounter ended. Cleaning up.");
         RemoveSwimmerEffect();
+
+        if (podDisturbanceActive && PodManager.Instance != null)
+        {
+            PodManager.Instance.RemoveDisturbanceSource(this);
+            podDisturbanceActive = false;
+        }
+
         if (calfWhale != null)
             calfWhale.ClearDisturbanceDive();
         DestroySwimmers();
@@ -874,5 +896,87 @@ public class WhaleWatcherEncounter : BaseEncounterController
         lowPass.lowpassResonanceQ = 1f;
 
         source.Play();
+    }
+
+    void UpdateWatcherBoatNoise()
+    {
+        if (!affectsBoatNoise)
+            return;
+
+        if (GameManager.Instance == null || playerWhale == null)
+            return;
+
+        if (boats.Count == 0)
+            return;
+
+        float closestDistance = float.PositiveInfinity;
+
+        foreach (var agent in boats)
+        {
+            if (agent == null || agent.root == null)
+                continue;
+
+            float distance = Vector3.Distance(
+                agent.root.transform.position,
+                playerWhale.transform.position
+            );
+
+            closestDistance = Mathf.Min(closestDistance, distance);
+        }
+
+        if (closestDistance == float.PositiveInfinity)
+            return;
+
+        // Only contribute while the whale is within hearing range
+        if (closestDistance <= boatNoiseMaxDistance)
+        {
+            GameManager.Instance.AddBoatNoiseContribution(watcherBoatNoiseLevel);
+        }
+    }
+
+    void UpdatePodDisturbance()
+    {
+        if (!affectsPodDisturbance)
+            return;
+
+        if (PodManager.Instance == null || playerWhale == null)
+            return;
+
+        bool playerInWatcherRange = IsPlayerNearAnyWatcherBoat();
+
+        if (playerInWatcherRange && !podDisturbanceActive)
+        {
+            PodManager.Instance.AddDisturbanceSource(this, podDisturbanceLevel);
+            podDisturbanceActive = true;
+        }
+        else if (!playerInWatcherRange && podDisturbanceActive)
+        {
+            PodManager.Instance.RemoveDisturbanceSource(this);
+            podDisturbanceActive = false;
+        }
+    }
+
+    bool IsPlayerNearAnyWatcherBoat()
+    {
+        if (playerWhale == null)
+            return false;
+
+        Vector3 playerPos = playerWhale.transform.position;
+
+        foreach (var agent in boats)
+        {
+            if (agent == null || agent.root == null)
+                continue;
+
+            float distance = Vector3.Distance(
+                agent.root.transform.position,
+                playerPos
+            );
+
+            if (distance <= podDisturbanceRange)
+                return true;
+        }
+
+        return false;
     }
 }
