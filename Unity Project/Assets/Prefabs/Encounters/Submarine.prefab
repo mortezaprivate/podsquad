@@ -355,7 +355,11 @@ MonoBehaviour:
   affectsBoatNoise: 1
   edgeBoatNoiseLevel: 0.3
   closeBoatNoiseLevel: 1
-  showDebugLogs: 1
+  affectsPodDisturbance: 1
+  podDisturbanceLevel: 0.9
+  showDebugLogs: 0
+  onlyActiveInRegion: 1
+  activeRegionIndex: 3
 --- !u!82 &-6382568697955871776
 AudioSource:
   m_ObjectHideFlags: 0

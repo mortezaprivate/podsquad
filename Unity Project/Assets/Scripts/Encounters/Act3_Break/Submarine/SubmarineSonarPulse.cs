@@ -27,14 +27,14 @@ public class SubmarineSonarPulse : MonoBehaviour
     public AudioSource sonarAudioSource;
     public AudioClip sonarPingClip;
     public float maxVolume = 1f;
-    public float minVolume = 0.25f;
+    public float minVolume = 0.2f;
 
     [Header("Submarine Noise Contribution")]
     public bool affectsBoatNoise = true;
 
     [Tooltip("Noise level at the very edge of sonar range.")]
     [Range(0f, 1f)]
-    public float edgeBoatNoiseLevel = 0.3f;
+    public float edgeBoatNoiseLevel = 0.2f;
 
     [Tooltip("Noise level at or inside lethal radius.")]
     [Range(0f, 1f)]
@@ -52,6 +52,12 @@ public class SubmarineSonarPulse : MonoBehaviour
     [Header("Debug")]
     public bool showDebugLogs = true;
 
+    [Header("Region Limit")]
+    public bool onlyActiveInRegion = true;
+
+    [Tooltip("Set this to the RegionManager index this submarine belongs to. Region 1 = 0, Region 2 = 1, etc.")]
+    public int activeRegionIndex = 3;
+
     private bool whaleHitThisPulse = false;
     private WhaleSonarHitReceiver whaleReceiver;
 
@@ -66,6 +72,15 @@ public class SubmarineSonarPulse : MonoBehaviour
 
     private void Update()
     {
+        if (!IsInActiveRegion())
+        {
+            if (sonarAudioSource != null)
+                sonarAudioSource.Stop();
+
+            ClearPodDisturbance();
+            return;
+        }
+
         UpdateSubmarineBoatNoise();
         UpdatePodDisturbance();
     }
@@ -176,6 +191,14 @@ public class SubmarineSonarPulse : MonoBehaviour
     {
         whaleHitThisPulse = false;
 
+        if (!IsInActiveRegion())
+        {
+            if (pulseCircle != null)
+                pulseCircle.enabled = false;
+
+            yield break;
+        }
+
         // Try again in case the whale was not ready/found when the submarine spawned.
         if (whale == null || whaleReceiver == null)
         {
@@ -193,6 +216,14 @@ public class SubmarineSonarPulse : MonoBehaviour
 
         while (radius < maxRadius)
         {
+            if (!IsInActiveRegion())
+            {
+                if (sonarAudioSource != null)
+                    sonarAudioSource.Stop();
+
+                yield break;
+            }
+
             radius += pulseSpeed * Time.deltaTime;
 
             DrawCircle(radius);
@@ -394,5 +425,16 @@ public class SubmarineSonarPulse : MonoBehaviour
             PodManager.Instance.RemoveDisturbanceSource(this);
             podDisturbanceActive = false;
         }
+    }
+
+    private bool IsInActiveRegion()
+    {
+        if (!onlyActiveInRegion)
+            return true;
+
+        if (RegionManager.Instance == null)
+            return true;
+
+        return RegionManager.Instance.CurrentIndex == activeRegionIndex;
     }
 }
