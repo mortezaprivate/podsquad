@@ -13,8 +13,8 @@ public class UnderwaterEffect : MonoBehaviour
     public OceanWavesStylised ocean;
 
     [Header("Depth Tint")]
-    public Color shallowTint     = new Color(0.04f, 0.22f, 0.32f, 0.18f);
-    public Color deepTint        = new Color(0.00f, 0.04f, 0.10f, 0.80f);
+    public Color shallowTint     = new Color(0.04f, 0.22f, 0.32f, 0.10f);
+    public Color deepTint        = new Color(0.00f, 0.04f, 0.10f, 0.44f);
     public float maxTintDepth    = 25f;
     public float transitionSpeed = 4f;
 

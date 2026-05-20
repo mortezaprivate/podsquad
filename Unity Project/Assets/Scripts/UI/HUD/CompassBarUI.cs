@@ -1,6 +1,6 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 [RequireComponent(typeof(RectTransform), typeof(Image))]
 public class CompassBarUI : MonoBehaviour
@@ -28,7 +28,7 @@ public class CompassBarUI : MonoBehaviour
 
     [Header("Whale Target")]
     [SerializeField] bool showWhaleTarget = true;
-    [SerializeField] float whaleTargetVisibleSeconds = 8f;
+    [SerializeField] float whaleTargetVisibleSeconds = 20f;
     [SerializeField] Color whaleTargetColor = new Color(0.55f, 0.95f, 1.00f, 1.00f);
     [SerializeField] Vector2 whaleTargetSize = new Vector2(12f, 12f);
     [SerializeField] float whaleTargetYOffset = 13f;
@@ -40,9 +40,20 @@ public class CompassBarUI : MonoBehaviour
     [SerializeField] float whaleTargetInitialFlashSpeed = 14f;
     [SerializeField] float whaleTargetInitialPulseScale = 0.45f;
 
+    [Header("Whale Target Guide")]
+    [SerializeField] bool showWhaleTargetGuideArrows = true;
+    [SerializeField] float whaleTargetGuideCenteredDegrees = 5f;
+    [SerializeField] float whaleTargetGuideYOffset = -34f;
+    [SerializeField] float whaleTargetGuideSideOffset = 48f;
+    [SerializeField] float whaleTargetGuidePulseSpeed = 5f;
+    [SerializeField] float whaleTargetGuidePulseScale = 0.12f;
+    [SerializeField] float whaleTargetGuideNudge = 10f;
+    [SerializeField] float whaleTargetGuideFontSize = 34f;
+    [SerializeField] Color whaleTargetGuideColor = new Color(0.55f, 0.95f, 1f, 0.92f);
+
     [Header("End Goal Marker")]
     [SerializeField] bool showEndGoal = true;
-    [SerializeField] Sprite endGoalSprite;     // assign Antarctica.png
+    [SerializeField] Sprite endGoalSprite;
     [SerializeField] Vector2 endGoalSize = new Vector2(20f, 20f);
     [SerializeField] float endGoalYOffset = 13f;
     [SerializeField] Color endGoalTint = Color.white;
@@ -72,13 +83,15 @@ public class CompassBarUI : MonoBehaviour
 
     RectTransform m_whaleTargetMarker;
     Image m_whaleTargetImage;
+    RectTransform m_whaleTargetGuide;
+    RectTransform[] m_whaleTargetGuideArrows;
+    TextMeshProUGUI[] m_whaleTargetGuideArrowLabels;
 
     bool m_hasWhaleTarget;
     Vector3 m_whaleTargetWorldPosition;
     float m_whaleTargetTimer;
     float m_whaleTargetFlashTimer;
 
-    // Bearings: Atan2(fwd.x, fwd.z) → S=0, W=+90, N=±180, E=-90
     static readonly (float deg, string label, bool cardinal)[] k_Markers =
     {
         (0f,   "S",  true),  (45f,  "SW", false), (90f,  "W",  true),
@@ -90,23 +103,20 @@ public class CompassBarUI : MonoBehaviour
     {
         if (playerTransform == null)
         {
-            var wm = Object.FindAnyObjectByType<WhaleMovement>();
+            var wm = UnityEngine.Object.FindAnyObjectByType<WhaleMovement>();
             playerTransform = wm != null ? wm.transform
                 : GameObject.FindGameObjectWithTag("Player")?.transform;
         }
 
-        // Root image fully transparent — no background panel.
         var rootImage = GetComponent<Image>();
         rootImage.color = Color.clear;
         rootImage.raycastTarget = false;
 
-        // Mask — softness is recalculated every frame so the middle third stays fully opaque.
         var maskGO = MakeChild("_Mask", transform);
         Stretch(maskGO, new Vector2(0f, 2f), new Vector2(0f, -2f));
         m_mask = maskGO.gameObject.AddComponent<RectMask2D>();
         m_maskRect = maskGO;
 
-        // Scrolling strip inside the mask.
         var stripGO = MakeChild("_Strip", maskGO);
         m_stripRect = stripGO;
         m_stripRect.anchorMin = new Vector2(0.5f, 0f);
@@ -123,19 +133,21 @@ public class CompassBarUI : MonoBehaviour
                 AddLabel(m_stripRect, label, x, cardinal);
                 AddTick(m_stripRect, x, cardinal ? 16f : 9f, cardinal ? 2f : 1.5f, tickColor);
             }
+
             for (int i = 0; i < 16; i++)
             {
-                if (i % 2 == 0) continue;
+                if (i % 2 == 0)
+                    continue;
+
                 float rawDeg = i * 22.5f;
                 float signed = rawDeg > 180f ? rawDeg - 360f : rawDeg;
                 AddTick(m_stripRect, (signed + rep * 360f) * pixelsPerDegree, 5f, 1f, minorTickColor);
             }
         }
 
-        // Centre marker sits outside the mask so it's never clipped.
         BuildCenterMarker();
-
         BuildWhaleTargetMarker();
+        BuildWhaleTargetGuide();
         BuildEndGoalMarker();
     }
 
@@ -158,19 +170,19 @@ public class CompassBarUI : MonoBehaviour
 
     void Update()
     {
-        if (m_stripRect == null) return;
+        if (m_stripRect == null)
+            return;
 
-        // Fade: keep the middle third fully opaque, fade the outer thirds to 0.
-        // softness = width of each fade zone = total width / 3.
         if (m_mask != null && m_maskRect != null)
         {
             int fade = Mathf.Max(0, Mathf.RoundToInt(m_maskRect.rect.width / 3f) - edgeFadePad);
             m_mask.softness = new Vector2Int(fade, 0);
         }
 
-        // Prefer the camera's yaw so the compass reflects what the player sees.
-        Transform source = m_camTransform != null ? m_camTransform : playerTransform;
-        if (source == null) return;
+        Transform source = GetHeadingSource();
+        if (source == null)
+            return;
+
         float heading = Mathf.Atan2(source.forward.x, source.forward.z) * Mathf.Rad2Deg;
         m_stripRect.anchoredPosition = new Vector2(-heading * pixelsPerDegree, 0f);
 
@@ -178,7 +190,14 @@ public class CompassBarUI : MonoBehaviour
         UpdateEndGoalMarker(source, heading);
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
+    public bool HasWhaleTargetNearHeading(float centeredDegrees)
+    {
+        if (!m_hasWhaleTarget)
+            return false;
+
+        return TryGetWhaleTargetRelativeAngle(out float relativeAngle)
+            && Mathf.Abs(relativeAngle) <= centeredDegrees;
+    }
 
     void AddLabel(RectTransform parent, string text, float x, bool cardinal)
     {
@@ -218,7 +237,6 @@ public class CompassBarUI : MonoBehaviour
 
     void BuildCenterMarker()
     {
-        // Single square-diamond centre marker, Elden Ring style.
         AddCenterPiece("_CenterDiamond", new Vector2(10f, 10f), centerLineColor, 45f);
     }
 
@@ -244,20 +262,18 @@ public class CompassBarUI : MonoBehaviour
     }
 
     static void Stretch(RectTransform rt) => Stretch(rt, Vector2.zero, Vector2.zero);
+
     static void Stretch(RectTransform rt, Vector2 offsetMin, Vector2 offsetMax)
     {
-        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
-        rt.offsetMin = offsetMin; rt.offsetMax = offsetMax;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = offsetMin;
+        rt.offsetMax = offsetMax;
     }
-
-    // ----------------------- NPC Whale Stuff -----------------------
 
     void OnWhaleCallResponse(WhaleCallResponseEvent response)
     {
-        if (!showWhaleTarget)
-            return;
-
-        if (response.suppressCompassMarker)
+        if (!showWhaleTarget || response.suppressCompassMarker)
             return;
 
         SetWhaleTarget(response.origin);
@@ -272,6 +288,8 @@ public class CompassBarUI : MonoBehaviour
 
         if (m_whaleTargetMarker != null)
             m_whaleTargetMarker.gameObject.SetActive(true);
+        if (m_whaleTargetGuide != null)
+            m_whaleTargetGuide.gameObject.SetActive(true);
     }
 
     public void ClearWhaleTarget()
@@ -285,12 +303,13 @@ public class CompassBarUI : MonoBehaviour
             m_whaleTargetMarker.localScale = Vector3.one;
             m_whaleTargetMarker.gameObject.SetActive(false);
         }
+
+        UpdateWhaleTargetGuide(false, 0f);
     }
 
     void BuildWhaleTargetMarker()
     {
         var rt = MakeChild("_WhaleTargetMarker", transform);
-
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = whaleTargetSize;
@@ -314,6 +333,47 @@ public class CompassBarUI : MonoBehaviour
         m_whaleTargetMarker.gameObject.SetActive(false);
     }
 
+    void BuildWhaleTargetGuide()
+    {
+        var rt = MakeChild("_WhaleTargetGuide", transform);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(132f, 46f);
+        rt.anchoredPosition = new Vector2(whaleTargetGuideSideOffset, whaleTargetGuideYOffset);
+
+        m_whaleTargetGuideArrows = new RectTransform[3];
+        m_whaleTargetGuideArrowLabels = new TextMeshProUGUI[3];
+
+        for (int i = 0; i < m_whaleTargetGuideArrows.Length; i++)
+        {
+            var arrow = MakeChild("_Arrow", rt);
+            arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 0.5f);
+            arrow.pivot = new Vector2(0.5f, 0.5f);
+            arrow.anchoredPosition = new Vector2(i * 28f - 28f, 0f);
+            arrow.sizeDelta = new Vector2(30f, 42f);
+
+            var tmp = arrow.gameObject.AddComponent<TextMeshProUGUI>();
+            tmp.text = ">";
+            tmp.fontSize = whaleTargetGuideFontSize;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = whaleTargetGuideColor;
+            tmp.raycastTarget = false;
+            tmp.characterSpacing = 0f;
+            tmp.fontMaterial.EnableKeyword("UNDERLAY_ON");
+            tmp.fontMaterial.SetColor("_UnderlayColor", new Color(0f, 0.04f, 0.08f, 0.7f));
+            tmp.fontMaterial.SetFloat("_UnderlayOffsetX", 0.8f);
+            tmp.fontMaterial.SetFloat("_UnderlayOffsetY", -0.8f);
+            tmp.fontMaterial.SetFloat("_UnderlaySoftness", 0.3f);
+
+            m_whaleTargetGuideArrows[i] = arrow;
+            m_whaleTargetGuideArrowLabels[i] = tmp;
+        }
+
+        m_whaleTargetGuide = rt;
+        m_whaleTargetGuide.gameObject.SetActive(false);
+    }
+
     void UpdateWhaleTargetMarker(Transform headingSource, float heading)
     {
         if (m_whaleTargetMarker == null)
@@ -322,6 +382,7 @@ public class CompassBarUI : MonoBehaviour
         if (!m_hasWhaleTarget || headingSource == null)
         {
             m_whaleTargetMarker.gameObject.SetActive(false);
+            UpdateWhaleTargetGuide(false, 0f);
             return;
         }
 
@@ -333,20 +394,13 @@ public class CompassBarUI : MonoBehaviour
             return;
         }
 
-        Vector3 toTarget = m_whaleTargetWorldPosition - headingSource.position;
-        toTarget.y = 0f;
-
-        if (toTarget.sqrMagnitude < 0.01f)
+        if (!TryGetWhaleTargetRelativeAngle(headingSource, heading, out float relativeAngle))
         {
             ClearWhaleTarget();
             return;
         }
 
-        float targetBearing = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
-        float relativeAngle = Mathf.DeltaAngle(heading, targetBearing);
-
         float x = relativeAngle * pixelsPerDegree;
-
         float halfWidth = ((RectTransform)transform).rect.width * 0.5f;
         float clampedX = Mathf.Clamp(x, -halfWidth, halfWidth);
 
@@ -354,6 +408,7 @@ public class CompassBarUI : MonoBehaviour
         m_whaleTargetMarker.gameObject.SetActive(true);
 
         UpdateWhaleTargetFlash();
+        UpdateWhaleTargetGuide(true, relativeAngle);
     }
 
     void UpdateWhaleTargetFlash()
@@ -365,23 +420,92 @@ public class CompassBarUI : MonoBehaviour
             m_whaleTargetFlashTimer -= Time.deltaTime;
 
         bool initialFlash = m_whaleTargetFlashTimer > 0f;
-
         float pulse = initialFlash
             ? Mathf.Abs(Mathf.Sin(Time.time * whaleTargetInitialFlashSpeed))
             : 0.5f + 0.5f * Mathf.Sin(Time.time * whaleTargetPulseSpeed);
 
-        float scaleAmount = initialFlash
-            ? whaleTargetInitialPulseScale
-            : whaleTargetPulseScale;
-
+        float scaleAmount = initialFlash ? whaleTargetInitialPulseScale : whaleTargetPulseScale;
         float alpha = Mathf.Lerp(0.35f, 1f, pulse);
         float scale = 1f + pulse * scaleAmount;
 
         Color c = whaleTargetColor;
         c.a = alpha;
         m_whaleTargetImage.color = c;
-
         m_whaleTargetMarker.localScale = Vector3.one * scale;
+    }
+
+    void UpdateWhaleTargetGuide(bool visible, float relativeAngle)
+    {
+        if (m_whaleTargetGuide == null)
+            return;
+
+        bool shouldShow = visible
+            && showWhaleTargetGuideArrows
+            && Mathf.Abs(relativeAngle) > whaleTargetGuideCenteredDegrees;
+
+        m_whaleTargetGuide.gameObject.SetActive(shouldShow);
+        if (!shouldShow)
+            return;
+
+        float direction = Mathf.Sign(relativeAngle);
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * whaleTargetGuidePulseSpeed);
+        float scale = 1f + pulse * whaleTargetGuidePulseScale;
+        float nudge = pulse * whaleTargetGuideNudge;
+
+        m_whaleTargetGuide.anchoredPosition = new Vector2(
+            direction * (whaleTargetGuideSideOffset + nudge),
+            whaleTargetGuideYOffset
+        );
+        m_whaleTargetGuide.localScale = Vector3.one * scale;
+
+        for (int i = 0; i < m_whaleTargetGuideArrowLabels.Length; i++)
+        {
+            if (m_whaleTargetGuideArrowLabels[i] == null)
+                continue;
+
+            float stagger = Mathf.Repeat(pulse + i * 0.18f, 1f);
+            Color c = whaleTargetGuideColor;
+            c.a = Mathf.Lerp(0.28f, whaleTargetGuideColor.a, stagger);
+            m_whaleTargetGuideArrowLabels[i].text = direction < 0f ? "<" : ">";
+            m_whaleTargetGuideArrowLabels[i].color = c;
+        }
+    }
+
+    bool TryGetWhaleTargetRelativeAngle(out float relativeAngle)
+    {
+        Transform source = GetHeadingSource();
+        if (source == null)
+        {
+            relativeAngle = 0f;
+            return false;
+        }
+
+        float heading = Mathf.Atan2(source.forward.x, source.forward.z) * Mathf.Rad2Deg;
+        return TryGetWhaleTargetRelativeAngle(source, heading, out relativeAngle);
+    }
+
+    bool TryGetWhaleTargetRelativeAngle(Transform headingSource, float heading, out float relativeAngle)
+    {
+        relativeAngle = 0f;
+        if (headingSource == null)
+            return false;
+
+        Vector3 toTarget = m_whaleTargetWorldPosition - headingSource.position;
+        toTarget.y = 0f;
+        if (toTarget.sqrMagnitude < 0.01f)
+            return false;
+
+        float targetBearing = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+        relativeAngle = Mathf.DeltaAngle(heading, targetBearing);
+        return true;
+    }
+
+    Transform GetHeadingSource()
+    {
+        if (m_camTransform == null && Camera.main != null)
+            m_camTransform = Camera.main.transform;
+
+        return m_camTransform != null ? m_camTransform : playerTransform;
     }
 
     void OnWhaleJoinedPod(WhaleJoinedPodEvent joinedEvent)
@@ -389,11 +513,10 @@ public class CompassBarUI : MonoBehaviour
         ClearWhaleTarget();
     }
 
-    // ─────────────────────────── End Goal Marker ───────────────────────────
-
     void BuildEndGoalMarker()
     {
-        if (!showEndGoal) return;
+        if (!showEndGoal)
+            return;
 
         var rt = MakeChild("_EndGoalMarker", transform);
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -401,7 +524,6 @@ public class CompassBarUI : MonoBehaviour
         rt.sizeDelta = endGoalSize;
         rt.anchoredPosition = new Vector2(0f, endGoalYOffset);
 
-        // Glow halo (behind the icon — added FIRST so it draws underneath).
         if (endGoalGlow)
         {
             var glow = MakeChild("_Glow", rt);
@@ -434,19 +556,16 @@ public class CompassBarUI : MonoBehaviour
 
     Vector3 ComputeEndGoalWorldPos()
     {
-        if (!autoComputeEndGoal) return endGoalWorldPosition;
+        if (!autoComputeEndGoal)
+            return endGoalWorldPosition;
 
         var rm = RegionManager.Instance;
         if (rm == null || rm.regions == null || rm.regions.Length == 0)
             return endGoalWorldPosition;
 
-        int   n = rm.regions.Length;
+        int n = rm.regions.Length;
         float regionLen = rm.regionLength;
-        float halfW     = rm.regionHalfWidth;
-
-        // Bottom-right quadrant centre of the final region:
-        //   X = +halfWidth/2  (right half centre)
-        //   Z = (n - 0.25) * regionLength  (bottom half of final band)
+        float halfW = rm.regionHalfWidth;
         float x = halfW * 0.5f;
         float z = (n - 0.25f) * regionLen;
         return new Vector3(x, 0f, z);
@@ -454,7 +573,8 @@ public class CompassBarUI : MonoBehaviour
 
     void UpdateEndGoalMarker(Transform headingSource, float heading)
     {
-        if (m_endGoalMarker == null || !showEndGoal) return;
+        if (m_endGoalMarker == null || !showEndGoal)
+            return;
 
         if (headingSource == null)
         {
@@ -480,13 +600,13 @@ public class CompassBarUI : MonoBehaviour
         m_endGoalMarker.anchoredPosition = new Vector2(x, endGoalYOffset);
         m_endGoalMarker.gameObject.SetActive(true);
 
-        // Pulse the glow.
         if (m_endGoalGlowImage != null && m_endGoalGlow != null)
         {
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * endGoalGlowPulseSpeed);
             float alphaMul = Mathf.Lerp(1f - endGoalGlowPulseAmount, 1f, pulse);
             float scaleMul = 1f + pulse * 0.12f;
-            var c = endGoalGlowColor; c.a = endGoalGlowColor.a * alphaMul;
+            var c = endGoalGlowColor;
+            c.a = endGoalGlowColor.a * alphaMul;
             m_endGoalGlowImage.color = c;
             m_endGoalGlow.localScale = Vector3.one * scaleMul;
         }

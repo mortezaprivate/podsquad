@@ -13,7 +13,7 @@ public class UnderwaterDepth : MonoBehaviour
     [Tooltip("Camera far clip while above water. Objects beyond this distance are not rendered.")]
     [SerializeField] private float surfaceFarClip = 900f;
     [Tooltip("Camera far clip while underwater. Keep this near the distance where underwater fog becomes opaque.")]
-    [SerializeField] private float underwaterFarClip = 220f;
+    [SerializeField] private float underwaterFarClip = 420f;
 
     [Header("Surface Fog")]
     [SerializeField] private Color surfaceFogColor = new Color(0.7f, 0.7f, 0.72f, 1f);
@@ -22,8 +22,8 @@ public class UnderwaterDepth : MonoBehaviour
     [Header("Underwater Fog")]
     [SerializeField] private Color shallowFogColor = new Color(0.22f, 0.42f, 0.56f, 1f);
     [SerializeField] private Color deepFogColor = new Color(0.01f, 0.02f, 0.04f, 1f);
-    [SerializeField] private float shallowFogDensity = 0.018f;
-    [SerializeField] private float deepFogDensity = 0.035f;
+    [SerializeField] private float shallowFogDensity = 0.012f;
+    [SerializeField] private float deepFogDensity = 0.022f;
     [Tooltip("Should match OceanSeabed.depthEnd (absolute value) so fog grades all the way to the deepest point")]
     [SerializeField] private float maxDepth = 220f;
 

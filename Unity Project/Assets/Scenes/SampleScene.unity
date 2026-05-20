@@ -1656,13 +1656,13 @@ MonoBehaviour:
   waterLevel: 0
   whale: {fileID: 1759643920}
   surfaceFarClip: 900
-  underwaterFarClip: 220
+  underwaterFarClip: 420
   surfaceFogColor: {r: 0.7, g: 0.7, b: 0.72, a: 1}
   surfaceFogDensity: 0.0073
   shallowFogColor: {r: 0.22, g: 0.42, b: 0.56, a: 1}
   deepFogColor: {r: 0.01, g: 0.02, b: 0.04, a: 1}
-  shallowFogDensity: 0.018
-  deepFogDensity: 0.035
+  shallowFogDensity: 0.012
+  deepFogDensity: 0.022
   maxDepth: 220
   postProcessingVolume: {fileID: 296047148}
   surfacePostProcessing: {fileID: 11400000, guid: 5eb4bc16a5c2648759284310b72c2904, type: 2}
@@ -1680,8 +1680,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UnderwaterEffect
   ocean: {fileID: 1233693493}
-  shallowTint: {r: 0.04, g: 0.22, b: 0.32, a: 0.18}
-  deepTint: {r: 0, g: 0.04, b: 0.1, a: 0.8}
+  shallowTint: {r: 0.04, g: 0.22, b: 0.32, a: 0.1}
+  deepTint: {r: 0, g: 0.04, b: 0.1, a: 0.44}
   maxTintDepth: 25
   transitionSpeed: 4
   volumeWidth: 1000
@@ -3418,15 +3418,18 @@ MonoBehaviour:
   baselineFogDeep: {r: 0.01, g: 0.02, b: 0.04, a: 1}
   baselineFogSurface: {r: 0.7, g: 0.7, b: 0.72, a: 1}
   baselineSurfaceFogDensity: 0.0073
-  baselineUnderwaterShallowFogDensity: 0.018
-  baselineUnderwaterDeepFogDensity: 0.035
-  baselineUnderwaterFarClip: 220
+  baselineUnderwaterShallowFogDensity: 0.012
+  baselineUnderwaterDeepFogDensity: 0.022
+  baselineUnderwaterFarClip: 420
   reducedUnderwaterFogStartRegion: 4
-  reducedUnderwaterShallowFogDensity: 0.01
-  reducedUnderwaterDeepFogDensity: 0.02
-  regionFiveUnderwaterFarClip: 520
-  regionFiveShallowFogDensity: 0.002
-  regionFiveDeepFogDensity: 0.006
+  reducedUnderwaterShallowFogDensity: 0.003
+  reducedUnderwaterDeepFogDensity: 0.007
+  regionFiveUnderwaterFarClip: 900
+  regionFiveShallowFogDensity: 0.0008
+  regionFiveDeepFogDensity: 0.0025
+  underwaterFogDensityMultiplier: 0.75
+  underwaterTintAlphaMultiplier: 0.55
+  underwaterVolumeAlphaMultiplier: 0.55
   oceanSurfaceOpacity: 0.78
   waterColumnObscureDistance: 65
   waterColumnObscureStrength: 0.85
@@ -5086,6 +5089,10 @@ MonoBehaviour:
   promptFadeIn: 1
   promptHold: 3.5
   promptFadeOut: 0.8
+  actionPromptTimeout: 8
+  responsePromptTimeout: 6
+  completedActionPause: 0.8
+  wasdPromptMinimumDuration: 5.5
   keyFontSize: 32
   actionFontSize: 26
   hintFontSize: 20
@@ -5095,6 +5102,18 @@ MonoBehaviour:
   actionColor: {r: 0.75, g: 0.88, b: 1, a: 0.7}
   narrativeColor: {r: 0.75, g: 0.88, b: 1, a: 0.55}
   bandColor: {r: 1, g: 1, b: 1, a: 0}
+  keyCapSize: {x: 96, y: 72}
+  keyActionGap: 86
+  keyActionWidth: 520
+  keyCapColor: {r: 0.03, g: 0.07, b: 0.1, a: 0.92}
+  keyCapBorderColor: {r: 0.62, g: 0.92, b: 1, a: 0.8}
+  keyPulseColor: {r: 0.42, g: 0.86, b: 1, a: 0.42}
+  keyFlashColor: {r: 1, g: 1, b: 1, a: 0.92}
+  compassFocusDuration: 9
+  whaleHeadingSearchTimeout: 24
+  whaleHeadingAlignedDegrees: 6
+  compassDimColor: {r: 0, g: 0.02, b: 0.04, a: 0.58}
+  compassGuideColor: {r: 0.58, g: 0.94, b: 1, a: 0.86}
 --- !u!114 &792248913
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9298,7 +9317,7 @@ MonoBehaviour:
   cardinalFontSize: 17
   interFontSize: 10
   showWhaleTarget: 1
-  whaleTargetVisibleSeconds: 6.5
+  whaleTargetVisibleSeconds: 20
   whaleTargetColor: {r: 1, g: 1, b: 1, a: 1}
   whaleTargetSize: {x: 42, y: 42}
   whaleTargetYOffset: 2
@@ -9308,6 +9327,15 @@ MonoBehaviour:
   whaleTargetPulseScale: 0.25
   whaleTargetInitialFlashSpeed: 6
   whaleTargetInitialPulseScale: 0.25
+  showWhaleTargetGuideArrows: 1
+  whaleTargetGuideCenteredDegrees: 5
+  whaleTargetGuideYOffset: -34
+  whaleTargetGuideSideOffset: 48
+  whaleTargetGuidePulseSpeed: 5
+  whaleTargetGuidePulseScale: 0.12
+  whaleTargetGuideNudge: 10
+  whaleTargetGuideFontSize: 34
+  whaleTargetGuideColor: {r: 0.55, g: 0.95, b: 1, a: 0.92}
   showEndGoal: 1
   endGoalSprite: {fileID: 21300000, guid: 69bac90484a564a26ac27c83bd21a220, type: 3}
   endGoalSize: {x: 42, y: 42}

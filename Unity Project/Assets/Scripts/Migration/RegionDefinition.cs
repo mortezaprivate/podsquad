@@ -18,12 +18,12 @@ public class RegionDefinition : ScriptableObject
     public Color fogSurface = new Color(0.70f, 0.70f, 0.72f, 1f);
 
     [Header("Underwater Tint")]
-    public Color tintShallow = new Color(0.04f, 0.22f, 0.32f, 0.18f);
-    public Color tintDeep = new Color(0.00f, 0.04f, 0.10f, 0.80f);
+    public Color tintShallow = new Color(0.04f, 0.22f, 0.32f, 0.10f);
+    public Color tintDeep = new Color(0.00f, 0.04f, 0.10f, 0.44f);
 
     [Header("Underwater Volume Shader")]
-    public Color volumeShallow = new Color(0.05f, 0.40f, 0.50f, 0.25f);
-    public Color volumeDeep = new Color(0.00f, 0.06f, 0.18f, 0.90f);
+    public Color volumeShallow = new Color(0.05f, 0.40f, 0.50f, 0.14f);
+    public Color volumeDeep = new Color(0.00f, 0.06f, 0.18f, 0.50f);
     [Range(0f, 1f)] public float causticStrength = 0.20f;
     [Range(0f, 1f)] public float shaftStrength = 0.10f;
 
