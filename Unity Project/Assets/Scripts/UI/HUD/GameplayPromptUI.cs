@@ -184,9 +184,6 @@ public class GameplayPromptUI : MonoBehaviour
         yield return new WaitForSeconds(pauseBetweenPrompts);
 
         yield return ShowNarrativeUntil("Follow the migration south", responsePromptTimeout);
-        yield return new WaitForSeconds(pauseBetweenPrompts * 0.75f);
-
-        yield return ShowHint(FormatHintKey("Press ", "Tab", " to view controls"));
     }
 
     public void ShowCallPrompt()
