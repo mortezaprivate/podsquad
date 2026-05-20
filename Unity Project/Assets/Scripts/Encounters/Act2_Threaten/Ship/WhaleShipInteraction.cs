@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class WhaleShipInteraction : MonoBehaviour
@@ -8,6 +9,8 @@ public class WhaleShipInteraction : MonoBehaviour
     private WhaleReactionController reaction;
     private float lastWaveContactTime = float.NegativeInfinity;
     public float waveDamage = 0.5f;
+
+    public WaveWarningUI warningUI;
 
     void Awake()
     {
@@ -50,6 +53,7 @@ public class WhaleShipInteraction : MonoBehaviour
         if (Time.time - lastWaveContactTime > waveContactGracePeriod)
         {
             reaction?.StopContinuousReaction();
+            warningUI?.HideWarning(); // red flash to stop
         }
     }
 
@@ -62,5 +66,6 @@ public class WhaleShipInteraction : MonoBehaviour
     {
         lastWaveContactTime = Time.time;
         reaction?.StartContinuousReaction();
+        warningUI?.ShowWarning(); // red flash to begin
     }
 }

@@ -7,7 +7,7 @@ public class WhaleOxygen : MonoBehaviour
     public float currentOxygen;
     public float oxygenDrainRate = 100f;
     public float oxygenRefillRate = 30f;
-    public float drownDamageRate = 100f;
+    public float drownDamageRate = 1f;
     public float oceanSurfaceOffset = 1.1f;
     public Transform oceanSurface;
     public UnityEngine.UI.Image oxygenBarUI;

@@ -30,37 +30,37 @@ public class VitalScreenEffects : MonoBehaviour
         float targetAlpha = 0f;
         float flashSpeed = 0f;
 
-        if (oxygenPercent <= 0.5f)
+        if (oxygenPercent <= 0.7f)
         {
-            if (oxygenPercent > 0.4f)
+            if (oxygenPercent > 0.5f)
             {
-                targetAlpha = 0.2f;
+                targetAlpha = 0.4f;
                 flashSpeed = 5f;
             }
             else if (oxygenPercent > 0.3f)
             {
-                targetAlpha = 0.3f;
-                flashSpeed = 6f;
+                targetAlpha = 0.6f;
+                flashSpeed = 7f;
             }
             else if (oxygenPercent > 0.2f)
             {
-                targetAlpha = 0.5f;
-                flashSpeed = 8f;
+                targetAlpha = 0.7f;
+                flashSpeed = 9f;
             }
             else if (oxygenPercent > 0.1f)
             {
-                targetAlpha = 0.7f;
-                flashSpeed = 10f;    
+                targetAlpha = 0.9f;
+                flashSpeed = 11f;    
             }
             else
             {
                 targetAlpha = 1f;
-                flashSpeed = 12f; 
+                flashSpeed = 14f; 
             }
         }
         // Flashing effect
         float flash =
-            (Mathf.Sin(Time.time * flashSpeed) + 1f) * 0.5f;
+            (Mathf.Sin(Time.time * flashSpeed) + 1f) * 1f;
 
         float finalAlpha =
             targetAlpha * flash;
