@@ -10,7 +10,7 @@ public class FishingBoat : MonoBehaviour
 
     public float spawnRadius = 250f;
 
-    public int maxNets = 7;
+    public int maxNets = 500;
     private int currentNets = 0;
 
     public float minDepth = -50f;
