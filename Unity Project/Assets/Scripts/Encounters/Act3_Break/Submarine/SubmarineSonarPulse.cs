@@ -27,7 +27,7 @@ public class SubmarineSonarPulse : MonoBehaviour
     public AudioSource sonarAudioSource;
     public AudioClip sonarPingClip;
     public float maxVolume = 1f;
-    public float minVolume = 0.2f;
+    public float minVolume = 0.3f;
 
     [Header("Submarine Noise Contribution")]
     public bool affectsBoatNoise = true;
