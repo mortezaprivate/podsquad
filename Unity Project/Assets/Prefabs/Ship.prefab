@@ -156,11 +156,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ship
   speed: 5
   wavePrefab: {fileID: 1577672022167532658, guid: 1fdf229d7def05547afb0447454726e3, type: 3}
+  waveSpawnPoint: {fileID: 0}
   waveInterval: 1
   playerWhale: {fileID: 0}
-  maxHearingDistance: 100
-  minHearingDistance: 5
+  maxHearingDistance: 200
+  minHearingDistance: 20
   maxVolume: 1
+  affectsPodDisturbance: 1
+  affectsBabySeparation: 1
+  babyWhale: {fileID: 0}
+  babySeparationRequiredTime: 4
+  babySeparationDistance: 170
+  babySeparationAngle: 30
+  podDisturbanceLevel: 0.6
 --- !u!82 &5351725489061035310
 AudioSource:
   m_ObjectHideFlags: 0

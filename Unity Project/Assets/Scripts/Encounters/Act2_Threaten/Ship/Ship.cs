@@ -16,6 +16,22 @@ public class Ship : MonoBehaviour
     [Header("Pod Disturbance")]
     public bool affectsPodDisturbance = true;
 
+    [Header("Baby Whale Separation")]
+    public bool affectsBabySeparation = true;
+    public BabyWhaleFollower babyWhale;
+
+    [Tooltip("How long the player must stay in ship range before baby separates.")]
+    public float babySeparationRequiredTime = 3.5f;
+
+    [Tooltip("Distance baby is moved away when separated.")]
+    public float babySeparationDistance = 200f;
+
+    [Tooltip("Angle relative to positive world Z direction.")]
+    public float babySeparationAngle = -30f;
+
+    private float babySeparationTimer = 0f;
+    private bool babyHasSeparated = false;
+
     [Tooltip("Fixed disturbance level while player whale is within ship hearing range.")]
     [Range(0f, 1f)]
     public float podDisturbanceLevel = 0.6f;
@@ -31,11 +47,23 @@ public class Ship : MonoBehaviour
 
         if (playerWhale == null)
         {
-            GameObject whale = GameObject.FindGameObjectWithTag("Player");
-            if (whale != null)
+            WhaleMovement movement = FindAnyObjectByType<WhaleMovement>();
+
+            if (movement != null)
             {
-                playerWhale = whale.transform;
+                playerWhale = movement.transform;
             }
+            else
+            {
+                GameObject whale = GameObject.FindGameObjectWithTag("Player");
+                if (whale != null)
+                    playerWhale = whale.transform;
+            }
+        }
+
+        if (babyWhale == null)
+        {
+            babyWhale = FindAnyObjectByType<BabyWhaleFollower>();
         }
 
         if (shipAudio != null)
@@ -64,6 +92,8 @@ public class Ship : MonoBehaviour
         UpdateShipVolume();
 
         UpdatePodDisturbance();
+
+        UpdateBabySeparation();
     }
 
     void OnDisable()
@@ -113,6 +143,8 @@ public class Ship : MonoBehaviour
         shipAudio.volume = targetVolume;
 
         GameManager.Instance?.AddBoatNoiseContribution(targetVolume);
+
+        Debug.Log($"Ship audio distance={distance:F1}, volume={targetVolume:F2}, playerWhale={playerWhale.name}");
     }
 
     void UpdatePodDisturbance()
@@ -137,5 +169,57 @@ public class Ship : MonoBehaviour
             PodManager.Instance.RemoveDisturbanceSource(this);
             podDisturbanceActive = false;
         }
+    }
+
+    void UpdateBabySeparation()
+    {
+        if (!affectsBabySeparation)
+            return;
+
+        if (babyHasSeparated)
+            return;
+
+        if (playerWhale == null)
+            return;
+
+        float distance = Vector3.Distance(transform.position, playerWhale.position);
+
+        bool playerInShipRange = distance <= maxHearingDistance;
+
+        if (playerInShipRange)
+        {
+            babySeparationTimer += Time.deltaTime;
+
+            if (babySeparationTimer >= babySeparationRequiredTime)
+            {
+                SeparateBabyWhale();
+            }
+        }
+        else
+        {
+            // Player escaped the ship range, so restart the countdown
+            babySeparationTimer = 0f;
+        }
+    }
+
+    void SeparateBabyWhale()
+    {
+        if (babyHasSeparated)
+            return;
+
+        if (babyWhale == null)
+        {
+            Debug.LogWarning("No baby whale assigned for ship baby separation.");
+            return;
+        }
+
+        babyWhale.SeparateBabyRelativeToWorldZ(
+            babySeparationDistance,
+            babySeparationAngle
+        );
+
+        babyHasSeparated = true;
+
+        Debug.Log("Baby whale separated due to prolonged ship disturbance.");
     }
 }
