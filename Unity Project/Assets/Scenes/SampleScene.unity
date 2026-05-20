@@ -11707,7 +11707,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WhaleMovement
   rotationLocked: 0
-  swimSpeed: 80
+  swimSpeed: 20
   bankAmount: 10
   bankSmoothing: 3
   turnSmoothing: 8
