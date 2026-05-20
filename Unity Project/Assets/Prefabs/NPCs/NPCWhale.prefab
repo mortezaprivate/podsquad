@@ -296,7 +296,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCWhale
   whaleName: Wild Whale
   state: 0
-  joinDistance: 12
+  joinDistance: 15
+  autoJoinWhenClose: 1
+  playerWhale: {fileID: 0}
+  podManager: {fileID: 0}
   sizeMultiplier: 0.9
   tintColor: {r: 1, g: 1, b: 1, a: 1}
   audioSource: {fileID: 6845132612825823070}

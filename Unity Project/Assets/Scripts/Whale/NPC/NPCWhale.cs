@@ -14,6 +14,10 @@ public class NPCWhale : MonoBehaviour
     [Header("Joining")]
     public float joinDistance = 10f;
 
+    public bool autoJoinWhenClose = true;
+    public Transform playerWhale;
+    public PodManager podManager;
+
     [Header("Visual Variation")]
     public float sizeMultiplier = 1f;
     public Color tintColor = Color.white;
@@ -54,6 +58,36 @@ public class NPCWhale : MonoBehaviour
 
         if (ambientCaller != null)
             ambientCaller.enabled = false;
+    }
+
+    void Start()
+    {
+        if (playerWhale == null)
+        {
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (player != null)
+                playerWhale = player.transform;
+        }
+
+        if (podManager == null)
+            podManager = PodManager.Instance;
+    }
+
+    void Update()
+    {
+        if (!autoJoinWhenClose)
+            return;
+
+        if (state == NPCWhaleState.InPod || state == NPCWhaleState.Trapped)
+            return;
+
+        if (playerWhale == null)
+            return;
+
+        if (IsCloseEnoughToJoin(playerWhale))
+        {
+            JoinPod(playerWhale, podManager);
+        }
     }
 
     public void ApplyVisualVariation()
@@ -131,8 +165,10 @@ public class NPCWhale : MonoBehaviour
         });
 
         // Sound effect
-        if (joinSoundEffectEnabled = true)
+        if (joinSoundEffectEnabled && SoundFXManager.instance != null && joinSound != null)
+        {
             SoundFXManager.instance.PlaySoundFXClip(joinSound, transform, 0.8f, null, effectsMixerGroup);
+        }
     }
 
     void PlayRandomClip(AudioClip[] clips, float volume)
