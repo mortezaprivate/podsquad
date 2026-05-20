@@ -7,10 +7,13 @@ public class FishingNet : MonoBehaviour
     public FishingBoat ownerBoat;
     
     public float slowMultiplier = 0.5f;
-    public float fishingNetDamage = 0.5f;
+    public float fishingNetDamage = 1f;
     public float lifeTime = 12f;
 
-    public WhaleWarningController warningController;
+    private Transform whaleTransform;
+    private bool isAttached = false;
+
+    // public WhaleWarningController warningController;
 
     void Start()
     {
@@ -18,7 +21,7 @@ public class FishingNet : MonoBehaviour
         Debug.Log("START: FISHING NET");
         // Destroy(gameObject, lifeTime);
         
-        warningController = GameObject.FindGameObjectWithTag("Player").GetComponent<WhaleWarningController>();
+        /* warningController = GameObject.FindGameObjectWithTag("Player").GetComponent<WhaleWarningController>();
         if (warningController == null)
         {
             Debug.LogError("////////////////WARNING CONTROLLER is NULL");
@@ -27,6 +30,7 @@ public class FishingNet : MonoBehaviour
         {
             Debug.Log("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%WarningController is found");
         }
+        */
         StartCoroutine(DestroyAfterTime());
         Debug.Log("ENDENDENDENDENDENDENDENDENDEND");
     }
@@ -48,21 +52,32 @@ public class FishingNet : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             WhaleMovement whale = other.GetComponent<WhaleMovement>();
-
             WhaleHealth health = other.GetComponent<WhaleHealth>();
 
             // Slow down the whale speed
             if (whale != null)
             {
                 whale.speedMultiplier = slowMultiplier;
+                
+                // attach the net to this
+                if (!isAttached)
+                {
+                    whaleTransform = other.transform;
+                    isAttached = true;
+                }
+                /*
+                if (transform.parent != other.transform)
+                {
+                    transform.SetParent(other.transform);
+                }
+                */
             }
-
             if (health != null)
             {
                 health.TakeDamage(fishingNetDamage);
             }
             // Show the warning
-            warningController?.ShowNetWarning("WARNING! Fishing net damages your health - swim away!");
+            // warningController?.ShowNetWarning("WARNING! Fishing net damages your health - swim away!");
         }
     }
 
@@ -78,13 +93,20 @@ public class FishingNet : MonoBehaviour
                 whale.speedMultiplier = 1f;
             }
 
+            // Detach the net
+            isAttached = false;
+            whaleTransform = null;
+            // transform.SetParent(null);
             // Hide the warning
-            warningController?.HideNetWarning();
+            // warningController?.HideNetWarning();
         }
     }
 
     private void OnDestroy()
     {
+        isAttached = false;
+        whaleTransform = null;
+
         GameObject whaleObj =
             GameObject.FindGameObjectWithTag("Player");
 
@@ -100,17 +122,29 @@ public class FishingNet : MonoBehaviour
         }
 
         // Hide the warning
-        warningController?.HideNetWarning();
+        // warningController?.HideNetWarning();
 
         if (ownerBoat != null)
         {
             ownerBoat.NetDestroyed();
         }
+        // detach net from whale
+        // transform.SetParent(null);
+        
     }
 
     // Update is called once per frame
     void Update()
     {
+        if (isAttached && whaleTransform != null)
+        {
+            // Follow the whale smoothly
+            transform.position = Vector3.Lerp(
+                transform.position,
+                whaleTransform.position,
+                5f * Time.deltaTime
+            );
+        }
         
     }
 }

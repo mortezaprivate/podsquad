@@ -11,7 +11,8 @@ GameObject:
   - component: {fileID: 4136857832056689178}
   - component: {fileID: 7554624122542885285}
   - component: {fileID: 8236759021284527137}
-  m_Layer: 0
+  - component: {fileID: 1911956924272911846}
+  m_Layer: 8
   m_Name: Cube.011
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -92,6 +93,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &1911956924272911846
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1529084361768023604}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02749478, y: 0.021457188, z: 0.028148878}
+  m_Center: {x: 0.000031451138, y: 0.0041546724, z: -0.005523881}
 --- !u!1 &3021775976635184375
 GameObject:
   m_ObjectHideFlags: 0
@@ -108,7 +130,7 @@ GameObject:
   - component: {fileID: 8242445902133950928}
   - component: {fileID: 2777562990358823348}
   - component: {fileID: -6981307112807346516}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: ShipVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -124,7 +146,7 @@ Transform:
   m_GameObject: {fileID: 3021775976635184375}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -46.03749, y: -12.914431, z: -189.9741}
+  m_LocalPosition: {x: -46.03749, y: -12.914431, z: -189.6}
   m_LocalScale: {x: 1.2, y: 1.2, z: 1.2}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -282,6 +304,11 @@ MonoBehaviour:
   minHearingDistance: 5
   maxVolume: 1
   affectsPodDisturbance: 1
+  affectsBabySeparation: 1
+  babyWhale: {fileID: 0}
+  babySeparationRequiredTime: 3.5
+  babySeparationDistance: 200
+  babySeparationAngle: -30
   podDisturbanceLevel: 0.6
 --- !u!82 &-6981307112807346516
 AudioSource:
@@ -389,7 +416,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5176213502243647269}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: WaveSpawnPoint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -422,7 +449,8 @@ GameObject:
   - component: {fileID: 8673338745276866828}
   - component: {fileID: 3160100772077336828}
   - component: {fileID: 5894318481725803546}
-  m_Layer: 0
+  - component: {fileID: 5236495185226213021}
+  m_Layer: 8
   m_Name: Cube.004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -506,6 +534,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &5236495185226213021
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6879420759875403728}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16875459, y: 0.08597134, z: 0.09657852}
+  m_Center: {x: -0.041487467, y: -0.00007437168, z: 0.10452869}
 --- !u!1 &8941984290424034482
 GameObject:
   m_ObjectHideFlags: 0
@@ -517,7 +566,8 @@ GameObject:
   - component: {fileID: 6249303329572803349}
   - component: {fileID: 2487892708003359066}
   - component: {fileID: 1338061365001917444}
-  m_Layer: 0
+  - component: {fileID: 4751203793856890574}
+  m_Layer: 8
   m_Name: Gear
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -600,3 +650,24 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &4751203793856890574
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8941984290424034482}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.5995525, y: 0.5064332, z: 1.8733687}
+  m_Center: {x: -0.25688195, y: -0.000000046315378, z: -0.83538914}

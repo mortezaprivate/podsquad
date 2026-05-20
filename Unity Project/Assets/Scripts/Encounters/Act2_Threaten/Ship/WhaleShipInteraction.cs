@@ -9,7 +9,7 @@ public class WhaleShipInteraction : MonoBehaviour
 
     private WhaleReactionController reaction;
     private float lastWaveContactTime = float.NegativeInfinity;
-    public float waveDamage = 0.5f;
+    public float waveDamage = 1.5f;
 
     // public WaveWarningUI warningUI;
 

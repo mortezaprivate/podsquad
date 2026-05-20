@@ -21,7 +21,7 @@ public class WhaleNetDetector : MonoBehaviour
         if (other.CompareTag("FishingNet"))
         {
             whaleMovement.speedMultiplier = slowMultiplier;
-            whaleHealth.TakeDamage(netDamage);
+            //whaleHealth.TakeDamage(netDamage);
 
             warningController.ShowNetWarning(
                 "WARNING! Fishing net damages your health - swim away!"
