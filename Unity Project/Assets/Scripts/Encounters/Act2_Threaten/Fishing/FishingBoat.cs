@@ -70,7 +70,7 @@ public class FishingBoat : MonoBehaviour
     */
     void SpawnNet()
     {
-        Debug.Log("Spawning Net");
+        // Debug.Log("Spawning Net");
         Vector3 randomOffset = new Vector3(
             Random.Range(-spawnRadius, spawnRadius),
             0,

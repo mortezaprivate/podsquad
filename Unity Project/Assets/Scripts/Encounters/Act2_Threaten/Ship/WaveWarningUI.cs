@@ -21,8 +21,9 @@ public class WaveWarningUI : MonoBehaviour
         warningText.color = c;
     }
     
-    public void ShowWarning()
+    public void ShowWarning(string message)
     {
+        warningText.text = message;
         targetAlpha = 1f;
     }
 
