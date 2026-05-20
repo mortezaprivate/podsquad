@@ -84,6 +84,20 @@ AudioMixerEffectController:
   m_SendTarget: {fileID: 0}
   m_EnableWetMix: 0
   m_Bypass: 0
+--- !u!244 &-2208925955296894717
+AudioMixerEffectController:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_EffectID: 6c07174c754996649b514ee4e6ea47f0
+  m_EffectName: Attenuation
+  m_MixLevel: 98e0f714fd6f7c94b8133ec0c530e546
+  m_Parameters: []
+  m_SendTarget: {fileID: 0}
+  m_EnableWetMix: 0
+  m_Bypass: 0
 --- !u!243 &-1451145133716884602
 AudioMixerGroupController:
   m_ObjectHideFlags: 0
@@ -97,6 +111,7 @@ AudioMixerGroupController:
   - {fileID: 7356696171716991217}
   - {fileID: -6311117429452948978}
   - {fileID: 7288699942209393229}
+  - {fileID: 918582887800476526}
   m_Volume: 1e0951e652d25f040811fbfde17ee8c1
   m_Pitch: 41f14e804a92172498c619c34cdb719c
   m_Send: 00000000000000000000000000000000
@@ -147,6 +162,7 @@ AudioMixerController:
     - c5bc86a03ed0a8d499061c4a84be8078
     - 71ea3375951e2994ea522f7f994fbc5e
     - 6d4b0b8541af64247ab7b89210369092
+    - 57158e744f39adb4ca60ee062eade202
     name: View
   m_CurrentViewIndex: 0
   m_TargetSnapshot: {fileID: 24500006}
@@ -197,6 +213,7 @@ AudioMixerSnapshotController:
   m_SnapshotID: b5ee59b4b61c8ec42a228a40d795e42b
   m_FloatValues:
     457624b3e6d874a4ba70a180d84b1423: 1800
+    46434376986623a4f8bc7c5bdc1398d2: 13
     afacfea66239ea34995ad55b50b2f94f: 1500
     81ce97a8ffcc34e48a7faab0c6564621: -5.7224774
     409812bc89c981648abbbae2353d2b52: -17
@@ -219,6 +236,25 @@ AudioMixerGroupController:
   - {fileID: -3334406387420709309}
   - {fileID: 6815821601993460948}
   - {fileID: 8346790282364431176}
+  m_UserColorIndex: 0
+  m_Mute: 0
+  m_Solo: 0
+  m_BypassEffects: 0
+--- !u!243 &918582887800476526
+AudioMixerGroupController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Oil Rig
+  m_AudioMixer: {fileID: 24100000}
+  m_GroupID: 57158e744f39adb4ca60ee062eade202
+  m_Children: []
+  m_Volume: 46434376986623a4f8bc7c5bdc1398d2
+  m_Pitch: 21b20c0b02f7dd945b9be91c3510677e
+  m_Send: 00000000000000000000000000000000
+  m_Effects:
+  - {fileID: -2208925955296894717}
   m_UserColorIndex: 0
   m_Mute: 0
   m_Solo: 0
