@@ -29,6 +29,12 @@ public class WhaleSonarHitReceiver : MonoBehaviour
     [Header("Baby Whale Disruption")]
     public BabyWhaleFollower babyWhale;
 
+    [Tooltip("How long the player must stay inside sonar range before the baby separates.")]
+    public float babySeparationRequiredTime = 3.5f;
+
+    private bool babyHasSeparated = false;
+    private Coroutine babySeparationRoutine;
+
 
     private bool hasShownFirstSonarHitNotification = false;
     private Coroutine flinchRoutine;
@@ -75,6 +81,8 @@ public class WhaleSonarHitReceiver : MonoBehaviour
             StopCoroutine(flinchRoutine);
 
         flinchRoutine = StartCoroutine(DoFlinch(submarinePosition));
+
+        TryStartBabySeparationCountdown(submarinePosition, maxRadius);
     }
 
     private void ApplyDamage(float damage)
@@ -166,20 +174,58 @@ public class WhaleSonarHitReceiver : MonoBehaviour
             Debug.LogWarning("No NotificationPopupController instance found.");
         }
 
-        StartCoroutine(SeparateBabyAfterDelay(3.5f));
     }
 
-    private IEnumerator SeparateBabyAfterDelay(float delay)
+    private void TryStartBabySeparationCountdown(Vector3 submarinePosition, float maxRadius)
     {
-        yield return new WaitForSeconds(delay);
+        if (babyHasSeparated)
+            return;
+
+        if (babySeparationRoutine != null)
+            return;
+
+        babySeparationRoutine = StartCoroutine(
+            SeparateBabyIfPlayerStaysInRange(submarinePosition, maxRadius)
+        );
+    }
+
+    private IEnumerator SeparateBabyIfPlayerStaysInRange(Vector3 submarinePosition, float maxRadius)
+    {
+        float timeInsideRange = 0f;
+
+        while (timeInsideRange < babySeparationRequiredTime)
+        {
+            float distance = GetXZDistance(transform.position, submarinePosition);
+
+            if (distance > maxRadius)
+            {
+                // Player escaped in time, so cancel this countdown.
+                babySeparationRoutine = null;
+                yield break;
+            }
+
+            timeInsideRange += Time.deltaTime;
+            yield return null;
+        }
 
         if (babyWhale != null)
         {
             babyWhale.SeparateBabyRelativeToWorldZ(200f, -30f);
+            babyHasSeparated = true;
         }
         else
         {
             Debug.LogWarning("No baby whale reference assigned.");
         }
+
+        babySeparationRoutine = null;
+    }
+
+    private float GetXZDistance(Vector3 a, Vector3 b)
+    {
+        Vector2 aXZ = new Vector2(a.x, a.z);
+        Vector2 bXZ = new Vector2(b.x, b.z);
+
+        return Vector2.Distance(aXZ, bXZ);
     }
 }

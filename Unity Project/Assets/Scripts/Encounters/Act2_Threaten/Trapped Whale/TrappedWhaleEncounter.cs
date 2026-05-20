@@ -143,8 +143,16 @@ public class TrappedWhaleEncounter : MonoBehaviour
         if (playerWhale == null)
             return;
 
-        float distanceToPlayer = Vector3.Distance(transform.position, playerWhale.position);
-        isBeingHelped = distanceToPlayer <= rescueInteractionRange;
+        Vector3 trappedPos = transform.position;
+        Vector3 playerPos = playerWhale.position;
+
+        // Ignore height so the whale keeps rising even if the player does not rise with it
+        trappedPos.y = 0f;
+        playerPos.y = 0f;
+
+        float horizontalDistanceToPlayer = Vector3.Distance(trappedPos, playerPos);
+
+        isBeingHelped = horizontalDistanceToPlayer <= rescueInteractionRange;
 
         if (isBeingHelped)
         {
