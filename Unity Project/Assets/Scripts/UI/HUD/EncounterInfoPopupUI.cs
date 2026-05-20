@@ -20,6 +20,26 @@ public class EncounterInfoPopupUI : MonoBehaviour
     public Vector2 expandedSize = new Vector2(430f, 320f);
     public Vector2 anchoredPosition = new Vector2(-48f, 62f);
 
+    [Header("Trigger Settings (Optional)")]
+    [Tooltip("If true, this component will act as a trigger zone itself. Requires a Trigger Collider.")]
+    public bool isTriggerZone = false;
+
+    [Tooltip("Optional. If empty, uses GameManager.playerWhale, Player tag, then WhaleMovement.")]
+    public GameObject playerWhaleOverride;
+
+    [Header("Popup Content (Trigger Mode)")]
+    public string displayName = "Encounter";
+
+    [TextArea(2, 4)]
+    public string description;
+
+    [TextArea(3, 8)]
+    public string educationalFact;
+
+    [Tooltip("Citation or URL shown in the popup details.")]
+    [TextArea(2, 5)]
+    public string dataSource;
+
     CanvasGroup canvasGroup;
     RectTransform panelRect;
     GameObject bodyGO;
@@ -37,11 +57,19 @@ public class EncounterInfoPopupUI : MonoBehaviour
     Sprite keySprite;
     Sprite warningSprite;
 
+    GameObject resolvedPlayerWhale;
+    int playerOverlapCount;
+    bool playerInside;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
     {
-        if (FindAnyObjectByType<EncounterInfoPopupUI>() != null)
-            return;
+        var instances = FindObjectsByType<EncounterInfoPopupUI>(FindObjectsSortMode.None);
+        foreach (var inst in instances)
+        {
+            if (!inst.isTriggerZone)
+                return;
+        }
 
         var go = new GameObject("_EncounterInfoPopupUI");
         DontDestroyOnLoad(go);
@@ -54,16 +82,43 @@ public class EncounterInfoPopupUI : MonoBehaviour
         HideInstant();
     }
 
+    void Start()
+    {
+        if (isTriggerZone)
+        {
+            resolvedPlayerWhale = ResolvePlayerWhale();
+            EnsureTriggerCollider();
+
+            // Ensure player has a Rigidbody (required for OnTriggerEnter)
+            if (resolvedPlayerWhale != null)
+            {
+                var rb = resolvedPlayerWhale.GetComponent<Rigidbody>();
+                if (rb == null)
+                {
+                    rb = resolvedPlayerWhale.AddComponent<Rigidbody>();
+                    rb.isKinematic = true;
+                    rb.useGravity = false;
+                }
+            }
+        }
+    }
+
     void OnEnable()
     {
-        EventBus.Subscribe<EncounterEnteredEvent>(OnEncounterEntered);
-        EventBus.Subscribe<EncounterExitedEvent>(OnEncounterExited);
+        if (!isTriggerZone)
+        {
+            EventBus.Subscribe<EncounterEnteredEvent>(OnEncounterEntered);
+            EventBus.Subscribe<EncounterExitedEvent>(OnEncounterExited);
+        }
     }
 
     void OnDisable()
     {
-        EventBus.Unsubscribe<EncounterEnteredEvent>(OnEncounterEntered);
-        EventBus.Unsubscribe<EncounterExitedEvent>(OnEncounterExited);
+        if (!isTriggerZone)
+        {
+            EventBus.Unsubscribe<EncounterEnteredEvent>(OnEncounterEntered);
+            EventBus.Unsubscribe<EncounterExitedEvent>(OnEncounterExited);
+        }
     }
 
     void Update()
@@ -79,6 +134,66 @@ public class EncounterInfoPopupUI : MonoBehaviour
                 Collapse();
             return;
         }
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        if (!isTriggerZone) return;
+        if (!IsPlayerWhale(other.gameObject)) return;
+
+        playerOverlapCount++;
+        if (playerInside) return;
+
+        playerInside = true;
+        ShowPopup();
+    }
+
+    void OnTriggerExit(Collider other)
+    {
+        if (!isTriggerZone) return;
+        if (!IsPlayerWhale(other.gameObject)) return;
+
+        playerOverlapCount = Mathf.Max(0, playerOverlapCount - 1);
+        if (playerOverlapCount > 0) return;
+
+        playerInside = false;
+        Hide();
+    }
+
+    void EnsureTriggerCollider()
+    {
+        var col = GetComponent<Collider>();
+        if (col != null)
+        {
+            col.isTrigger = true;
+        }
+        else
+        {
+            Debug.LogWarning($"[EncounterInfoPopupUI] '{gameObject.name}' is set to Trigger Zone mode but has no Collider component!");
+        }
+    }
+
+    GameObject ResolvePlayerWhale()
+    {
+        if (playerWhaleOverride != null) return playerWhaleOverride;
+        if (GameManager.Instance != null && GameManager.Instance.playerWhale != null) return GameManager.Instance.playerWhale;
+        var tagged = GameObject.FindGameObjectWithTag("Player");
+        if (tagged != null) return tagged;
+        var movement = FindFirstObjectByType<WhaleMovement>();
+        return movement != null ? movement.gameObject : null;
+    }
+
+    bool IsPlayerWhale(GameObject obj)
+    {
+        if (resolvedPlayerWhale == null)
+            resolvedPlayerWhale = ResolvePlayerWhale();
+
+        if (resolvedPlayerWhale == null)
+            return false;
+
+        return obj == resolvedPlayerWhale
+            || obj.transform.parent?.gameObject == resolvedPlayerWhale
+            || obj.transform.root.gameObject == resolvedPlayerWhale;
     }
 
     void OnEncounterEntered(EncounterEnteredEvent evt)
@@ -102,29 +217,46 @@ public class EncounterInfoPopupUI : MonoBehaviour
             Hide();
     }
 
-    string BuildBodyText(EncounterEnteredEvent evt)
+    void ShowPopup()
     {
-        string description = EscapeRichText(evt.description);
-        string fact = EscapeRichText(string.IsNullOrWhiteSpace(evt.educationalFact)
-            ? evt.description
-            : evt.educationalFact);
+        titleTMP.text = string.IsNullOrWhiteSpace(displayName) ? "Encounter" : displayName;
+        bodyTMP.text = BuildBodyText(displayName, description, educationalFact, dataSource);
+        SetPromptAction(ExpandActionLabel);
 
-        if (string.IsNullOrWhiteSpace(fact))
-            fact = "This encounter can affect whale movement and behaviour.";
+        isExpanded = false;
+        isShowing = true;
 
-        string text = fact;
+        bodyGO.SetActive(false);
+        SetPanelSize(collapsedSize);
+        FadeTo(1f, fadeInDuration);
+    }
 
-        if (!string.IsNullOrWhiteSpace(description) && description != fact)
-            text = description + "\n\n" + fact;
+    string BuildBodyText(string name, string desc, string fact, string src)
+    {
+        string escapedDesc = EscapeRichText(desc);
+        string escapedFact = EscapeRichText(string.IsNullOrWhiteSpace(fact) ? desc : fact);
 
-        if (!string.IsNullOrWhiteSpace(evt.dataSource))
+        if (string.IsNullOrWhiteSpace(escapedFact))
+            escapedFact = "This encounter can affect whale movement and behaviour.";
+
+        string text = escapedFact;
+
+        if (!string.IsNullOrWhiteSpace(escapedDesc) && escapedDesc != escapedFact)
+            text = escapedDesc + "\n\n" + escapedFact;
+
+        if (!string.IsNullOrWhiteSpace(src))
         {
             text += "\n\n<size=16><color=#B6C5C9>Source: ";
-            text += EscapeRichText(evt.dataSource);
+            text += EscapeRichText(src);
             text += "</color></size>";
         }
 
         return text;
+    }
+
+    string BuildBodyText(EncounterEnteredEvent evt)
+    {
+        return BuildBodyText(evt.displayName, evt.description, evt.educationalFact, evt.dataSource);
     }
 
     void Expand()

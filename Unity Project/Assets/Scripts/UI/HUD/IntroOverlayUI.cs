@@ -240,11 +240,13 @@ public class IntroOverlayUI : MonoBehaviour
 
         // Control lines
         CreateControlLine(controlsPanelGO.transform, "WASD",  "Swim");
-        CreateControlLine(controlsPanelGO.transform, "Mouse", "Look");
+        CreateControlLine(controlsPanelGO.transform, "Mouse", "move cursor");
         CreateControlLine(controlsPanelGO.transform, "E",     "Call");
+        CreateControlLine(controlsPanelGO.transform, "F",     "Call to baby");
         CreateControlLine(controlsPanelGO.transform, "Shift", "Sprint");
         CreateControlLine(controlsPanelGO.transform, "Control", "Dive");
         CreateControlLine(controlsPanelGO.transform, "Space", "Ascend");
+        CreateControlLine(controlsPanelGO.transform, "M",     "Expand map");
 
 
         // Spacer

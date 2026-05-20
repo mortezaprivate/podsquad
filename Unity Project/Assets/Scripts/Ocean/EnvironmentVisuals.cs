@@ -59,20 +59,25 @@ public class EnvironmentVisuals : MonoBehaviour
     [SerializeField] private Color baselineFogDeep = new Color(0.01f, 0.02f, 0.04f, 1f);
     [SerializeField] private Color baselineFogSurface = new Color(0.70f, 0.70f, 0.72f, 1f);
     [SerializeField] private float baselineSurfaceFogDensity = 0.0073f;
-    [SerializeField] private float baselineUnderwaterShallowFogDensity = 0.018f;
-    [SerializeField] private float baselineUnderwaterDeepFogDensity = 0.035f;
-    [SerializeField] private float baselineUnderwaterFarClip = 220f;
+    [SerializeField] private float baselineUnderwaterShallowFogDensity = 0.012f;
+    [SerializeField] private float baselineUnderwaterDeepFogDensity = 0.022f;
+    [SerializeField] private float baselineUnderwaterFarClip = 420f;
 
     [Header("Late-Region Underwater Fog")]
     [Tooltip("1-based region index where underwater fog begins reducing.")]
     [SerializeField] private float reducedUnderwaterFogStartRegion = 4f;
-    [SerializeField] private float reducedUnderwaterShallowFogDensity = 0.004f;
-    [SerializeField] private float reducedUnderwaterDeepFogDensity = 0.010f;
+    [SerializeField] private float reducedUnderwaterShallowFogDensity = 0.003f;
+    [SerializeField] private float reducedUnderwaterDeepFogDensity = 0.007f;
 
     [Header("Region 5 Underwater Visibility")]
-    [SerializeField] private float regionFiveUnderwaterFarClip = 800f;
-    [SerializeField] private float regionFiveShallowFogDensity = 0.0012f;
-    [SerializeField] private float regionFiveDeepFogDensity = 0.0035f;
+    [SerializeField] private float regionFiveUnderwaterFarClip = 900f;
+    [SerializeField] private float regionFiveShallowFogDensity = 0.0008f;
+    [SerializeField] private float regionFiveDeepFogDensity = 0.0025f;
+
+    [Header("Underwater Visibility")]
+    [Range(0.25f, 1f)] [SerializeField] private float underwaterFogDensityMultiplier = 0.75f;
+    [Range(0.25f, 1f)] [SerializeField] private float underwaterTintAlphaMultiplier = 0.55f;
+    [Range(0.25f, 1f)] [SerializeField] private float underwaterVolumeAlphaMultiplier = 0.55f;
 
     [Header("Above-Water Ocean Haze")]
     [Tooltip("Base opacity of the ocean surface before depth-based haze is added.")]
@@ -291,6 +296,9 @@ public class EnvironmentVisuals : MonoBehaviour
                 regionFiveT
             );
 
+            shallowFogDensity *= underwaterFogDensityMultiplier;
+            deepFogDensity *= underwaterFogDensityMultiplier;
+
             underwaterDepth.SetFogSettings(
                 baselineFogShallow,
                 baselineFogDeep,
@@ -311,16 +319,16 @@ public class EnvironmentVisuals : MonoBehaviour
 
         if (underwaterEffect != null)
         {
-            underwaterEffect.shallowTint = v.tintShallow;
-            underwaterEffect.deepTint = v.tintDeep;
+            underwaterEffect.shallowTint = ScaleAlpha(v.tintShallow, underwaterTintAlphaMultiplier);
+            underwaterEffect.deepTint = ScaleAlpha(v.tintDeep, underwaterTintAlphaMultiplier);
         }
 
         TryGrabVolumeMaterial();
 
         if (volumeMat != null)
         {
-            volumeMat.SetColor(ShallowColorId, v.volumeShallow);
-            volumeMat.SetColor(DeepColorId, v.volumeDeep);
+            volumeMat.SetColor(ShallowColorId, ScaleAlpha(v.volumeShallow, underwaterVolumeAlphaMultiplier));
+            volumeMat.SetColor(DeepColorId, ScaleAlpha(v.volumeDeep, underwaterVolumeAlphaMultiplier));
             volumeMat.SetFloat(CausticStrengthId, v.causticStrength);
             volumeMat.SetFloat(ShaftStrengthId, v.shaftStrength);
         }
@@ -351,6 +359,12 @@ public class EnvironmentVisuals : MonoBehaviour
         baselineFogDeep = regionOne.fogDeep;
         baselineFogSurface = regionOne.fogSurface;
         baselineSurfaceFogDensity = regionOne.fogDensity;
+    }
+
+    private static Color ScaleAlpha(Color color, float multiplier)
+    {
+        color.a = Mathf.Clamp01(color.a * multiplier);
+        return color;
     }
 
     // ── Volume material lazy-grab ──────────────────────────────────────────────

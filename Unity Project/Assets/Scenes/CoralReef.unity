@@ -1160,9 +1160,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnderwaterDepth
   waterLevel: 0
   whale: {fileID: 1759643920}
+  surfaceFarClip: 900
+  underwaterFarClip: 420
   surfaceFogColor: {r: 0.7, g: 0.7, b: 0.72, a: 1}
+  surfaceFogDensity: 0.0073
   shallowFogColor: {r: 0.22, g: 0.42, b: 0.56, a: 1}
   deepFogColor: {r: 0.01, g: 0.02, b: 0.04, a: 1}
+  shallowFogDensity: 0.012
+  deepFogDensity: 0.022
   maxDepth: 40
   postProcessingVolume: {fileID: 296047148}
   surfacePostProcessing: {fileID: 11400000, guid: 5eb4bc16a5c2648759284310b72c2904, type: 2}
@@ -1180,8 +1185,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UnderwaterEffect
   ocean: {fileID: 1233693493}
-  shallowTint: {r: 0.04, g: 0.22, b: 0.32, a: 0.18}
-  deepTint: {r: 0, g: 0.04, b: 0.1, a: 0.8}
+  shallowTint: {r: 0.04, g: 0.22, b: 0.32, a: 0.1}
+  deepTint: {r: 0, g: 0.04, b: 0.1, a: 0.44}
   maxTintDepth: 25
   transitionSpeed: 4
   volumeWidth: 1000

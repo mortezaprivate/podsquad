@@ -180,6 +180,10 @@ public class MinimapUI : MonoBehaviour
         smallAnchorMax = panelRect.anchorMax;
         smallOffsetMin = panelRect.offsetMin;
         smallOffsetMax = panelRect.offsetMax;
+        panelCanvas = GetComponent<Canvas>();
+        if (panelCanvas == null)
+            panelCanvas = gameObject.AddComponent<Canvas>();
+        panelCanvas.overrideSorting = false;
 
         if (mapImage == null) return;
         mapRect = mapImage.rectTransform;
@@ -234,8 +238,11 @@ public class MinimapUI : MonoBehaviour
     [SerializeField] float expandedPadding = 40f;
     [Tooltip("Animation speed for expanding/collapsing")]
     [SerializeField] float expandSpeed = 5f;
+    [Tooltip("Sorting order used while the expanded minimap overlaps popup UI.")]
+    [SerializeField] int expandedSortingOrder = 230;
 
     RectTransform panelRect;
+    Canvas panelCanvas;
     Vector2 smallAnchorMin;
     Vector2 smallAnchorMax;
     Vector2 smallOffsetMin;
@@ -419,6 +426,7 @@ public class MinimapUI : MonoBehaviour
         float targetProgress = isZoomedOut ? 1f : 0f;
         expandProgress = Mathf.MoveTowards(expandProgress, targetProgress, expandSpeed * Time.deltaTime);
         float t = Mathf.SmoothStep(0f, 1f, expandProgress);
+        UpdateExpandedSorting(t);
 
         Vector2 largeAnchorMin = new Vector2(1, 0);
         Vector2 largeAnchorMax = new Vector2(1, 1);
@@ -529,6 +537,17 @@ public class MinimapUI : MonoBehaviour
         }
         var s = whaleAnimFrames[m_animFrame];
         if (s != null && m_markerImage.sprite != s) m_markerImage.sprite = s;
+    }
+
+    void UpdateExpandedSorting(float expandedT)
+    {
+        if (panelCanvas == null)
+            return;
+
+        bool shouldRaise = expandedT > 0.01f;
+        panelCanvas.overrideSorting = shouldRaise;
+        if (shouldRaise)
+            panelCanvas.sortingOrder = expandedSortingOrder;
     }
 
     // ─────────────────────────────────────────────────────── Overlay layout ───

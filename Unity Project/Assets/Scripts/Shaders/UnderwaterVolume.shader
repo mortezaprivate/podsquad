@@ -3,8 +3,8 @@ Shader "Custom/UnderwaterVolume"
     Properties
     {
         [Header(Water Color)]
-        _ShallowColor   ("Shallow Color",       Color)       = (0.05, 0.40, 0.50, 0.25)
-        _DeepColor      ("Deep Color",           Color)       = (0.00, 0.06, 0.18, 0.90)
+        _ShallowColor   ("Shallow Color",       Color)       = (0.05, 0.40, 0.50, 0.14)
+        _DeepColor      ("Deep Color",           Color)       = (0.00, 0.06, 0.18, 0.50)
         _SurfaceY       ("Surface Y",            Float)       = 0
         _MaxDepth       ("Max Depth",            Float)       = 30
 
