@@ -5,8 +5,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Controls overlay toggled via Tab. Shows a brief "Tab — Controls" hint
-/// after gameplay starts, then auto-hides. Player can toggle at any time.
+/// Controls overlay toggled via Tab. A persistent "Tab — Controls" hint
+/// is always visible on the left side during gameplay.
 ///
 /// Scene Setup:
 ///   Attach to GameManager. No Canvas or prefab setup needed.
@@ -14,11 +14,6 @@ using UnityEngine.UI;
 public class IntroOverlayUI : MonoBehaviour
 {
     [Header("Timing")]
-    [Tooltip("Seconds after gameplay starts before the hint appears.")]
-    public float hintDelay = 8f;
-
-    [Tooltip("Seconds the hint stays visible before auto-hiding.")]
-    public float hintDuration = 4f;
 
     [Tooltip("Seconds to fade in.")]
     public float fadeInDuration = 0.15f;
@@ -47,13 +42,13 @@ public class IntroOverlayUI : MonoBehaviour
     Canvas      canvas;
     CanvasGroup canvasGroup;
 
-    // Hint text element (shown briefly, then replaced by full controls on toggle)
-    GameObject  hintGO;
     GameObject  controlsPanelGO;
 
+    // Permanent small hint always visible during gameplay
+    GameObject     persistentHintGO;
+    CanvasGroup    persistentHintCG;
+
     bool isVisible = false;
-    bool hintShown = false;
-    bool showingHint = false;
     Coroutine fadeRoutine;
 
     // ── Lifecycle ──────────────────────────────────────────────────────────────
@@ -64,8 +59,10 @@ public class IntroOverlayUI : MonoBehaviour
         canvasGroup.alpha = 0f;
         isVisible = false;
 
-        // Start hidden — show hint after gameplay begins
-        StartCoroutine(WaitThenShowHint());
+        // Persistent hint starts hidden, fades in with gameplay
+        if (persistentHintCG != null) persistentHintCG.alpha = 0f;
+
+        StartCoroutine(WaitForGameplayThenShowPersistentHint());
     }
 
     void Update()
@@ -78,7 +75,7 @@ public class IntroOverlayUI : MonoBehaviour
 
         if (Keyboard.current.tabKey.wasPressedThisFrame)
         {
-            if (isVisible && !showingHint)
+            if (isVisible)
                 Hide();
             else
                 ShowControls();
@@ -92,11 +89,11 @@ public class IntroOverlayUI : MonoBehaviour
     {
         if (isVisible) return;
         isVisible = true;
-        showingHint = false;
 
-        // Switch to full controls view
-        if (hintGO != null) hintGO.SetActive(false);
         if (controlsPanelGO != null) controlsPanelGO.SetActive(true);
+
+        // Dim persistent hint while full panel is open
+        if (persistentHintCG != null) persistentHintCG.alpha = 0.15f;
 
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
         fadeRoutine = StartCoroutine(FadeTo(1f, fadeInDuration));
@@ -106,54 +103,25 @@ public class IntroOverlayUI : MonoBehaviour
     {
         if (!isVisible) return;
         isVisible = false;
-        showingHint = false;
+
+        // Restore persistent hint visibility
+        if (persistentHintCG != null) persistentHintCG.alpha = 0.35f;
 
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
         fadeRoutine = StartCoroutine(FadeTo(0f, fadeOutDuration));
     }
 
-    /// <summary>Show just the "Tab — Controls" hint briefly.</summary>
-    void ShowHint()
-    {
-        if (hintGO != null) hintGO.SetActive(true);
-        if (controlsPanelGO != null) controlsPanelGO.SetActive(false);
-
-        isVisible = true;
-        showingHint = true;
-        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
-        fadeRoutine = StartCoroutine(FadeTo(1f, fadeInDuration));
-    }
-
-    void HideHint()
-    {
-        if (fadeRoutine != null) StopCoroutine(fadeRoutine);
-        fadeRoutine = StartCoroutine(FadeHintOut());
-    }
-
     // ── Animation ──────────────────────────────────────────────────────────────
 
-    IEnumerator WaitThenShowHint()
+    IEnumerator WaitForGameplayThenShowPersistentHint()
     {
         // Wait until gameplay has started
         while (GameManager.Instance == null || GameManager.Instance.state != GameState.Playing)
             yield return null;
 
-        yield return new WaitForSeconds(hintDelay);
-
-        if (!hintShown)
-        {
-            hintShown = true;
-            ShowHint();
-            yield return new WaitForSeconds(hintDuration);
-            HideHint();
-        }
-    }
-
-    IEnumerator FadeHintOut()
-    {
-        yield return FadeTo(0f, fadeOutDuration);
-        isVisible = false;
-        showingHint = false;
+        // Fade in the persistent hint once gameplay begins
+        if (persistentHintCG != null)
+            StartCoroutine(FadeCanvasGroup(persistentHintCG, 0f, 0.35f, 1f));
     }
 
     IEnumerator FadeTo(float targetAlpha, float duration)
@@ -168,6 +136,18 @@ public class IntroOverlayUI : MonoBehaviour
             yield return null;
         }
         canvasGroup.alpha = targetAlpha;
+    }
+
+    IEnumerator FadeCanvasGroup(CanvasGroup cg, float from, float to, float duration)
+    {
+        float t = 0f;
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            cg.alpha = Mathf.Lerp(from, to, Mathf.Clamp01(t / duration));
+            yield return null;
+        }
+        cg.alpha = to;
     }
 
     // ── UI Construction ────────────────────────────────────────────────────────
@@ -191,33 +171,6 @@ public class IntroOverlayUI : MonoBehaviour
         canvasGroup = canvasGO.AddComponent<CanvasGroup>();
         canvasGroup.interactable   = false;
         canvasGroup.blocksRaycasts = false;
-
-        // ── "Tab — Controls" hint (shown briefly) ──
-        hintGO = new GameObject("TabHint");
-        hintGO.transform.SetParent(canvasGO.transform, false);
-
-        var hintRect = hintGO.AddComponent<RectTransform>();
-        hintRect.anchorMin = new Vector2(1f, 0f);
-        hintRect.anchorMax = new Vector2(1f, 0f);
-        hintRect.pivot     = new Vector2(1f, 0f);
-        hintRect.anchoredPosition = new Vector2(-30f, 30f);
-        hintRect.sizeDelta = new Vector2(300f, 40f);
-
-        var hintTMP = hintGO.AddComponent<TextMeshProUGUI>();
-        string hintKeyHex  = ColorUtility.ToHtmlStringRGBA(keyColor);
-        string hintActHex  = ColorUtility.ToHtmlStringRGBA(new Color(1f, 1f, 1f, 0.5f));
-        hintTMP.text = $"<color=#{hintActHex}>Press</color> " +
-                       $"<color=#{hintKeyHex}><b>Tab</b></color> " +
-                       $"<color=#{hintActHex}>to view controls</color>";
-        hintTMP.fontSize  = controlsFontSize * 0.85f;
-        hintTMP.alignment = TextAlignmentOptions.Right;
-        hintTMP.textWrappingMode = TextWrappingModes.NoWrap;
-        hintTMP.richText  = true;
-        hintTMP.raycastTarget = false;
-        hintTMP.characterSpacing = 4f;
-        ApplyDropShadow(hintTMP);
-
-        hintGO.SetActive(false); // starts hidden
 
         // ── Full controls panel ──
         controlsPanelGO = new GameObject("ControlsPanel");
@@ -260,6 +213,57 @@ public class IntroOverlayUI : MonoBehaviour
             goalFontSize, goalColor, FontStyles.Italic, TextAlignmentOptions.Right);
 
         controlsPanelGO.SetActive(false); // starts hidden
+
+        // ── Persistent "Tab — Controls" hint (always visible during gameplay) ──
+        BuildPersistentHint();
+    }
+
+    void BuildPersistentHint()
+    {
+        // Separate canvas so the overlay's CanvasGroup (alpha 0) doesn't hide this
+        var hintCanvasGO = new GameObject("_PersistentTabHintCanvas");
+        hintCanvasGO.transform.SetParent(transform, false);
+
+        var hintCanvas = hintCanvasGO.AddComponent<Canvas>();
+        hintCanvas.renderMode  = RenderMode.ScreenSpaceOverlay;
+        hintCanvas.sortingOrder = 189; // just below the controls overlay (190)
+
+        var scaler = hintCanvasGO.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode        = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight  = 0.5f;
+
+        persistentHintGO = new GameObject("PersistentTabHint");
+        persistentHintGO.transform.SetParent(hintCanvasGO.transform, false);
+
+        var rect = persistentHintGO.AddComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0f, 0.5f);
+        rect.anchorMax = new Vector2(0f, 0.5f);
+        rect.pivot     = new Vector2(0f, 0.5f);
+        rect.anchoredPosition = new Vector2(20f, 0f);
+        rect.sizeDelta = new Vector2(220f, 30f);
+
+        // Own CanvasGroup for independent fade control
+        persistentHintCG = hintCanvasGO.AddComponent<CanvasGroup>();
+        persistentHintCG.interactable   = false;
+        persistentHintCG.blocksRaycasts = false;
+        persistentHintCG.alpha          = 0f; // faded in by WaitForGameplayThenShowPersistentHint
+
+        var tmp = persistentHintGO.AddComponent<TextMeshProUGUI>();
+        string kHex = ColorUtility.ToHtmlStringRGBA(keyColor);
+        string aHex = ColorUtility.ToHtmlStringRGBA(actionColor);
+        string bracketHex = ColorUtility.ToHtmlStringRGBA(dashColor);
+        tmp.text = $"<color=#{bracketHex}>[</color> " +
+                   $"<color=#{kHex}><b>Tab</b></color>" +
+                   $" <color=#{bracketHex}>]</color>  " +
+                   $"<color=#{aHex}>Controls</color>";
+        tmp.fontSize  = controlsFontSize * 0.8f;
+        tmp.alignment = TextAlignmentOptions.Left;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.richText  = true;
+        tmp.raycastTarget = false;
+        tmp.characterSpacing = 3f;
+        ApplyDropShadow(tmp);
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────────

@@ -143,8 +143,6 @@ public class Ship : MonoBehaviour
         shipAudio.volume = targetVolume;
 
         GameManager.Instance?.AddBoatNoiseContribution(targetVolume);
-
-        Debug.Log($"Ship audio distance={distance:F1}, volume={targetVolume:F2}, playerWhale={playerWhale.name}");
     }
 
     void UpdatePodDisturbance()
