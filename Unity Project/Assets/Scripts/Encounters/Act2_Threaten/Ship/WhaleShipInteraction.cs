@@ -1,5 +1,6 @@
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Playables;
 
 public class WhaleShipInteraction : MonoBehaviour
 {
@@ -10,7 +11,7 @@ public class WhaleShipInteraction : MonoBehaviour
     private float lastWaveContactTime = float.NegativeInfinity;
     public float waveDamage = 0.5f;
 
-    public WaveWarningUI warningUI;
+    // public WaveWarningUI warningUI;
 
     void Awake()
     {
@@ -53,7 +54,7 @@ public class WhaleShipInteraction : MonoBehaviour
         if (Time.time - lastWaveContactTime > waveContactGracePeriod)
         {
             reaction?.StopContinuousReaction();
-            warningUI?.HideWarning(); // red flash to stop
+            // warningUI?.HideWarning(); // red flash to stop
         }
     }
 
@@ -66,6 +67,10 @@ public class WhaleShipInteraction : MonoBehaviour
     {
         lastWaveContactTime = Time.time;
         reaction?.StartContinuousReaction();
-        warningUI?.ShowWarning("WARNING! Ship and its wave is damaging your health - swim away!"); // red flash to begin
+        // warningUI?.ShowWarning("WARNING! Ship and its wave is damaging your health - swim away!"); // red flash to begin
+        NotificationPopupController.Instance.Show(
+            "The ship and its wave is hurting you - swim away!",
+            1f
+        );
     }
 }
