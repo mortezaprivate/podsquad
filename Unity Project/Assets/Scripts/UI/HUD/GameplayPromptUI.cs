@@ -167,7 +167,7 @@ public class GameplayPromptUI : MonoBehaviour
         yield return ShowKeyPromptUntil("Mouse", "Look around", HasLookInput, false, actionPromptTimeout);
         yield return new WaitForSeconds(pauseBetweenPrompts);
 
-        yield return ShowKeyPromptUntil("F", "Ping your calf", HasCalfPingInput, false, actionPromptTimeout, 1.5f);
+        yield return ShowKeyPromptUntil("F", "Whisper to your calf", HasCalfPingInput, false, actionPromptTimeout, 1.5f);
         yield return new WaitForSeconds(pauseBetweenPrompts);
 
         if (!callShown)
@@ -196,7 +196,7 @@ public class GameplayPromptUI : MonoBehaviour
 
         callShown = true;
         StopActivePrompt();
-        activePrompt = StartCoroutine(ShowKeyPromptUntil("E", "Ping other whales", HasPingInputOrEvent, false, actionPromptTimeout));
+        activePrompt = StartCoroutine(ShowKeyPromptUntil("E", "Call to other whales", HasPingInputOrEvent, false, actionPromptTimeout));
     }
 
     public void ShowOxygenPrompt()
@@ -284,7 +284,7 @@ public class GameplayPromptUI : MonoBehaviour
         whaleResponseReceived = false;
         hasWhaleResponseOrigin = false;
 
-        ShowKeyPrompt("E", "Ping other whales", false);
+        ShowKeyPrompt("E", "Call to other whales", false);
         yield return FadePromptIn();
 
         bool didPing = false;
@@ -304,7 +304,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (didPing)
             yield return FlashKeyPrompt();
 
-        SetKeyActionText("Find the reply on the compass");
+        SetKeyActionText("Find the response on the compass");
         SetCompassFocusVisible(true);
         AnimateCompassGuide();
 
