@@ -13,6 +13,8 @@ public class FishingBoat : MonoBehaviour
     public int maxNets = 500;
     private int currentNets = 0;
 
+    public float minDepth = -50f;
+    public float maxDepth = 0f;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
@@ -74,10 +76,11 @@ public class FishingBoat : MonoBehaviour
             0,
             Random.Range(-spawnRadius, spawnRadius)
         );
+        float depth = Random.Range(minDepth, maxDepth);
 
         Vector3 spawnPos = new Vector3(
             transform.position.x + randomOffset.x,
-            0f,
+            depth,
             transform.position.z + randomOffset.z
         );
 

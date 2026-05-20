@@ -1,0 +1,132 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8056829558234192547
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7217289092458231412}
+  - component: {fileID: 5063452068773485373}
+  - component: {fileID: 7768495457371575278}
+  - component: {fileID: 7966215316106067008}
+  - component: {fileID: 1941505232350342443}
+  - component: {fileID: 7221343999005776865}
+  m_Layer: 0
+  m_Name: TheFishingNet
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7217289092458231412
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8056829558234192547}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.22993, y: 5.39772, z: 2742.9705}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5063452068773485373
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8056829558234192547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b19cf18a4e015ec4bb06755d074e1adb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DrapedNetVisual
+  width: 7
+  length: 10
+  archHeight: 1.2
+  sagAmount: 0.8
+  sideDropAmount: 1.4
+  lengthLineCount: 7
+  widthLineCount: 9
+  pointsPerLine: 16
+  wobbleAmount: 0.25
+  edgeWobbleAmount: 0.45
+  lineMaterial: {fileID: 0}
+  lineColor: {r: 0.12, g: 0.14, b: 0.13, a: 0.85}
+  lineWidth: 0.055
+  rebuildOnStart: 1
+--- !u!114 &7768495457371575278
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8056829558234192547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 648cff09ec86649439e2774de87f18a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NetSwayAnimator
+  swayAmount: 0.12
+  swaySpeed: 0.9
+  verticalSwayAmount: 0.08
+  verticalSwaySpeed: 1.1
+  waveSpacing: 0.7
+  linePhaseOffset: 0.4
+--- !u!65 &7966215316106067008
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8056829558234192547}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1941505232350342443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8056829558234192547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02a94912487cda64ba6e83116bd7aebb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FishingNet
+  ownerBoat: {fileID: 0}
+  slowMultiplier: 0.5
+  damagePerTick: 5
+  lifeTime: 12
+--- !u!114 &7221343999005776865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8056829558234192547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60edc583819baa545b0a7a47b43ca0db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AutoNetCollider
+  visual: {fileID: 0}
