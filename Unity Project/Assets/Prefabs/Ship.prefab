@@ -165,7 +165,7 @@ MonoBehaviour:
   affectsPodDisturbance: 1
   affectsBabySeparation: 1
   babyWhale: {fileID: 0}
-  babySeparationRequiredTime: 4
+  babySeparationRequiredTime: 12
   babySeparationDistance: 170
   babySeparationAngle: 30
   podDisturbanceLevel: 0.6

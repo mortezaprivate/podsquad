@@ -14,6 +14,8 @@ public class WhaleHealth : MonoBehaviour
     public Image healthBarUI;
     private float maxBarWidth;
 
+    private bool hasShownFirstDamagePopup = false;
+
     private GameManager gameManager;
 
     [Header("Screen Feedback")]
@@ -46,6 +48,8 @@ public class WhaleHealth : MonoBehaviour
 
         // Record time when damage was taken
         lastDamageTime = Time.time;
+
+        ShowFirstDamagePopup();
 
         currentHealth -= damage;
 
@@ -138,6 +142,22 @@ public class WhaleHealth : MonoBehaviour
         {
             gameManager.SetState(GameState.GameOver);
             Debug.Log("Whale has died from sonar!");
+        }
+    }
+
+    private void ShowFirstDamagePopup()
+    {
+        if (hasShownFirstDamagePopup)
+            return;
+
+        hasShownFirstDamagePopup = true;
+
+        if (NotificationPopupController.Instance != null)
+        {
+            NotificationPopupController.Instance.Show(
+                "You are hurt! Avoid rubbish, ships and other hazards to survive.",
+                3f
+            );
         }
     }
 }
