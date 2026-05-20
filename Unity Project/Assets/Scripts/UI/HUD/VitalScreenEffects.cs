@@ -30,19 +30,19 @@ public class VitalScreenEffects : MonoBehaviour
         float targetAlpha = 0f;
         float flashSpeed = 0f;
 
-        if (oxygenPercent <= 0.7f)
+        if (oxygenPercent <= 0.4f)
         {
-            if (oxygenPercent > 0.5f)
+            if (oxygenPercent > 0.3f)
             {
                 targetAlpha = 0.4f;
                 flashSpeed = 5f;
             }
-            else if (oxygenPercent > 0.3f)
+            else if (oxygenPercent > 0.2f)
             {
                 targetAlpha = 0.6f;
                 flashSpeed = 7f;
             }
-            else if (oxygenPercent > 0.2f)
+            else if (oxygenPercent > 0.15f)
             {
                 targetAlpha = 0.7f;
                 flashSpeed = 9f;
