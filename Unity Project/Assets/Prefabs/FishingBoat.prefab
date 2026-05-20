@@ -112,6 +112,6 @@ MonoBehaviour:
   minSpawnTime: 0
   maxSpawnTime: 0.5
   spawnRadius: 250
-  maxNets: 500
+  maxNets: 7
   minDepth: -50
   maxDepth: 0
