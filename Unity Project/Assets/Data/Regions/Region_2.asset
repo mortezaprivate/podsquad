@@ -33,3 +33,4 @@ MonoBehaviour:
   enableParticles: 1
   particleColor: {r: 0.66, g: 0.72, b: 0.58, a: 0.28}
   particleRate: 12
+  pollutionLevel: 0.6

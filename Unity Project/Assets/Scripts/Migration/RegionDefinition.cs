@@ -34,4 +34,7 @@ public class RegionDefinition : ScriptableObject
     public bool enableParticles = false;
     public Color particleColor = new Color(0.60f, 0.55f, 0.30f, 0.40f);
     public float particleRate = 0f;
+
+    [Header("Pollution Level")]
+    [Range(0f, 1f)] public float pollutionLevel = 0f;
 }

@@ -31,5 +31,6 @@ MonoBehaviour:
   shaftStrength: 0.1
   fogDensity: 0.0073
   enableParticles: 1
-  particleColor: {r: 0.50, g: 0.62, b: 0.52, a: 0.38}
+  particleColor: {r: 0.5, g: 0.62, b: 0.52, a: 0.38}
   particleRate: 24
+  pollutionLevel: 0.1
