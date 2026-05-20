@@ -18,6 +18,9 @@ public class EncounterPopupTrigger : MonoBehaviour
     [TextArea(3, 8)]
     public string educationalFact;
 
+    [Header("Source")]
+    [Tooltip("Citation or URL shown in the popup details.")]
+    [TextArea(2, 5)]
     public string dataSource;
     public bool isForced;
 

@@ -88,6 +88,7 @@ public class CompassBarUI : MonoBehaviour
     TextMeshProUGUI[] m_whaleTargetGuideArrowLabels;
 
     bool m_hasWhaleTarget;
+    bool m_whaleTargetGuideSuppressed;
     Vector3 m_whaleTargetWorldPosition;
     float m_whaleTargetTimer;
     float m_whaleTargetFlashTimer;
@@ -283,6 +284,7 @@ public class CompassBarUI : MonoBehaviour
     {
         m_whaleTargetWorldPosition = worldPosition;
         m_hasWhaleTarget = true;
+        m_whaleTargetGuideSuppressed = false;
         m_whaleTargetTimer = whaleTargetVisibleSeconds;
         m_whaleTargetFlashTimer = 1f;
 
@@ -295,6 +297,7 @@ public class CompassBarUI : MonoBehaviour
     public void ClearWhaleTarget()
     {
         m_hasWhaleTarget = false;
+        m_whaleTargetGuideSuppressed = false;
         m_whaleTargetTimer = 0f;
         m_whaleTargetFlashTimer = 0f;
 
@@ -304,6 +307,12 @@ public class CompassBarUI : MonoBehaviour
             m_whaleTargetMarker.gameObject.SetActive(false);
         }
 
+        UpdateWhaleTargetGuide(false, 0f);
+    }
+
+    public void SuppressWhaleTargetGuide()
+    {
+        m_whaleTargetGuideSuppressed = true;
         UpdateWhaleTargetGuide(false, 0f);
     }
 
@@ -441,6 +450,7 @@ public class CompassBarUI : MonoBehaviour
 
         bool shouldShow = visible
             && showWhaleTargetGuideArrows
+            && !m_whaleTargetGuideSuppressed
             && Mathf.Abs(relativeAngle) > whaleTargetGuideCenteredDegrees;
 
         m_whaleTargetGuide.gameObject.SetActive(shouldShow);
