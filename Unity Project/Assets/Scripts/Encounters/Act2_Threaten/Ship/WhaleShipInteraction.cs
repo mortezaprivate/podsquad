@@ -66,6 +66,6 @@ public class WhaleShipInteraction : MonoBehaviour
     {
         lastWaveContactTime = Time.time;
         reaction?.StartContinuousReaction();
-        warningUI?.ShowWarning(); // red flash to begin
+        warningUI?.ShowWarning("WARNING! Ship and its wave is damaging your health - swim away!"); // red flash to begin
     }
 }

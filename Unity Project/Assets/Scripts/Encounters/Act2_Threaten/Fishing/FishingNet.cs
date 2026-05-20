@@ -7,14 +7,28 @@ public class FishingNet : MonoBehaviour
     public FishingBoat ownerBoat;
     
     public float slowMultiplier = 0.5f;
-    public float damagePerTick = 5f;
+    public float fishingNetDamage = 0.5f;
     public float lifeTime = 12f;
+
+    public WhaleWarningController warningController;
 
     void Start()
     {
-        Destroy(gameObject, lifeTime);
+        Debug.Log("START: FISHING NET ------- Instance ID = " + GetEntityId());
+        Debug.Log("START: FISHING NET");
+        // Destroy(gameObject, lifeTime);
         
+        warningController = GameObject.FindGameObjectWithTag("Player").GetComponent<WhaleWarningController>();
+        if (warningController == null)
+        {
+            Debug.LogError("////////////////WARNING CONTROLLER is NULL");
+        }
+        else
+        {
+            Debug.Log("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%WarningController is found");
+        }
         StartCoroutine(DestroyAfterTime());
+        Debug.Log("ENDENDENDENDENDENDENDENDENDEND");
     }
 
     IEnumerator DestroyAfterTime()
@@ -45,14 +59,16 @@ public class FishingNet : MonoBehaviour
 
             if (health != null)
             {
-                health.TakeDamage(damagePerTick);
+                health.TakeDamage(fishingNetDamage);
             }
+            // Show the warning
+            warningController?.ShowNetWarning("WARNING! Fishing net damages your health - swim away!");
         }
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Whale"))
+        if (other.CompareTag("Player"))
         {
             WhaleMovement whale =
                 other.GetComponent<WhaleMovement>();
@@ -61,6 +77,9 @@ public class FishingNet : MonoBehaviour
             {
                 whale.speedMultiplier = 1f;
             }
+
+            // Hide the warning
+            warningController?.HideNetWarning();
         }
     }
 
@@ -79,6 +98,10 @@ public class FishingNet : MonoBehaviour
                 whale.speedMultiplier = 1f;
             }
         }
+
+        // Hide the warning
+        warningController?.HideNetWarning();
+
         if (ownerBoat != null)
         {
             ownerBoat.NetDestroyed();
