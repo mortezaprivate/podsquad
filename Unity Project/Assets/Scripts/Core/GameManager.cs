@@ -28,7 +28,7 @@ public class EnvironmentState
         get
         {
             return Mathf.Clamp01(
-                PollutionLevel * 0.3f +
+                PollutionLevel * 0.20f +
                 BoatNoiseLevel * 0.70f
             );
         }
@@ -154,11 +154,13 @@ public class GameManager : MonoBehaviour
         }
 
         if (environment.regionDefinitions != null &&
-             index >= 0 &&
-             index < environment.regionDefinitions.Length &&
-             environment.regionDefinitions[index] != null)
+            index < environment.regionDefinitions.Length &&
+            environment.regionDefinitions[index] != null)
         {
-            environment.CurrentRegionDefinition = environment.regionDefinitions[index];
+            RegionDefinition region = environment.regionDefinitions[index];
+
+            environment.CurrentRegionDefinition = region;
+            SetPollutionLevel(region.pollutionLevel);
         }
     }
 
