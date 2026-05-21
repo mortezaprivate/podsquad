@@ -7,6 +7,7 @@ Whales are vital to marine ecosystems but face increasing threats from climate c
 This project aims to develop an immersive, narrative-driven digital environment that allows users to explore whale conservation, ecology, and communication in an engaging and interactive way. The goal is to move beyond static data representations and create an experience that brings the underwater world to life, combining real scientific data with creative digital storytelling. Users will be able to see, hear, and interact with the rhythms of whale communication, migration patterns, and environmental changes through dynamic generative visualisations. Instead of traditional charts and graphs, this project will translate scientific datasets - such as whale songs, movement patterns, and oceanic conditions - into an evolving, explorable digital landscape.
 
 # Project Build and Run Guide
+![PodSquad Intro](docs/podsquad.png)
 PodSquad is an immersive and interactive Unity experience with a small Python/Flask backend. The Unity project runs the whale migration experience, while the backend supplies the live ocean data and plastic/debris data.
 
 
