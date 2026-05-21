@@ -7,11 +7,13 @@ public class WhaleWarningController : MonoBehaviour
     [Header("Warning UI References")]
     public WaveWarningUI netWarningUI;
 
+    /* It throws a message on the screen */
     public void ShowNetWarning(string message)
     {
         netWarningUI?.ShowWarning(message);
     }
 
+    /* This one removes the message shown */
     public void HideNetWarning()
     {
         netWarningUI?.HideWarning();

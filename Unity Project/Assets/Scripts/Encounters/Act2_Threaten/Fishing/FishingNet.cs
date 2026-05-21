@@ -102,6 +102,8 @@ public class FishingNet : MonoBehaviour
         }
     }
 
+    /* This makes sure that once the net is destroyed, then every 
+     other component around it gets destroyed as well. */
     private void OnDestroy()
     {
         isAttached = false;

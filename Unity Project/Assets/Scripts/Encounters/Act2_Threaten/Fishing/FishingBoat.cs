@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class FishingBoat : MonoBehaviour
 {
+    /* This is class that makes the whole game flow of the fishing net encounter work */ 
     public GameObject fishingNetPrefab;
 
     public float minSpawnTime = 0.0f;
@@ -22,6 +23,7 @@ public class FishingBoat : MonoBehaviour
         StartCoroutine(SpawnNets());
     }
 
+    /* This method uses the SpawnNet method to spawn multiple fishing nets */
     IEnumerator SpawnNets()
     {
         while(true)
@@ -68,6 +70,7 @@ public class FishingBoat : MonoBehaviour
         }
     }
     */
+    /* It spawns fishing nets around the boat within a certain radius */
     void SpawnNet()
     {
         // Debug.Log("Spawning Net");
@@ -97,6 +100,7 @@ public class FishingBoat : MonoBehaviour
         fishingNet.ownerBoat = this;
     }
 
+    /* Counter to keep count of the current nets */
     public void NetDestroyed()
     {
         currentNets--;
