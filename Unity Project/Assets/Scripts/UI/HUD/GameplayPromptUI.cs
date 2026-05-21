@@ -83,6 +83,7 @@ public class GameplayPromptUI : MonoBehaviour
     RectTransform keyPromptRoot;
     RectTransform singleKeyRoot;
     RectTransform wasdRoot;
+    RectTransform cursorRoot;
     RectTransform[] wasdKeyRects;
     Image[] wasdKeyImages;
     bool[] wasdKeySeen;
@@ -164,7 +165,7 @@ public class GameplayPromptUI : MonoBehaviour
         yield return new WaitForSeconds(pauseBetweenPrompts);
 
         ResetLookTracking();
-        yield return ShowKeyPromptUntil("Mouse", "Look around", HasLookInput, false, actionPromptTimeout);
+        yield return ShowKeyPromptUntil("Mouse", "move cursor", HasLookInput, false, actionPromptTimeout);
         yield return new WaitForSeconds(pauseBetweenPrompts);
 
         yield return ShowKeyPromptUntil("F", "Whisper to your calf", HasCalfPingInput, false, actionPromptTimeout, 1.5f);
@@ -362,7 +363,8 @@ public class GameplayPromptUI : MonoBehaviour
             promptTMP.text = "";
 
         bandImage.gameObject.SetActive(true);
-        SetKeyPromptVisible(true, useWasd);
+        bool useCursor = key == "Mouse";
+        SetKeyPromptVisible(true, useWasd, useCursor);
         SetKeyActionText(action);
 
         if (useWasd)
@@ -371,13 +373,20 @@ public class GameplayPromptUI : MonoBehaviour
             if (flashRoot != null && wasdRoot != null)
                 flashRoot.sizeDelta = wasdRoot.sizeDelta + new Vector2(26f, 26f);
         }
+        else if (useCursor)
+        {
+            if (pulseRoot != null && cursorRoot != null)
+                pulseRoot.sizeDelta = cursorRoot.sizeDelta + new Vector2(18f, 18f);
+            if (flashRoot != null && cursorRoot != null)
+                flashRoot.sizeDelta = cursorRoot.sizeDelta + new Vector2(26f, 26f);
+        }
         else
         {
             SetSingleKeyText(key);
         }
 
         StopKeyPulse();
-        keyPulseRoutine = StartCoroutine(AnimateKeyPulse(useWasd));
+        keyPulseRoutine = StartCoroutine(AnimateKeyPulse(useWasd, useCursor));
     }
 
     void SetKeyActionText(string text)
@@ -413,14 +422,16 @@ public class GameplayPromptUI : MonoBehaviour
             flashRoot.sizeDelta = size + new Vector2(26f, 26f);
     }
 
-    void SetKeyPromptVisible(bool visible, bool useWasd)
+    void SetKeyPromptVisible(bool visible, bool useWasd, bool useCursor = false)
     {
         if (keyPromptRoot != null)
             keyPromptRoot.gameObject.SetActive(visible);
         if (singleKeyRoot != null)
-            singleKeyRoot.gameObject.SetActive(visible && !useWasd);
+            singleKeyRoot.gameObject.SetActive(visible && !useWasd && !useCursor);
         if (wasdRoot != null)
             wasdRoot.gameObject.SetActive(visible && useWasd);
+        if (cursorRoot != null)
+            cursorRoot.gameObject.SetActive(visible && useCursor);
         if (pulseRoot != null)
             pulseRoot.gameObject.SetActive(visible);
         if (flashRoot != null)
@@ -472,7 +483,7 @@ public class GameplayPromptUI : MonoBehaviour
         flashRoot.gameObject.SetActive(false);
     }
 
-    IEnumerator AnimateKeyPulse(bool useWasd)
+    IEnumerator AnimateKeyPulse(bool useWasd, bool useCursor = false)
     {
         if (pulseRoot == null)
             yield break;
@@ -484,6 +495,8 @@ public class GameplayPromptUI : MonoBehaviour
         {
             if (useWasd)
                 pulseRoot.sizeDelta = new Vector2(keyCapSize.x * 1.9f, keyCapSize.y * 1.55f);
+            else if (useCursor && cursorRoot != null)
+                pulseRoot.sizeDelta = cursorRoot.sizeDelta + new Vector2(18f, 18f);
             else
                 pulseRoot.sizeDelta = CurrentSingleKeySize() + new Vector2(18f, 18f);
 
@@ -938,6 +951,13 @@ public class GameplayPromptUI : MonoBehaviour
         wasdRoot.sizeDelta = new Vector2(keyCapSize.x * 1.9f, keyCapSize.y * 1.55f);
         BuildWasdCluster(wasdRoot);
 
+        cursorRoot = MakeChild("CursorPrompt", keyPromptRoot);
+        cursorRoot.anchorMin = cursorRoot.anchorMax = new Vector2(0.5f, 0.5f);
+        cursorRoot.pivot = new Vector2(0.5f, 0.5f);
+        cursorRoot.anchoredPosition = new Vector2(leftCenterX, 0f);
+        cursorRoot.sizeDelta = new Vector2(170f, 132f);
+        BuildCursorCluster(cursorRoot);
+
         flashRoot = MakeChild("KeyFlash", keyPromptRoot);
         flashRoot.anchorMin = flashRoot.anchorMax = new Vector2(0.5f, 0.5f);
         flashRoot.pivot = new Vector2(0.5f, 0.5f);
@@ -966,6 +986,48 @@ public class GameplayPromptUI : MonoBehaviour
         actionRect.sizeDelta = new Vector2(keyActionWidth, 74f);
 
         SetKeyPromptVisible(false, false);
+    }
+
+    void BuildCursorCluster(RectTransform parent)
+    {
+        var box = MakeChild("CursorBox", parent);
+        box.anchorMin = box.anchorMax = new Vector2(0.5f, 0.5f);
+        box.pivot = new Vector2(0.5f, 0.5f);
+        box.anchoredPosition = Vector2.zero;
+        box.sizeDelta = new Vector2(84f, 58f);
+
+        var image = box.gameObject.AddComponent<Image>();
+        image.color = keyCapColor;
+        image.raycastTarget = false;
+
+        var outline = box.gameObject.AddComponent<Outline>();
+        outline.effectColor = keyCapBorderColor;
+        outline.effectDistance = new Vector2(3f, -3f);
+        outline.useGraphicAlpha = true;
+
+        AddCursorArrow(parent, "UpArrow", "↑", new Vector2(0f, 48f));
+        AddCursorArrow(parent, "DownArrow", "↓", new Vector2(0f, -48f));
+        AddCursorArrow(parent, "LeftArrow", "←", new Vector2(-66f, 0f));
+        AddCursorArrow(parent, "RightArrow", "→", new Vector2(66f, 0f));
+    }
+
+    void AddCursorArrow(RectTransform parent, string name, string label, Vector2 position)
+    {
+        var rt = MakeChild(name, parent);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = position;
+        rt.sizeDelta = new Vector2(42f, 42f);
+
+        var tmp = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        tmp.text = label;
+        tmp.fontSize = keyFontSize * 0.72f;
+        tmp.color = keyColor;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.raycastTarget = false;
+        tmp.characterSpacing = 0f;
+        AddTextShadow(tmp, 0.34f);
     }
 
     void BuildWasdCluster(RectTransform parent)

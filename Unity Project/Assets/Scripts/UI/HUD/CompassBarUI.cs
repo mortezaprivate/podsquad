@@ -11,6 +11,15 @@ public class CompassBarUI : MonoBehaviour
     [Header("Compass")]
     [SerializeField] float pixelsPerDegree = 3.5f;
 
+    [Header("Screen Centering")]
+    [SerializeField] bool centerHeadingOnScreen = true;
+    [SerializeField] float screenSidePadding = 20f;
+
+    [Header("Minimap Clearance")]
+    [SerializeField] bool keepLeftOfMinimap = false;
+    [SerializeField] float minimapClearance = 28f;
+    [SerializeField] float leftPadding = 20f;
+
     [Header("Edge fade")]
     [Tooltip("Extra opaque padding beyond the middle-third boundary, in pixels.")]
     [SerializeField] int edgeFadePad = 0;
@@ -79,6 +88,8 @@ public class CompassBarUI : MonoBehaviour
     RectTransform m_stripRect;
     RectMask2D m_mask;
     RectTransform m_maskRect;
+    RectTransform m_selfRect;
+    RectTransform m_minimapRect;
     Transform m_camTransform;
 
     RectTransform m_whaleTargetMarker;
@@ -102,6 +113,9 @@ public class CompassBarUI : MonoBehaviour
 
     void Awake()
     {
+        m_selfRect = GetComponent<RectTransform>();
+        ApplyCompassLayout();
+
         if (playerTransform == null)
         {
             var wm = UnityEngine.Object.FindAnyObjectByType<WhaleMovement>();
@@ -174,6 +188,8 @@ public class CompassBarUI : MonoBehaviour
         if (m_stripRect == null)
             return;
 
+        ApplyCompassLayout();
+
         if (m_mask != null && m_maskRect != null)
         {
             int fade = Mathf.Max(0, Mathf.RoundToInt(m_maskRect.rect.width / 3f) - edgeFadePad);
@@ -189,6 +205,76 @@ public class CompassBarUI : MonoBehaviour
 
         UpdateWhaleTargetMarker(source, heading);
         UpdateEndGoalMarker(source, heading);
+    }
+
+    void ApplyCompassLayout()
+    {
+        if (centerHeadingOnScreen)
+        {
+            CenterCompassOnScreen();
+            return;
+        }
+
+        ApplyMinimapClearance();
+    }
+
+    void CenterCompassOnScreen()
+    {
+        if (m_selfRect == null)
+            m_selfRect = GetComponent<RectTransform>();
+
+        if (m_selfRect == null)
+            return;
+
+        Vector2 anchoredPosition = m_selfRect.anchoredPosition;
+        Vector2 sizeDelta = m_selfRect.sizeDelta;
+
+        m_selfRect.anchorMin = new Vector2(0f, 1f);
+        m_selfRect.anchorMax = new Vector2(1f, 1f);
+        m_selfRect.pivot = new Vector2(0.5f, 1f);
+
+        anchoredPosition.x = 0f;
+        sizeDelta.x = -Mathf.Max(0f, screenSidePadding) * 2f;
+
+        m_selfRect.anchoredPosition = anchoredPosition;
+        m_selfRect.sizeDelta = sizeDelta;
+    }
+
+    void ApplyMinimapClearance()
+    {
+        if (!keepLeftOfMinimap)
+            return;
+
+        if (m_selfRect == null)
+            m_selfRect = GetComponent<RectTransform>();
+
+        if (m_minimapRect == null)
+        {
+            var minimap = UnityEngine.Object.FindAnyObjectByType<MinimapUI>();
+            if (minimap != null)
+                m_minimapRect = minimap.GetComponent<RectTransform>();
+        }
+
+        if (m_selfRect == null || m_minimapRect == null || m_selfRect.parent != m_minimapRect.parent)
+            return;
+
+        var parentRect = m_selfRect.parent as RectTransform;
+        if (parentRect == null)
+            return;
+
+        Vector3[] corners = new Vector3[4];
+        m_minimapRect.GetWorldCorners(corners);
+        Vector2 minimapTopLeft = parentRect.InverseTransformPoint(corners[1]);
+        float parentRight = parentRect.rect.width * (1f - parentRect.pivot.x);
+        float rightClearance = parentRight - minimapTopLeft.x + minimapClearance;
+        Vector2 offsetMin = m_selfRect.offsetMin;
+        Vector2 offsetMax = m_selfRect.offsetMax;
+
+        offsetMin.x = leftPadding;
+        offsetMax.x = -rightClearance;
+
+        m_selfRect.offsetMin = offsetMin;
+        m_selfRect.offsetMax = offsetMax;
     }
 
     public bool HasWhaleTargetNearHeading(float centeredDegrees)

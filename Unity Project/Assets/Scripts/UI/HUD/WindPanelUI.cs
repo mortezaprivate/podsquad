@@ -10,6 +10,11 @@ public class WindPanelUI : MonoBehaviour
     public RectTransform arrowTransform;
     public TextMeshProUGUI currentText;
 
+    [Header("Layout")]
+    public bool dockLeftOfMinimap = true;
+    public float minimapGap = 12f;
+    public Vector2 dockOffset = Vector2.zero;
+
     [Header("Player")]
     public Transform playerCamera;
 
@@ -26,9 +31,14 @@ public class WindPanelUI : MonoBehaviour
     private CompassDir lastTestDirection;
     private float lastTestSpeed = -1f;
     private bool lastTestOverride;
+    private RectTransform panelRect;
+    private RectTransform minimapRect;
 
     void Start()
     {
+        panelRect = GetComponent<RectTransform>();
+        DockBesideMinimap();
+
         if (testOverride) ApplyTestOverride();
     }
 
@@ -75,6 +85,45 @@ public class WindPanelUI : MonoBehaviour
             targetRotation,
             Time.deltaTime * 5f
         );
+    }
+
+    void LateUpdate()
+    {
+        DockBesideMinimap();
+    }
+
+    void DockBesideMinimap()
+    {
+        if (!dockLeftOfMinimap)
+            return;
+
+        if (panelRect == null)
+            panelRect = GetComponent<RectTransform>();
+
+        if (minimapRect == null)
+        {
+            var minimap = FindAnyObjectByType<MinimapUI>();
+            if (minimap != null)
+                minimapRect = minimap.GetComponent<RectTransform>();
+        }
+
+        if (panelRect == null || minimapRect == null || panelRect.parent != minimapRect.parent)
+            return;
+
+        var parentRect = panelRect.parent as RectTransform;
+        if (parentRect == null)
+            return;
+
+        Vector3[] corners = new Vector3[4];
+        minimapRect.GetWorldCorners(corners);
+        Vector2 minimapTopLeft = parentRect.InverseTransformPoint(corners[1]);
+
+        panelRect.anchorMin = new Vector2(0.5f, 0.5f);
+        panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        panelRect.pivot = new Vector2(1f, 1f);
+        panelRect.anchoredPosition = new Vector2(
+            minimapTopLeft.x - minimapGap + dockOffset.x,
+            minimapTopLeft.y + dockOffset.y);
     }
 
     // Updates UI to show to the user

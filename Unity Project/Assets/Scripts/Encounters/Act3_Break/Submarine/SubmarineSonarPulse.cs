@@ -49,6 +49,22 @@ public class SubmarineSonarPulse : MonoBehaviour
 
     private bool podDisturbanceActive = false;
 
+    [Header("Info Popup")]
+    public bool showInfoPopup = true;
+    public string infoEncounterID = "submarine_event";
+    public string infoDisplayName = "Submarine Sonar";
+    [TextArea(2, 4)]
+    public string infoDescription = "A submarine is sweeping the area with active sonar.";
+    [TextArea(3, 8)]
+    public string infoEducationalFact = "Active sonar sends sound pulses through water; depending on level and distance, human-made sound can damage hearing and disrupt communication.";
+    [TextArea(2, 5)]
+    public string infoDataSource = "NOAA Ocean Service: What Is Sonar; NOAA Fisheries: Marine Mammal Acoustics";
+
+    [Tooltip("Popup-only range. Does not change sonar damage, sound, or pod disturbance ranges.")]
+    public float infoPopupRange = 220f;
+
+    private bool infoPopupActive = false;
+
     [Header("Debug")]
     public bool showDebugLogs = true;
 
@@ -78,6 +94,7 @@ public class SubmarineSonarPulse : MonoBehaviour
                 sonarAudioSource.Stop();
 
             ClearPodDisturbance();
+            ClearInfoPopup();
             return;
         }
 
@@ -88,11 +105,13 @@ public class SubmarineSonarPulse : MonoBehaviour
     private void OnDisable()
     {
         ClearPodDisturbance();
+        ClearInfoPopup();
     }
 
     private void OnDestroy()
     {
         ClearPodDisturbance();
+        ClearInfoPopup();
     }
 
     private void ClearPodDisturbance()
@@ -399,12 +418,6 @@ public class SubmarineSonarPulse : MonoBehaviour
 
     private void UpdatePodDisturbance()
     {
-        if (!affectsPodDisturbance)
-            return;
-
-        if (PodManager.Instance == null)
-            return;
-
         if (whale == null)
         {
             FindWhaleAndReceiver();
@@ -414,6 +427,14 @@ public class SubmarineSonarPulse : MonoBehaviour
         float distance = GetXZDistance(transform.position, whale.position);
 
         bool playerInSubmarineRange = distance <= maxRadius;
+        bool playerInPopupRange = distance <= Mathf.Max(maxRadius, infoPopupRange);
+        UpdateInfoPopup(playerInPopupRange);
+
+        if (!affectsPodDisturbance)
+            return;
+
+        if (PodManager.Instance == null)
+            return;
 
         if (playerInSubmarineRange && !podDisturbanceActive)
         {
@@ -425,6 +446,31 @@ public class SubmarineSonarPulse : MonoBehaviour
             PodManager.Instance.RemoveDisturbanceSource(this);
             podDisturbanceActive = false;
         }
+    }
+
+    private void UpdateInfoPopup(bool playerInSubmarineRange)
+    {
+        if (!showInfoPopup)
+            return;
+
+        if (playerInSubmarineRange && !infoPopupActive)
+        {
+            EncounterInfoPopupEvents.Show(infoEncounterID, infoDisplayName, infoDescription, infoEducationalFact, infoDataSource, true);
+            infoPopupActive = true;
+        }
+        else if (!playerInSubmarineRange && infoPopupActive)
+        {
+            ClearInfoPopup();
+        }
+    }
+
+    private void ClearInfoPopup()
+    {
+        if (!infoPopupActive)
+            return;
+
+        EncounterInfoPopupEvents.Hide(infoEncounterID);
+        infoPopupActive = false;
     }
 
     private bool IsInActiveRegion()

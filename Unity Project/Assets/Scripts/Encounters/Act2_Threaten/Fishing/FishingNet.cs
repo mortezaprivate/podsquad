@@ -10,8 +10,24 @@ public class FishingNet : MonoBehaviour
     public float fishingNetDamage = 1f;
     public float lifeTime = 12f;
 
+    [Header("Info Popup")]
+    public bool showInfoPopup = true;
+    public string infoEncounterID = "fishing_event";
+    public string infoDisplayName = "Fishing Grounds";
+    [TextArea(2, 4)]
+    public string infoDescription = "A fishing net is caught on the whale.";
+    [TextArea(3, 8)]
+    public string infoEducationalFact = "Fishing gear entanglement can restrict movement, cause injury, and force whales to spend more energy swimming.";
+    [TextArea(2, 5)]
+    public string infoDataSource = "NOAA Fisheries: Entanglement of Marine Life; West Coast Large Whale Entanglement";
+
+    [Tooltip("Popup-only range around loose nets before direct contact.")]
+    public float infoPopupRange = 28f;
+
     private Transform whaleTransform;
     private bool isAttached = false;
+    private bool infoPopupActive = false;
+    private Transform playerTransform;
 
     // public WhaleWarningController warningController;
 
@@ -31,6 +47,7 @@ public class FishingNet : MonoBehaviour
             Debug.Log("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%WarningController is found");
         }
         */
+        playerTransform = ResolvePlayerTransform();
         StartCoroutine(DestroyAfterTime());
         Debug.Log("ENDENDENDENDENDENDENDENDENDEND");
     }
@@ -64,6 +81,7 @@ public class FishingNet : MonoBehaviour
                 {
                     whaleTransform = other.transform;
                     isAttached = true;
+                    ShowInfoPopup();
                 }
                 /*
                 if (transform.parent != other.transform)
@@ -96,6 +114,7 @@ public class FishingNet : MonoBehaviour
             // Detach the net
             isAttached = false;
             whaleTransform = null;
+            HideInfoPopup();
             // transform.SetParent(null);
             // Hide the warning
             // warningController?.HideNetWarning();
@@ -106,6 +125,7 @@ public class FishingNet : MonoBehaviour
     {
         isAttached = false;
         whaleTransform = null;
+        HideInfoPopup();
 
         GameObject whaleObj =
             GameObject.FindGameObjectWithTag("Player");
@@ -145,6 +165,60 @@ public class FishingNet : MonoBehaviour
                 5f * Time.deltaTime
             );
         }
+        else
+        {
+            UpdateInfoPopupVicinity();
+        }
         
+    }
+
+    Transform ResolvePlayerTransform()
+    {
+        if (GameManager.Instance != null && GameManager.Instance.playerWhale != null)
+            return GameManager.Instance.playerWhale.transform;
+
+        GameObject tagged = GameObject.FindGameObjectWithTag("Player");
+        if (tagged != null)
+            return tagged.transform;
+
+        WhaleMovement movement = FindAnyObjectByType<WhaleMovement>();
+        return movement != null ? movement.transform : null;
+    }
+
+    void UpdateInfoPopupVicinity()
+    {
+        if (!showInfoPopup)
+            return;
+
+        if (playerTransform == null)
+            playerTransform = ResolvePlayerTransform();
+
+        if (playerTransform == null)
+            return;
+
+        float range = Mathf.Max(0f, infoPopupRange);
+        bool inRange = Vector3.SqrMagnitude(playerTransform.position - transform.position) <= range * range;
+        if (inRange)
+            ShowInfoPopup();
+        else
+            HideInfoPopup();
+    }
+
+    void ShowInfoPopup()
+    {
+        if (!showInfoPopup || infoPopupActive)
+            return;
+
+        EncounterInfoPopupEvents.Show(infoEncounterID, infoDisplayName, infoDescription, infoEducationalFact, infoDataSource, true);
+        infoPopupActive = true;
+    }
+
+    void HideInfoPopup()
+    {
+        if (!infoPopupActive)
+            return;
+
+        EncounterInfoPopupEvents.Hide(infoEncounterID);
+        infoPopupActive = false;
     }
 }

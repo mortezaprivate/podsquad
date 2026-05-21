@@ -22,10 +22,10 @@ MonoBehaviour:
   encounterPrefab: {fileID: 2778608107710158333, guid: 503ec2edc9016854db614c440bfe5a28, type: 3}
   ambientAudio: {fileID: 0}
   approachCue: {fileID: 0}
-  educationalFact: Calf pods dive more when vessels are within 300m. Swimmers cause
-    50% less resting time. In Hervey Bay, when a swimmer left the water the whale
-    did not resume its undisturbed behaviour.
-  dataSource: 
+  educationalFact: In Hervey Bay, whale-watching vessels within 300 m made pods
+    with and without calves more likely to dive. Swim-with tours cut resting time
+    by 50%, and whales did not resume undisturbed behaviour after swimmers exited.
+  dataSource: Corkeron 1995; Stack et al. 2021
   factImage: {fileID: 0}
   blocksNavLine: 0
   navLineFadeRadius: 30
