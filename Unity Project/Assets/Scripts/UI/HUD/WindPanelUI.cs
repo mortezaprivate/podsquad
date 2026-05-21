@@ -60,11 +60,13 @@ public class WindPanelUI : MonoBehaviour
 
     void Update()
     {
+        // Begin overriding the data
         if (testOverride)
         {
             if (!lastTestOverride || testDirection != lastTestDirection || !Mathf.Approximately(testSpeed, lastTestSpeed))
                 ApplyTestOverride();
         }
+        // Turn off overriding
         else if (lastTestOverride)
         {
             lastTestOverride = false;
@@ -92,6 +94,7 @@ public class WindPanelUI : MonoBehaviour
         DockBesideMinimap();
     }
 
+    /* Ensures the panel is always next to the minimap */
     void DockBesideMinimap()
     {
         if (!dockLeftOfMinimap)
@@ -141,6 +144,7 @@ public class WindPanelUI : MonoBehaviour
         currentText.ForceMeshUpdate();
     }
 
+    // Changes to data inputted in the inspector
     void ApplyTestOverride()
     {
         windDirection = testDirection.ToString();
@@ -184,11 +188,12 @@ public class WindPanelUI : MonoBehaviour
         return 0;
     }
 
+    /* Obtain the live data from the backend */
     IEnumerator GetLiveData()
     {
         int regionIndex = 1;
 
-        // URL that calls to the backend
+        // Send a request to the backend
         if (RegionManager.Instance != null && RegionManager.Instance.CurrentRegion != null)
             regionIndex = RegionManager.Instance.CurrentRegion.regionIndex;
         string url = $"http://127.0.0.1:5000/getOceanConditions?region={regionIndex}";
