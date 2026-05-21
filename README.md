@@ -122,6 +122,10 @@ These third-party asset folders are present in `Unity Project/Assets/`:
 | Plastic Water Bottles | `Assets/Prefabs/Plastics/water_bottles` | https://www.cgtrader.com/free-3d-models/various/various-models/dirty-plastic-bottles-trash-3-piece-set |
 | Rubbish Bags | `Assets/Prefabs/Plastics/rubbish` | https://www.cgtrader.com/free-3d-models/exterior/street-exterior/trash-bag-4a59dbfc-95e7-49b0-bbaa-e2d4591a75f7 |
 | Wooden Pallets | `Assets/Prefabs/Plastics/pallet` | https://www.cgtrader.com/free-3d-models/industrial/industrial-part/free-wooden-pallets-one-full-and-two-broken |
+| Fishes, Tutles, and Coral | `Assets/Prefabs/Fish` and `Assets/Prefabs/Environment`  | https://rkuhlf-assets.itch.io/aquatic-animal-models |
+| Oil Rig | `Assets/Prefabs/OilRig`  | https://www.cgtrader.com/free-3d-models/industrial/industrial-machine/drilling-rig-unit |
+
+All third-party assets listed above are have royalty free licences allowed to be used in this project with assets from the official Unity Asset Store following the Standard Unity Asset Store EULA. 
 
 The repository also contains model, texture, and audio assets under paths such as `Assets/Audio/` and `Assets/ShipModels/`, and the root-level `submarine.blend` files. Some of these do not include source URLs or license files in the repository, so verify ownership/licensing before redistribution.
 
