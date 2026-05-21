@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class FishingBoat : MonoBehaviour
 {
+    /* This class is the brain of all the operations in the fishing net game */
     [Header("Fishing Nets")]
     public GameObject fishingNetPrefab;
 
