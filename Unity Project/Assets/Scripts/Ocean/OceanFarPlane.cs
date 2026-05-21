@@ -3,10 +3,7 @@ using UnityEngine;
 using UnityEditor;
 #endif
 
-/// <summary>
-/// Generates a large static ocean base plane that covers all region areas.
-/// Sits beneath the animated OceanWavesStylised detail mesh.
-/// </summary>
+// Builds the large flat ocean plane that fills the whole migration route.
 [ExecuteInEditMode]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class OceanFarPlane : MonoBehaviour
@@ -53,6 +50,7 @@ public class OceanFarPlane : MonoBehaviour
         if (renderer != null)
             renderer.enabled = true;
 
+        // RegionManager knows the playable route size, so use it when available.
         var rm = ResolveRegionManager();
         if (rm != null)
             ApplyRegionSize(rm);
@@ -87,6 +85,7 @@ public class OceanFarPlane : MonoBehaviour
     {
         var mf   = GetComponent<MeshFilter>();
         var mesh = new Mesh { name = "OceanFarPlane" };
+        // UInt32 lets the generated mesh have more vertices if divisions are high.
         mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
 
         int n = divisions + 1;
@@ -99,6 +98,7 @@ public class OceanFarPlane : MonoBehaviour
         for (int z = 0; z < n; z++)
         for (int x = 0; x < n; x++)
         {
+            // Build a grid in local space, centred on this GameObject.
             int i  = z * n + x;
             float fx = (float)x / divisions;
             float fz = (float)z / divisions;
@@ -111,6 +111,7 @@ public class OceanFarPlane : MonoBehaviour
         for (int z = 0; z < divisions; z++)
         for (int x = 0; x < divisions; x++)
         {
+            // Each grid square becomes two triangles.
             int i = z * n + x;
             tris[t++] = i;       tris[t++] = i + n;     tris[t++] = i + 1;
             tris[t++] = i + 1;   tris[t++] = i + n;     tris[t++] = i + n + 1;

@@ -5,6 +5,7 @@ using TMPro;
 using System.Collections.Generic;
 using System;
 
+// Displays live/test ocean current direction and speed, with an arrow relative to the camera.
 public class WindPanelUI : MonoBehaviour
 {
     public RectTransform arrowTransform;
@@ -39,6 +40,7 @@ public class WindPanelUI : MonoBehaviour
         panelRect = GetComponent<RectTransform>();
         DockBesideMinimap();
 
+        // Test override is useful when the backend is not running.
         if (testOverride) ApplyTestOverride();
     }
 
@@ -54,6 +56,7 @@ public class WindPanelUI : MonoBehaviour
 
     void HandleRegionChanged(RegionDefinition region)
     {
+        // Fetch new current data when the player enters a new region.
         if (!testOverride)
             StartCoroutine(GetLiveData());
     }
@@ -62,6 +65,7 @@ public class WindPanelUI : MonoBehaviour
     {
         if (testOverride)
         {
+            // Reapply immediately if the Inspector test values change in Play Mode.
             if (!lastTestOverride || testDirection != lastTestDirection || !Mathf.Approximately(testSpeed, lastTestSpeed))
                 ApplyTestOverride();
         }
@@ -102,6 +106,7 @@ public class WindPanelUI : MonoBehaviour
 
         if (minimapRect == null)
         {
+            // Auto-find the minimap so this panel can dock next to it without manual wiring.
             var minimap = FindAnyObjectByType<MinimapUI>();
             if (minimap != null)
                 minimapRect = minimap.GetComponent<RectTransform>();
@@ -116,6 +121,7 @@ public class WindPanelUI : MonoBehaviour
 
         Vector3[] corners = new Vector3[4];
         minimapRect.GetWorldCorners(corners);
+        // Convert the minimap's top-left world corner into this UI parent's local space.
         Vector2 minimapTopLeft = parentRect.InverseTransformPoint(corners[1]);
 
         panelRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -126,7 +132,7 @@ public class WindPanelUI : MonoBehaviour
             minimapTopLeft.y + dockOffset.y);
     }
 
-    // Updates UI to show to the user
+    // Updates UI text and stores the world angle used by the arrow.
     public void UpdateCurrentUI()
     {
         worldAngle = GetAngle(windDirection);
@@ -143,6 +149,7 @@ public class WindPanelUI : MonoBehaviour
 
     void ApplyTestOverride()
     {
+        // Copy Inspector test values into the live fields that the rest of the code reads.
         windDirection = testDirection.ToString();
         windSpeed = testSpeed;
         lastTestDirection = testDirection;
@@ -151,7 +158,7 @@ public class WindPanelUI : MonoBehaviour
         UpdateCurrentUI();
     }
 
-    // Clear data to default
+    // Clears data back to a safe default if live data fails.
     void ClearCurrent()
     {
         windDirection = "None";
@@ -159,7 +166,7 @@ public class WindPanelUI : MonoBehaviour
         UpdateCurrentUI();
     }
 
-    // Angle for arrow
+    // Converts a compass direction string into an angle for the arrow.
     float GetAngle(string dir)
     {
         switch (dir)
@@ -188,14 +195,14 @@ public class WindPanelUI : MonoBehaviour
     {
         int regionIndex = 1;
 
-        // URL that calls to the backend
+        // URL that calls the local backend for the current region.
         if (RegionManager.Instance != null && RegionManager.Instance.CurrentRegion != null)
             regionIndex = RegionManager.Instance.CurrentRegion.regionIndex;
         string url = $"http://127.0.0.1:5000/getOceanConditions?region={regionIndex}";
         using UnityWebRequest webRequest = UnityWebRequest.Get(url);
         yield return webRequest.SendWebRequest();
 
-        // If request was successful
+        // If request was successful, parse the backend JSON into OceanConditions.
         if (webRequest.result == UnityWebRequest.Result.Success)
         {
             string jsonResponse = webRequest.downloadHandler.text;
@@ -207,6 +214,7 @@ public class WindPanelUI : MonoBehaviour
 
             if (windDirection == "-" || windDirection == "CALM")
             {
+                // Backend calm/no-data values should not rotate the arrow like real wind.
                 windDirection = "N/A";
             }
 

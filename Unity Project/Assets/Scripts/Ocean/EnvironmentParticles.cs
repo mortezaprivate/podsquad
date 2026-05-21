@@ -1,12 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Creates a procedural low-poly particle system at runtime that spawns floating
-/// murk/debris flecks around a target transform (typically the whale).
-///
-/// No prefab, texture, or additional setup required.
-/// Call SetState() from EnvironmentVisuals to enable/disable and tune the effect.
-/// </summary>
+// Creates small floating underwater debris particles around a target, usually the whale.
 public class EnvironmentParticles : MonoBehaviour
 {
     [Header("Follow Target")]
@@ -58,6 +52,7 @@ public class EnvironmentParticles : MonoBehaviour
 
     void Awake()
     {
+        // Build the particle system in code so no prefab setup is required.
         BuildParticleSystem();
     }
 
@@ -75,14 +70,13 @@ public class EnvironmentParticles : MonoBehaviour
 
     void LateUpdate()
     {
+        // Run after Update so any moved particles are corrected before rendering.
         KeepParticlesBelowWaterline();
     }
 
     // ── Public API ─────────────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Called by EnvironmentVisuals every frame/transition to update particle state.
-    /// </summary>
+    // Called by EnvironmentVisuals to turn particles on/off and update colour/rate.
     public void SetState(bool enabled, Color color, float rate)
     {
         if (ps == null) return;
@@ -93,6 +87,7 @@ public class EnvironmentParticles : MonoBehaviour
         var m = ps.main;
         m.startColor = color;
 
+        // Play only when needed, otherwise stop emitting but let existing particles fade.
         if (enabled && !ps.isEmitting)
             ps.Play();
         else if (!enabled && rate <= 0f)
@@ -108,7 +103,7 @@ public class EnvironmentParticles : MonoBehaviour
         if (ps == null)
             ps = gameObject.AddComponent<ParticleSystem>();
 
-        // Stop if playing to avoid duration warning
+        // Stop if playing to avoid Unity warnings while changing duration/settings.
         if (ps.isPlaying)
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
@@ -204,6 +199,7 @@ public class EnvironmentParticles : MonoBehaviour
     {
         if (ps == null) return;
 
+        // Sanitize Inspector values so negative sizes/speeds do not break particles.
         float safeSpawnRadius = Mathf.Max(0.1f, spawnRadius);
         float safeParticleSize = Mathf.Max(0.001f, particleSize);
         float safeDriftSpeed = Mathf.Max(0f, driftSpeed);
@@ -217,6 +213,7 @@ public class EnvironmentParticles : MonoBehaviour
             && Mathf.Approximately(appliedOscillationAmplitude, safeOscillationAmplitude)
             && Mathf.Approximately(appliedOscillationFrequency, safeOscillationFrequency))
         {
+            // Nothing changed, so avoid reapplying module settings every frame.
             return;
         }
 
@@ -254,6 +251,7 @@ public class EnvironmentParticles : MonoBehaviour
             Vector3 position = particleBuffer[i].position;
             if (position.y <= maxY) continue;
 
+            // Mirror particles back under the limit instead of deleting them suddenly.
             float distanceAboveLimit = position.y - maxY;
             position.y = maxY - distanceAboveLimit;
             particleBuffer[i].position = position;

@@ -3,10 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using TMPro;
 
-// Vertical migration progress bar.
-// Drawn entirely from primitives — a cyan double-line outline frames the bar
-// and 5 square node slots. The interior fills top → bottom as the player whale
-// moves south. Each square node lights up when its region is reached.
+// Vertical migration progress bar that fills as the whale travels south.
 [RequireComponent(typeof(RectTransform))]
 public class MigrationBarUI : MonoBehaviour
 {
@@ -72,6 +69,7 @@ public class MigrationBarUI : MonoBehaviour
     void Awake()
     {
         var self = (RectTransform)transform;
+        // Make the RectTransform wide enough for the bar, nodes, and optional labels.
         float totalWidth = barWidth + nodeGap + nodeWidth + 80f;   // +pad for labels/safety
         float totalHeight = barHeight + 20f;
         self.sizeDelta = new Vector2(totalWidth, totalHeight);
@@ -88,6 +86,7 @@ public class MigrationBarUI : MonoBehaviour
 
     void SetVisible(bool visible)
     {
+        // Toggle all generated bar pieces together.
         if (m_barRoot != null) m_barRoot.gameObject.SetActive(visible);
         if (m_nodeInteriors != null)
             for (int i = 0; i < m_nodeInteriors.Length; i++)
@@ -105,7 +104,10 @@ public class MigrationBarUI : MonoBehaviour
         {
             var kb = Keyboard.current;
             if (kb != null && kb[toggleKey].wasPressedThisFrame)
+            {
+                // Optional keybind lets the player show/hide the progress bar.
                 SetVisible(!IsVisible());
+            }
         }
 
         if (!IsVisible()) return;
@@ -117,6 +119,7 @@ public class MigrationBarUI : MonoBehaviour
         }
         else
         {
+            // Fallback to older migration progress sources if southward tracking is disabled.
             var mm = Object.FindFirstObjectByType<MigrationManager>();
             if (mm != null) target = Mathf.Clamp01(mm.progress);
             else if (GameManager.Instance != null) target = Mathf.Clamp01(GameManager.Instance.migrationProgress);
@@ -128,6 +131,7 @@ public class MigrationBarUI : MonoBehaviour
 
         if (m_fill != null)
         {
+            // The fill is top-anchored, so increasing height fills downward.
             float innerInset = outerThickness + outlineGap + innerThickness;
             float fillW = barWidth - innerInset * 2f;
             float fillH = (barHeight - innerInset * 2f) * m_displayedProgress;
@@ -146,6 +150,7 @@ public class MigrationBarUI : MonoBehaviour
         float z = player.transform.position.z;
         if (!m_hasLastPlayerZ)
         {
+            // First frame just stores the start Z, otherwise the bar could jump.
             m_lastPlayerZ = z;
             m_hasLastPlayerZ = true;
             return m_southProgress;
@@ -156,6 +161,7 @@ public class MigrationBarUI : MonoBehaviour
 
         if (southwardDistanceForFullBar > 0.0001f)
         {
+            // Negative Z is treated as southward progress in this project.
             float delta = southwardOnly ? Mathf.Min(dz, 0f) : dz;
             m_southProgress += -delta / southwardDistanceForFullBar;
             m_southProgress = Mathf.Clamp01(m_southProgress);
@@ -221,6 +227,7 @@ public class MigrationBarUI : MonoBehaviour
 
         for (int i = 0; i < regionCount; i++)
         {
+            // Node i sits in the middle of region segment i.
             float yCenter = -10f - (i + 0.5f) * segment;       // top-anchored: y is negative
 
             var node = MakeChild($"_Node_{i}", transform);
@@ -245,6 +252,7 @@ public class MigrationBarUI : MonoBehaviour
 
             if (showLabels)
             {
+                // Labels use RegionManager names when available.
                 var labelRT = MakeChild($"_Label_{i}", transform);
                 labelRT.anchorMin = labelRT.anchorMax = new Vector2(0.5f, 1f);
                 labelRT.pivot = new Vector2(0f, 0.5f);
@@ -333,6 +341,7 @@ public class MigrationBarUI : MonoBehaviour
         for (int i = 0; i < regionCount; i++)
         {
             if (m_nodeInteriors[i] == null) continue;
+            // Regions at or before the current one are lit.
             bool lit = currentIndex >= i;
             m_nodeInteriors[i].color = lit ? nodeLitInterior : nodeUnlitInterior;
         }

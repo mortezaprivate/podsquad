@@ -1,11 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Creates a single flat coloured plane at the ocean surface (y=0) per region
-/// so artists can see each region's water colour directly in the Scene view.
-/// The seabed slope is handled by OceanSeabed — this only colours the surface.
-/// Editor-only geometry (HideFlags.HideAndDontSave).
-/// </summary>
+// Creates an editor-only coloured surface preview for a region's ocean colour.
 [ExecuteAlways]
 public class RegionColorPreview : MonoBehaviour
 {
@@ -33,7 +28,7 @@ public class RegionColorPreview : MonoBehaviour
     void Update()
     {
         if (Application.isPlaying || regionData == null) return;
-        // Poll for ScriptableObject color changes — OnValidate doesn't fire for SO edits.
+        // Poll for ScriptableObject colour changes because OnValidate does not fire for SO edits.
         if (regionData.shallowColor != _lastColor || previewOpacity != _lastOpacity)
             Rebuild();
     }
@@ -43,6 +38,7 @@ public class RegionColorPreview : MonoBehaviour
     {
         if (regionData == null) { DestroyPreviews(); return; }
 
+        // RegionManager supplies the same size used by gameplay regions.
         var mgr = FindObjectOfType<RegionManager>();
         float hw = mgr != null ? mgr.regionHalfWidth : 100f;
         float rl = mgr != null ? mgr.regionLength    : 318.4f;
@@ -56,6 +52,7 @@ public class RegionColorPreview : MonoBehaviour
 
     void BuildFlatPlane(string layerName, float y, float hw, float rl, Color color)
     {
+        // Reuse the preview child if it exists, otherwise create it.
         var child = transform.Find(layerName);
         GameObject go;
         if (child == null)
@@ -72,6 +69,7 @@ public class RegionColorPreview : MonoBehaviour
 
         var mf   = go.GetComponent<MeshFilter>();
         var mesh = new Mesh { name = layerName };
+        // Four vertices are enough for a flat rectangular region surface.
         mesh.vertices  = new[]
         {
             new Vector3(-hw, y, 0f),
@@ -92,7 +90,7 @@ public class RegionColorPreview : MonoBehaviour
 
     void DestroyPreviews()
     {
-        // Clean up both old and new layer names
+        // Clean up both old and new layer names.
         foreach (var n in new[] { kSurface, "_Preview_Mid", "_Preview_Deep" })
         {
             var child = transform.Find(n);

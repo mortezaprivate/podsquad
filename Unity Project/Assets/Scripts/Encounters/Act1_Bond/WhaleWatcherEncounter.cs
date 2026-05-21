@@ -2,21 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
 
-/// <summary>
-/// Act 1.2 — Whale Watchers (Hervey Bay)
-///
-/// Flow:
-///   1. Two boats spawn on the ocean surface, one from the left and one ahead
-///   2. Boats slowly follow the player for a short observation pass
-///   3. Close watcher vessels nudge the player/calf into a short disturbance dive
-///   4. Swimmers drop into the water at staggered intervals
-///   5. Swimmer presence applies speed reduction (disrupts resting)
-///   6. Swimmers return to boats, boats motor away
-///   7. Fact card: pods dive more within 300m, swimmers cut resting 50%
-///
-/// This is a story beat — first introduction to human interaction.
-/// Not dangerous, but unsettling.
-/// </summary>
+// Act 1 whale watcher encounter: spawns boats, drops swimmers, disturbs the pod, then cleans everything up.
 public class WhaleWatcherEncounter : BaseEncounterController
 {
     [Header("Timing")]
@@ -95,7 +81,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     bool podDisturbanceActive;
 
-    // Runtime state
+    // Runtime state used to track the current encounter step and spawned objects.
     readonly List<BoatAgent> boats = new();
     readonly List<GameObject> swimmers = new();
     float timer;
@@ -112,7 +98,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
     Vector3 boatFollowForward = Vector3.forward;
     Vector3 boatFollowRight = Vector3.right;
 
-    // Shared materials (created once)
+    // Shared materials are created once, then reused by all the simple primitive shapes.
     Material hullMat;
     Material cabinMat;
     Material railMat;
@@ -139,6 +125,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         Debug.Log("[WhaleWatcher] Encounter started!");
         SetPhase(EncounterPhase.Active);
 
+        // Set up all runtime pieces at the start so the update loop can just run the encounter flow.
         CreateSharedMaterials();
         ResolveCalfWhale();
         calfDiveTriggered = false;
@@ -152,6 +139,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     public override void OnEncounterUpdate()
     {
+        // These effects run every frame while the encounter is alive.
         UpdateWatcherBoatNoise();
         UpdatePodDisturbance();
         UpdateVesselDiveResponse();
@@ -159,6 +147,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
         timer -= Time.deltaTime;
 
+        // The phase switch is the encounter timeline from boats arriving to boats leaving.
         switch (phase)
         {
             case WatcherPhase.BoatsFadingIn:
@@ -187,6 +176,8 @@ public class WhaleWatcherEncounter : BaseEncounterController
             case WatcherPhase.DroppingSwimmers:
                 FollowBoats();
                 dropTimer -= Time.deltaTime;
+
+                // Drop swimmers one at a time instead of all at once, so the moment reads better.
                 if (dropTimer <= 0f && swimmersDropped < swimmerCount)
                 {
                     DropSwimmer(swimmersDropped);
@@ -201,7 +192,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
                         Debug.Log("[WhaleWatcher] All swimmers in water. Speed reduced.");
                     }
                 }
-                // Sink any swimmers already dropped
+                // Sink any swimmers already dropped.
                 UpdateSwimmersSink();
                 break;
 
@@ -246,6 +237,8 @@ public class WhaleWatcherEncounter : BaseEncounterController
     public override void OnEncounterEnd()
     {
         Debug.Log("[WhaleWatcher] Encounter ended. Cleaning up.");
+
+        // Remove gameplay effects first so the player is never left slowed or disturbed.
         RemoveSwimmerEffect();
 
         if (podDisturbanceActive && PodManager.Instance != null)
@@ -256,7 +249,11 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
         if (calfWhale != null)
             calfWhale.ClearDisturbanceDive();
+
+        // Restore the player's vertical offset if a disturbance dive was mid-blend.
         ClearPlayerDiveResponse(true);
+
+        // Destroy temporary encounter objects and materials.
         DestroySwimmers();
         DestroyBoats();
         CleanupMaterials();
@@ -268,12 +265,13 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void CreateSharedMaterials()
     {
+        // All the boats/swimmers are made from primitives, so we create their materials in code.
         var shader = Shader.Find("Universal Render Pipeline/Lit");
 
         hullMat = new Material(shader) { color = new Color(0.92f, 0.94f, 0.96f) };
         cabinMat = new Material(shader) { color = new Color(0.18f, 0.42f, 0.68f) };
         railMat = new Material(shader) { color = new Color(0.6f, 0.6f, 0.6f) };
-        swimmerMat = new Material(shader) { color = new Color(0.1f, 0.1f, 0.1f) }; // dark wetsuit
+        swimmerMat = new Material(shader) { color = new Color(0.1f, 0.1f, 0.1f) }; // Dark wetsuit colour.
         windowMat = new Material(shader) { color = new Color(0.08f, 0.18f, 0.28f, 0.85f) };
         accentMat = new Material(shader) { color = new Color(0.92f, 0.18f, 0.12f) };
         wakeMat = new Material(shader) { color = new Color(0.85f, 0.95f, 1f, 0.55f) };
@@ -291,6 +289,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void CleanupMaterials()
     {
+        // These materials were created at runtime, so this controller owns destroying them.
         if (hullMat != null) Destroy(hullMat);
         if (cabinMat != null) Destroy(cabinMat);
         if (railMat != null) Destroy(railMat);
@@ -303,11 +302,12 @@ public class WhaleWatcherEncounter : BaseEncounterController
     }
 
     // ================================================================
-    // BOAT — proper whale watching vessel scale
+    // BOAT - proper whale watching vessel scale
     // ================================================================
 
     void SpawnBoats()
     {
+        // Spawn positions are based on the player whale's current flat forward/right directions.
         Vector3 playerPos = playerWhale != null ? playerWhale.transform.position : transform.position;
         Vector3 forward = playerWhale != null ? playerWhale.transform.forward : transform.forward;
         Vector3 right = playerWhale != null ? playerWhale.transform.right : transform.right;
@@ -332,7 +332,10 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void CreateBoatAgent(string name, Vector3 playerPos, Vector3 spawnOffset, float sideOffset, float forwardOffset)
     {
+        // ResolveOceanSurfacePosition keeps the boat in the current ocean region and off terrain.
         Vector3 spawnPos = ResolveOceanSurfacePosition(playerPos, spawnOffset);
+
+        // Face the boat toward the player when it appears.
         Vector3 direction = playerPos - spawnPos;
         direction.y = 0f;
         if (direction.sqrMagnitude < 0.0001f)
@@ -348,6 +351,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
         AddBoatAudio(boat);
 
+        // Store all the follow/leave settings together so the phase methods can move the boat later.
         boats.Add(new BoatAgent
         {
             root = boat,
@@ -363,19 +367,19 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         var root = new GameObject("WatcherBoat");
 
-        // Main hull — wide catamaran-style whale watching vessel
+        // Main hull - wide catamaran-style whale watching vessel.
         AddPrimitive(root, PrimitiveType.Cube, Vector3.zero,
             new Vector3(6f, 1.8f, 14f), hullMat);
 
-        // Hull bottom taper (angled front)
+        // Hull bottom taper gives the front a more boat-like slope.
         AddPrimitive(root, PrimitiveType.Cube, new Vector3(0f, -0.4f, 5.5f),
             new Vector3(4.5f, 1f, 4f), hullMat, new Vector3(15f, 0f, 0f));
 
-        // Deck (slightly wider than hull)
+        // Deck sits slightly wider than the hull.
         AddPrimitive(root, PrimitiveType.Cube, new Vector3(0f, 1.1f, 0f),
             new Vector3(7f, 0.2f, 15f), hullMat);
 
-        // Cabin / wheelhouse
+        // Cabin / wheelhouse.
         AddPrimitive(root, PrimitiveType.Cube, new Vector3(0f, 2.4f, -2f),
             new Vector3(5f, 2.2f, 5f), cabinMat);
 
@@ -393,15 +397,15 @@ public class WhaleWatcherEncounter : BaseEncounterController
         AddPrimitive(root, PrimitiveType.Cube, new Vector3(0f, 1.25f, 7.9f),
             new Vector3(1.2f, 0.25f, 0.35f), accentMat);
 
-        // Upper observation deck
+        // Upper observation deck.
         AddPrimitive(root, PrimitiveType.Cube, new Vector3(0f, 3.7f, -2f),
             new Vector3(5.5f, 0.2f, 5.5f), hullMat);
 
-        // Roof / sun shade
+        // Roof / sun shade.
         AddPrimitive(root, PrimitiveType.Cube, new Vector3(0f, 4.8f, -1.5f),
             new Vector3(6f, 0.15f, 6f), cabinMat);
 
-        // Roof supports (4 poles)
+        // Roof supports: four simple poles holding the shade up.
         float px = 2.5f, pz1 = -4f, pz2 = 1.5f;
         AddPrimitive(root, PrimitiveType.Cylinder, new Vector3(-px, 4.2f, pz1),
             new Vector3(0.15f, 0.6f, 0.15f), railMat);
@@ -412,17 +416,17 @@ public class WhaleWatcherEncounter : BaseEncounterController
         AddPrimitive(root, PrimitiveType.Cylinder, new Vector3(px, 4.2f, pz2),
             new Vector3(0.15f, 0.6f, 0.15f), railMat);
 
-        // Railing — front
+        // Railing - front.
         AddPrimitive(root, PrimitiveType.Cube, new Vector3(0f, 1.8f, 7f),
             new Vector3(6.5f, 0.6f, 0.1f), railMat);
-        // Railing — left
+        // Railing - left.
         AddPrimitive(root, PrimitiveType.Cube, new Vector3(-3.3f, 1.8f, 0f),
             new Vector3(0.1f, 0.6f, 14.5f), railMat);
-        // Railing — right
+        // Railing - right.
         AddPrimitive(root, PrimitiveType.Cube, new Vector3(3.3f, 1.8f, 0f),
             new Vector3(0.1f, 0.6f, 14.5f), railMat);
 
-        // Antenna / mast
+        // Antenna / mast.
         AddPrimitive(root, PrimitiveType.Cylinder, new Vector3(0f, 6f, -2f),
             new Vector3(0.1f, 1.2f, 0.1f), railMat);
 
@@ -448,6 +452,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
     GameObject AddPrimitive(GameObject parent, PrimitiveType type, Vector3 localPos,
         Vector3 localScale, Material mat, Vector3 eulerAngles = default)
     {
+        // Small helper so building a boat does not repeat the same primitive setup over and over.
         var go = GameObject.CreatePrimitive(type);
         go.transform.SetParent(parent.transform);
         go.transform.localPosition = localPos;
@@ -468,8 +473,11 @@ public class WhaleWatcherEncounter : BaseEncounterController
         {
             if (agent.root == null) continue;
 
+            // Each boat tries to hold a different offset from the player.
             Vector3 targetOffset = boatFollowRight * agent.sideOffset + boatFollowForward * agent.forwardOffset;
             Vector3 target = ResolveOceanSurfacePosition(playerPos, targetOffset);
+
+            // MoveTowards gives a speed limit, then Lerp softens the motion.
             Vector3 oldPos = agent.root.transform.position;
             Vector3 newPos = Vector3.MoveTowards(oldPos, target, boatSpeed * Time.deltaTime);
             newPos = Vector3.Lerp(oldPos, newPos, Mathf.Clamp01(boatFollowLerp));
@@ -481,6 +489,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
             if (movement.sqrMagnitude > 0.0001f)
                 agent.moveDirection = movement.normalized;
 
+            // Keep the boat bobbing, facing its movement direction, and fading in if needed.
             ApplyBoatSurfaceMotion(agent.root);
             SetBoatHeading(agent.root, agent.moveDirection);
             UpdateBoatFade(agent);
@@ -505,6 +514,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         {
             if (agent.root == null) continue;
 
+            // Leaving is simpler than following: just drive away in the stored leave direction.
             agent.root.transform.position += agent.leaveDirection * boatSpeed * 4f * Time.deltaTime;
             ApplyBoatSurfaceMotion(agent.root);
             SetBoatHeading(agent.root, agent.leaveDirection);
@@ -516,6 +526,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         calfWhale = null;
 
+        // Prefer the calf assigned to the player's WhaleCall component.
         if (playerWhale != null)
         {
             var whaleCall = playerWhale.GetComponent<WhaleCall>();
@@ -526,6 +537,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
             }
         }
 
+        // Fallback for scenes where the calf is present but not wired into WhaleCall.
         calfWhale = FindAnyObjectByType<BabyWhaleFollower>();
     }
 
@@ -534,6 +546,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         if (phase == WatcherPhase.BoatLeaving || phase == WatcherPhase.Done)
             return;
 
+        // Both the player and calf can react to nearby watcher boats.
         UpdatePlayerDiveResponse();
         UpdateCalfDiveResponse();
     }
@@ -557,6 +570,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
             if (agent == null || agent.root == null)
                 continue;
 
+            // Squared distance avoids the square root cost of Vector3.Distance.
             if (HorizontalSqrDistance(agent.root.transform.position, playerPos) <= triggerDistanceSqr)
             {
                 TriggerPlayerDiveResponse();
@@ -567,6 +581,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void TriggerPlayerDiveResponse()
     {
+        // Negative offset means "move downward" in world space.
         targetPlayerDiveOffset = -Mathf.Abs(playerDiveDepth);
         playerDiveTimer = Mathf.Max(0f, playerDiveDuration);
         playerDiveCooldownTimer = Mathf.Max(playerDiveCooldown, playerDiveDuration);
@@ -587,6 +602,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
             targetPlayerDiveOffset = 0f;
         }
 
+        // Smoothly blend toward the target offset so the dive is not an instant snap.
         float previousOffset = currentPlayerDiveOffset;
         currentPlayerDiveOffset = Mathf.Lerp(
             currentPlayerDiveOffset,
@@ -609,6 +625,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void ClearPlayerDiveResponse(bool restorePosition)
     {
+        // If the encounter ends mid-dive, move the whale back by the amount we applied.
         if (restorePosition && playerWhale != null && Mathf.Abs(currentPlayerDiveOffset) > 0.0001f)
             playerWhale.transform.position += Vector3.up * -currentPlayerDiveOffset;
 
@@ -633,6 +650,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
             float playerDistanceSqr = HorizontalSqrDistance(boatPos, playerPos);
             float calfDistanceSqr = HorizontalSqrDistance(boatPos, calfPos);
 
+            // The calf reacts if the boat is close to either the calf or the player.
             if (playerDistanceSqr <= triggerDistanceSqr || calfDistanceSqr <= triggerDistanceSqr)
             {
                 calfWhale.TriggerDisturbanceDive(calfDiveDepth, calfDiveDuration);
@@ -645,6 +663,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     float HorizontalSqrDistance(Vector3 a, Vector3 b)
     {
+        // Ignore height so "close enough" is based on map distance, not depth.
         a.y = 0f;
         b.y = 0f;
         return (a - b).sqrMagnitude;
@@ -668,13 +687,14 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         if (boatRoot == null) return;
 
+        // Add a tiny bob so the boat feels like it is sitting on water.
         Vector3 pos = boatRoot.transform.position;
         pos.y = boatHoverHeight + Mathf.Sin(Time.time * 1.2f) * 0.15f;
         boatRoot.transform.position = pos;
 
         Vector3 euler = boatRoot.transform.eulerAngles;
-        euler.z = Mathf.Sin(Time.time * 0.8f) * 2f; // subtle roll
-        euler.x = Mathf.Sin(Time.time * 1.0f) * 1f; // subtle pitch
+        euler.z = Mathf.Sin(Time.time * 0.8f) * 2f; // Subtle roll.
+        euler.x = Mathf.Sin(Time.time * 1.0f) * 1f; // Subtle pitch.
         boatRoot.transform.eulerAngles = euler;
     }
 
@@ -682,6 +702,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         if (boatRoot == null || direction.sqrMagnitude < 0.0001f) return;
 
+        // Convert a movement direction into a yaw angle.
         Vector3 euler = boatRoot.transform.eulerAngles;
         euler.y = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
         boatRoot.transform.eulerAngles = euler;
@@ -689,6 +710,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     Vector3 ResolveOceanSurfacePosition(Vector3 playerPos, Vector3 desiredOffset)
     {
+        // Try the desired spawn spot first, then nearby backup spots if terrain is in the way.
         Vector3[] offsets =
         {
             desiredOffset,
@@ -717,6 +739,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         var rm = RegionManager.Instance;
         if (rm != null)
         {
+            // Keep boats inside the current migration region with a small edge margin.
             float xLimit = Mathf.Max(0f, rm.regionHalfWidth - oceanSpawnMargin);
             position.x = Mathf.Clamp(position.x, -xLimit, xLimit);
 
@@ -732,6 +755,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void FlattenBasis(ref Vector3 forward, ref Vector3 right)
     {
+        // Remove vertical tilt so boat placement happens on the ocean plane.
         forward.y = 0f;
         right.y = 0f;
         if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
@@ -744,6 +768,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         if (mat == null) return;
 
+        // URP transparent settings, used so boat fade-in actually changes alpha.
         mat.SetFloat("_Surface", 1f);
         mat.SetFloat("_Blend", 0f);
         mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
@@ -765,6 +790,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         {
             if (renderer == null || renderer.sharedMaterial == null) continue;
 
+            // Property blocks let us fade this renderer without editing the shared material asset.
             Color color = renderer.sharedMaterial.color;
             color.a *= alpha;
             renderer.GetPropertyBlock(propertyBlock);
@@ -776,6 +802,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     bool IsOceanSurfacePosition(Vector3 position)
     {
+        // Raycast down: if we hit land/terrain near the boat height, this is not a good ocean spot.
         Vector3 origin = new Vector3(position.x, boatHoverHeight + terrainRaycastHeight, position.z);
         float distance = terrainRaycastHeight * 2f;
 
@@ -790,14 +817,14 @@ public class WhaleWatcherEncounter : BaseEncounterController
     }
 
     // ================================================================
-    // SWIMMERS — multiple, with limbs, staggered entry
+    // SWIMMERS - multiple, with limbs, staggered entry
     // ================================================================
 
     void DropSwimmer(int index)
     {
         var root = new GameObject($"Swimmer_{index}");
 
-        // Body (torso)
+        // Body / torso.
         var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         body.transform.SetParent(root.transform);
         body.transform.localPosition = Vector3.zero;
@@ -805,7 +832,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         Destroy(body.GetComponent<Collider>());
         body.GetComponent<Renderer>().sharedMaterial = swimmerMat;
 
-        // Head
+        // Head.
         var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         head.transform.SetParent(root.transform);
         head.transform.localPosition = new Vector3(0f, 0.65f, 0f);
@@ -813,7 +840,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         Destroy(head.GetComponent<Collider>());
         head.GetComponent<Renderer>().sharedMaterial = swimmerMat;
 
-        // Fins (feet)
+        // Fins / feet.
         var leftFin = GameObject.CreatePrimitive(PrimitiveType.Cube);
         leftFin.transform.SetParent(root.transform);
         leftFin.transform.localPosition = new Vector3(-0.15f, -0.7f, 0.1f);
@@ -828,7 +855,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         Destroy(rightFin.GetComponent<Collider>());
         rightFin.GetComponent<Renderer>().sharedMaterial = finMat;
 
-        // Arms (outstretched)
+        // Arms outstretched like the swimmer is floating/diving.
         var leftArm = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         leftArm.transform.SetParent(root.transform);
         leftArm.transform.localPosition = new Vector3(-0.35f, 0.15f, 0f);
@@ -845,7 +872,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         Destroy(rightArm.GetComponent<Collider>());
         rightArm.GetComponent<Renderer>().sharedMaterial = swimmerMat;
 
-        // Snorkel
+        // Snorkel.
         var snorkel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         snorkel.transform.SetParent(root.transform);
         snorkel.transform.localPosition = new Vector3(0.12f, 0.75f, 0.1f);
@@ -853,7 +880,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         Destroy(snorkel.GetComponent<Collider>());
         snorkel.GetComponent<Renderer>().sharedMaterial = finMat;
 
-        // Position near the boat with spread
+        // Position each swimmer in a small ring around the boat.
         float angle = (360f / swimmerCount) * index * Mathf.Deg2Rad;
         Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * swimmerSpreadRadius;
 
@@ -861,7 +888,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         if (dropBoat != null && dropBoat.root != null)
             root.transform.position = dropBoat.root.transform.position + Vector3.down * 0.5f + offset;
 
-        // Swimmers face slightly downward (diving posture)
+        // Swimmers face slightly downward for a diving posture.
         root.transform.rotation = Quaternion.Euler(25f, Random.Range(0f, 360f), 0f);
 
         swimmers.Add(root);
@@ -872,6 +899,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         foreach (var s in swimmers)
         {
             if (s == null) continue;
+            // Move swimmers down to their underwater depth over time.
             Vector3 pos = s.transform.position;
             float targetY = -swimmerSinkDepth + Random.Range(-0.5f, 0.5f) * 0.01f;
             pos.y = Mathf.MoveTowards(pos.y, targetY, swimmerSinkSpeed * Time.deltaTime);
@@ -881,7 +909,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void AnimateSwimmers()
     {
-        // Gentle swimming motion — bob and slight rotation
+        // Gentle swimming motion: tiny bob and slight rotation.
         for (int i = 0; i < swimmers.Count; i++)
         {
             var s = swimmers[i];
@@ -891,7 +919,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
             pos.y += Mathf.Sin(Time.time * 2f + i * 1.5f) * 0.003f;
             s.transform.position = pos;
 
-            // Kick animation via subtle rotation
+            // Kick animation using subtle rotation.
             Vector3 euler = s.transform.eulerAngles;
             euler.x = 25f + Mathf.Sin(Time.time * 3f + i) * 8f;
             s.transform.eulerAngles = euler;
@@ -904,6 +932,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         foreach (var s in swimmers)
         {
             if (s == null) continue;
+            // Swim each person back toward the closest boat.
             Vector3 target = GetNearestBoatPosition(s.transform.position) + Vector3.down * 0.5f;
             s.transform.position = Vector3.MoveTowards(
                 s.transform.position, target, swimmerSinkSpeed * 2.5f * Time.deltaTime);
@@ -912,6 +941,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void DestroySwimmers()
     {
+        // Clean up all temporary swimmer GameObjects.
         foreach (var s in swimmers)
             if (s != null) Destroy(s);
         swimmers.Clear();
@@ -919,6 +949,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     void DestroyBoats()
     {
+        // Clean up all temporary boat GameObjects.
         foreach (var agent in boats)
             if (agent != null && agent.root != null)
                 Destroy(agent.root);
@@ -930,6 +961,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         Vector3 nearest = position;
         float bestSqr = float.PositiveInfinity;
 
+        // Search through the active watcher boats and keep the closest one.
         foreach (var agent in boats)
         {
             if (agent.root == null) continue;
@@ -953,6 +985,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         if (speedPenaltyApplied || playerWhale == null) return;
 
+        // Swimmers make the player slower to represent the disruption/resting penalty.
         var movement = playerWhale.GetComponent<WhaleMovement>();
         if (movement != null)
             movement.speedMultiplier *= (1f - swimmerSpeedPenalty);
@@ -964,6 +997,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         if (!speedPenaltyApplied || playerWhale == null) return;
 
+        // Divide by the same factor we multiplied by so the original speed comes back.
         var movement = playerWhale.GetComponent<WhaleMovement>();
         if (movement != null)
             movement.speedMultiplier /= (1f - swimmerSpeedPenalty);
@@ -973,6 +1007,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
     class BoatAgent
     {
+        // Small runtime data holder for each watcher boat.
         public GameObject root;
         public float sideOffset;
         public float forwardOffset;
@@ -985,6 +1020,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         if (boat == null || boatNoiseClip == null) return;
 
+        // Add a looping 3D motor sound directly to the spawned boat.
         AudioSource source = boat.AddComponent<AudioSource>();
         source.clip = boatNoiseClip;
         source.loop = true;
@@ -992,7 +1028,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
         source.outputAudioMixerGroup = boatMixerGroup;
 
-        // 3D audio
+        // 3D audio settings make the boat louder when it is close to the player.
         source.spatialBlend = 1f;
         source.rolloffMode = AudioRolloffMode.Linear;
         source.minDistance = boatNoiseMinDistance;
@@ -1003,6 +1039,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         if (randomiseBoatAudioPitch)
             source.pitch = Random.Range(0.92f, 1.08f);
 
+        // Low-pass filter helps the motor feel muffled under/near water.
         AudioLowPassFilter lowPass = boat.AddComponent<AudioLowPassFilter>();
         lowPass.cutoffFrequency = 900f;
         lowPass.lowpassResonanceQ = 1f;
@@ -1023,6 +1060,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
         float closestDistance = float.PositiveInfinity;
 
+        // Find the closest active watcher boat to decide if it should affect ambient boat noise.
         foreach (var agent in boats)
         {
             if (agent == null || agent.root == null)
@@ -1039,7 +1077,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         if (closestDistance == float.PositiveInfinity)
             return;
 
-        // Only contribute while the whale is within hearing range
+        // Only contribute while the whale is within hearing range.
         if (closestDistance <= boatNoiseMaxDistance)
         {
             GameManager.Instance.AddBoatNoiseContribution(watcherBoatNoiseLevel);
@@ -1056,6 +1094,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
         bool playerInWatcherRange = IsPlayerNearAnyWatcherBoat();
 
+        // Register one disturbance source while the player is close, then remove it when they leave.
         if (playerInWatcherRange && !podDisturbanceActive)
         {
             PodManager.Instance.AddDisturbanceSource(this, podDisturbanceLevel);
@@ -1080,6 +1119,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
             if (agent == null || agent.root == null)
                 continue;
 
+            // Real distance is fine here because this is just a simple range check for pod stress.
             float distance = Vector3.Distance(
                 agent.root.transform.position,
                 playerPos

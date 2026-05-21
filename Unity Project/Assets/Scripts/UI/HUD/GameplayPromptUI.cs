@@ -5,10 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>
-/// Immersive gameplay tutorial. Contextual prompts guide the player through
-/// controls one action at a time, then fade once the action is completed.
-/// </summary>
+// Runs the first gameplay tutorial prompts and waits for the player to perform each action.
 public class GameplayPromptUI : MonoBehaviour
 {
     public static GameplayPromptUI Instance { get; private set; }
@@ -102,6 +99,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     void Awake()
     {
+        // Keep one tutorial UI alive in the scene.
         if (Instance != null && Instance != this)
         {
             Destroy(this);
@@ -114,6 +112,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     void OnEnable()
     {
+        // Whale call events let the tutorial react even if input is handled by another script.
         EventBus.Subscribe<WhaleCallSentEvent>(OnWhaleCallSent);
         EventBus.Subscribe<WhaleCallResponseEvent>(OnWhaleCallResponse);
     }
@@ -138,6 +137,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     IEnumerator WaitForGameplayThenStart()
     {
+        // Wait until the game has actually started before showing tutorial UI.
         while (GameManager.Instance == null || GameManager.Instance.state != GameState.Playing)
             yield return null;
 
@@ -149,12 +149,14 @@ public class GameplayPromptUI : MonoBehaviour
         if (gameplayStarted)
             return;
 
+        // This guard stops other scripts from accidentally starting the sequence twice.
         gameplayStarted = true;
         tutorialRoutine = StartCoroutine(TutorialSequence());
     }
 
     IEnumerator TutorialSequence()
     {
+        // Fade from black, then teach each core input one step at a time.
         sceneOverlayGroup.alpha = 1f;
         yield return FadeCanvasGroup(sceneOverlayGroup, 1f, 0f, sceneFadeIn);
         sceneOverlayImage.raycastTarget = false;
@@ -192,6 +194,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (callShown)
             return;
 
+        // External systems can call this if the whale-call prompt should appear early.
         callShown = true;
         StopActivePrompt();
         activePrompt = StartCoroutine(ShowKeyPromptUntil("E", "Call to other whales", HasPingInputOrEvent, false, actionPromptTimeout));
@@ -212,6 +215,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (promptGroup == null || bandImage == null)
             yield break;
 
+        // Show the keycap, then keep it on-screen until the player acts or the timeout ends.
         ShowKeyPrompt(key, action, useWasd);
         yield return FadePromptIn();
 
@@ -223,6 +227,7 @@ public class GameplayPromptUI : MonoBehaviour
             if (!completionTriggered && completed != null && completed())
                 completionTriggered = true;
 
+            // Some prompts stay visible briefly even if the player completes them immediately.
             bool canComplete = elapsed >= minimumVisibleDuration;
             if (canComplete && completionTriggered)
             {
@@ -248,6 +253,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (promptGroup == null || bandImage == null)
             yield break;
 
+        // WASD has four keycaps, so it gets special per-key feedback.
         ResetWasdFeedback();
         ShowKeyPrompt("WASD", "Swim", true);
         yield return FadePromptIn();
@@ -278,6 +284,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     IEnumerator ShowWhaleCallTutorial()
     {
+        // This step is two-part: send a call, then point the player toward the response.
         pingSent = false;
         whaleResponseReceived = false;
         hasWhaleResponseOrigin = false;
@@ -306,6 +313,7 @@ public class GameplayPromptUI : MonoBehaviour
         SetCompassFocusVisible(true);
         AnimateCompassGuide();
 
+        // Give the player time to read the compass before checking if they are aimed correctly.
         float searchElapsed = 0f;
         float minimumLookTime = Mathf.Min(compassFocusDuration, whaleHeadingSearchTimeout);
         while (searchElapsed < whaleHeadingSearchTimeout)
@@ -328,6 +336,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (promptTMP == null || bandImage == null)
             yield break;
 
+        // Narrative prompts are just styled text, no keycap needed.
         SetKeyPromptVisible(false, false);
         string hex = ColorUtility.ToHtmlStringRGBA(narrativeColor);
         promptTMP.fontSize = actionFontSize;
@@ -362,6 +371,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (promptTMP != null)
             promptTMP.text = "";
 
+        // Decide which visual to show: one key, WASD group, or mouse cursor.
         bandImage.gameObject.SetActive(true);
         bool useCursor = key == "Mouse";
         SetKeyPromptVisible(true, useWasd, useCursor);
@@ -403,6 +413,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (singleKeyRoot == null)
             return;
 
+        // Longer labels like "Mouse" need a wider keycap and smaller type.
         var tmp = singleKeyRoot.GetComponentInChildren<TextMeshProUGUI>(true);
         if (tmp != null)
         {
@@ -440,6 +451,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     IEnumerator FadePromptIn(float duration = -1f)
     {
+        // Fade the text/keycap and slide in the background band at the same time.
         activePrompt = StartCoroutine(AnimateBand(true));
         yield return FadeCanvasGroup(promptGroup, 0f, 1f, duration > 0f ? duration : promptFadeIn);
     }
@@ -457,6 +469,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (flashRoot == null)
             yield break;
 
+        // The flash is the "you did it" feedback after the correct input.
         flashRoot.gameObject.SetActive(true);
         var image = flashRoot.GetComponent<Image>();
         float duration = 0.38f;
@@ -488,6 +501,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (pulseRoot == null)
             yield break;
 
+        // Pulse loops forever until StopKeyPulse is called by the prompt flow.
         var image = pulseRoot.GetComponent<Image>();
         pulseRoot.gameObject.SetActive(true);
 
@@ -539,6 +553,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (kb == null || wasdKeySeen == null)
             return false;
 
+        // Remember each key once pressed, so completed keys stay highlighted.
         bool anySeen = false;
         for (int i = 0; i < wasdKeySeen.Length; i++)
         {
@@ -621,6 +636,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (compassGuideRoot == null || compassGuideTMP == null)
             yield break;
 
+        // This little guide points at the compass so the player knows where to look.
         compassGuideRoot.gameObject.SetActive(true);
         while (true)
         {
@@ -663,6 +679,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     void OnWhaleCallSent(WhaleCallSentEvent sentEvent)
     {
+        // Input polling and event polling both feed this same flag.
         pingSent = true;
     }
 
@@ -671,6 +688,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (response.suppressCompassMarker)
             return;
 
+        // Store where the response came from so the compass step can check player heading.
         whaleResponseReceived = true;
         hasWhaleResponseOrigin = true;
         whaleResponseOrigin = response.origin;
@@ -702,6 +720,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (mouse == null)
             return false;
 
+        // Ignore tiny mouse movements right after the prompt appears.
         if (lookPromptIgnoreTime > 0f)
         {
             lookPromptIgnoreTime -= Time.deltaTime;
@@ -749,6 +768,7 @@ public class GameplayPromptUI : MonoBehaviour
         if (source == null)
             return false;
 
+        // Compare the current heading to the response direction using only horizontal movement.
         Vector3 toTarget = whaleResponseOrigin - source.position;
         toTarget.y = 0f;
         if (toTarget.sqrMagnitude < 0.01f)
@@ -829,6 +849,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     void BuildUI()
     {
+        // This canvas is generated in code so the tutorial does not need a prefab.
         var canvasGO = new GameObject("_TutorialCanvas", typeof(RectTransform));
 
         canvas = canvasGO.AddComponent<Canvas>();
@@ -848,6 +869,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     void BuildSceneFade(Transform parent)
     {
+        // Full-screen overlay handles the black-to-clear opening fade.
         var overlayGO = new GameObject("SceneFadeOverlay");
         overlayGO.transform.SetParent(parent, false);
 
@@ -867,6 +889,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     void BuildPromptBand(Transform parent)
     {
+        // The band sits behind tutorial text/keycaps for readability.
         var bandGO = new GameObject("PromptBand");
         bandGO.transform.SetParent(parent, false);
 
@@ -883,6 +906,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     void BuildPromptContainer(Transform parent)
     {
+        // Prompt container holds both the normal text and keycap-style UI.
         var promptContainerGO = new GameObject("PromptContainer", typeof(RectTransform));
         promptContainerGO.transform.SetParent(parent, false);
 
@@ -917,6 +941,7 @@ public class GameplayPromptUI : MonoBehaviour
 
     void BuildKeyPrompt(Transform parent)
     {
+        // Key prompt is generated from UI primitives instead of needing a prefab.
         keyPromptRoot = MakeChild("KeyPrompt", parent);
         keyPromptRoot.anchorMin = keyPromptRoot.anchorMax = new Vector2(0.5f, 0.5f);
         keyPromptRoot.pivot = new Vector2(0.5f, 0.5f);

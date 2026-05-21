@@ -1,15 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Subscribes to EnvironmentState.OnQualityChanged and smoothly transitions
-/// all ocean visual properties (ocean material, underwater fog, tints, volume
-/// shader, particles, and above-water fog) between EnvironmentPresets.
-///
-/// Scene Setup:
-///   Attach this component to any persistent GameObject (e.g. GameManager).
-///   Wire up the required references in the Inspector. Everything else is
-///   discovered automatically at runtime — no additional manual setup needed.
-/// </summary>
+// Blends ocean colours, fog, tint, volume shader, and particles between migration regions.
 public class EnvironmentVisuals : MonoBehaviour
 {
     // ── References ────────────────────────────────────────────────────────────
@@ -132,6 +123,7 @@ public class EnvironmentVisuals : MonoBehaviour
 
         if (playerTransform == null)
         {
+            // Auto-find the whale if the reference was not wired in the Inspector.
             var p = GameObject.FindGameObjectWithTag("Player");
             if (p != null) playerTransform = p.transform;
         }
@@ -146,6 +138,7 @@ public class EnvironmentVisuals : MonoBehaviour
             currentVisuals = new RegionVisualSnapshot(currentRegion);
             targetVisuals = currentVisuals;
 
+            // Apply immediately so visuals match the starting region on frame one.
             ApplyVisuals(currentVisuals);
         }
     }
@@ -209,6 +202,7 @@ public class EnvironmentVisuals : MonoBehaviour
         var nextRegion = rm.regions[nextIdx];
         if (m_lookaheadRegionIndex != nextIdx)
         {
+            // Capture the current blend result before aiming at the next region.
             currentVisuals         = RegionVisualSnapshot.Lerp(currentVisuals, targetVisuals, transitionT);
             targetRegion           = nextRegion;
             targetVisuals          = new RegionVisualSnapshot(nextRegion);
@@ -252,6 +246,7 @@ public class EnvironmentVisuals : MonoBehaviour
     {
         if (oceanMat != null)
         {
+            // These shader IDs control the visible ocean surface material.
             oceanMat.SetColor(ShallowColorId, v.shallowColor);
             oceanMat.SetColor(DeepColorId, v.deepColor);
             oceanMat.SetColor(FoamColorId, v.foamColor);
@@ -264,6 +259,7 @@ public class EnvironmentVisuals : MonoBehaviour
 
         if (underwaterDepth != null)
         {
+            // Later regions deliberately reduce underwater fog so the player can see farther.
             float reducedFogT = Mathf.Clamp01(
                 Mathf.InverseLerp(
                     reducedUnderwaterFogStartRegion - 1f,
@@ -285,6 +281,7 @@ public class EnvironmentVisuals : MonoBehaviour
             );
 
             float regionFiveT = Mathf.Clamp01(Mathf.InverseLerp(4f, 5f, v.regionIndex));
+            // Region 5 gets its own visibility target because it is the final deep area.
             shallowFogDensity = Mathf.Lerp(
                 shallowFogDensity,
                 regionFiveShallowFogDensity,
@@ -319,6 +316,7 @@ public class EnvironmentVisuals : MonoBehaviour
 
         if (underwaterEffect != null)
         {
+            // Scale alpha, not colour, so the region tint stays the same hue but feels less heavy.
             underwaterEffect.shallowTint = ScaleAlpha(v.tintShallow, underwaterTintAlphaMultiplier);
             underwaterEffect.deepTint = ScaleAlpha(v.tintDeep, underwaterTintAlphaMultiplier);
         }
@@ -354,6 +352,7 @@ public class EnvironmentVisuals : MonoBehaviour
         if (rm == null || rm.regions == null || rm.regions.Length == 0 || rm.regions[0] == null)
             return;
 
+        // Region 1 acts as the locked above-water fog baseline.
         var regionOne = rm.regions[0];
         baselineFogShallow = regionOne.fogShallow;
         baselineFogDeep = regionOne.fogDeep;
@@ -386,6 +385,7 @@ public class EnvironmentVisuals : MonoBehaviour
 
 public struct RegionVisualSnapshot
 {
+    // Snapshot keeps all visual values together so we can lerp from one region to another.
     public Color shallowColor;
     public Color deepColor;
     public Color foamColor;
@@ -411,6 +411,7 @@ public struct RegionVisualSnapshot
 
     public RegionVisualSnapshot(RegionDefinition r)
     {
+        // Copy values now instead of reading the region object during the whole transition.
         shallowColor = r.shallowColor;
         deepColor = r.deepColor;
         foamColor = r.foamColor;
@@ -441,6 +442,7 @@ public struct RegionVisualSnapshot
         float t
     )
     {
+        // Interpolate every colour/number, but switch booleans halfway through.
         return new RegionVisualSnapshot
         {
             shallowColor = Color.Lerp(a.shallowColor, b.shallowColor, t),

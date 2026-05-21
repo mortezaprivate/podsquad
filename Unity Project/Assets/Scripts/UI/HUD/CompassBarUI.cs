@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+// Builds the top compass strip, including whale-call target arrows and the final goal marker.
 [RequireComponent(typeof(RectTransform), typeof(Image))]
 public class CompassBarUI : MonoBehaviour
 {
@@ -118,6 +119,7 @@ public class CompassBarUI : MonoBehaviour
 
         if (playerTransform == null)
         {
+            // Prefer the whale movement component, then fall back to the Player tag.
             var wm = UnityEngine.Object.FindAnyObjectByType<WhaleMovement>();
             playerTransform = wm != null ? wm.transform
                 : GameObject.FindGameObjectWithTag("Player")?.transform;
@@ -129,6 +131,7 @@ public class CompassBarUI : MonoBehaviour
 
         var maskGO = MakeChild("_Mask", transform);
         Stretch(maskGO, new Vector2(0f, 2f), new Vector2(0f, -2f));
+        // RectMask2D clips the long repeated compass strip to the visible bar area.
         m_mask = maskGO.gameObject.AddComponent<RectMask2D>();
         m_maskRect = maskGO;
 
@@ -141,6 +144,7 @@ public class CompassBarUI : MonoBehaviour
 
         for (int rep = -1; rep <= 1; rep++)
         {
+            // Repeat the compass labels left and right so wrapping around 0/360 degrees is seamless.
             foreach (var (deg, label, cardinal) in k_Markers)
             {
                 float signed = deg > 180f ? deg - 360f : deg;
@@ -188,6 +192,7 @@ public class CompassBarUI : MonoBehaviour
         if (m_stripRect == null)
             return;
 
+        // Layout can depend on minimap size, so update it each frame.
         ApplyCompassLayout();
 
         if (m_mask != null && m_maskRect != null)
@@ -201,6 +206,7 @@ public class CompassBarUI : MonoBehaviour
             return;
 
         float heading = Mathf.Atan2(source.forward.x, source.forward.z) * Mathf.Rad2Deg;
+        // Moving the strip opposite the heading keeps the current heading centered.
         m_stripRect.anchoredPosition = new Vector2(-heading * pixelsPerDegree, 0f);
 
         UpdateWhaleTargetMarker(source, heading);
@@ -233,6 +239,7 @@ public class CompassBarUI : MonoBehaviour
         m_selfRect.anchorMax = new Vector2(1f, 1f);
         m_selfRect.pivot = new Vector2(0.5f, 1f);
 
+        // Stretch across the top, leaving a little side padding.
         anchoredPosition.x = 0f;
         sizeDelta.x = -Mathf.Max(0f, screenSidePadding) * 2f;
 
@@ -282,12 +289,14 @@ public class CompassBarUI : MonoBehaviour
         if (!m_hasWhaleTarget)
             return false;
 
+        // Used by the tutorial to know when the player has aimed near the whale response.
         return TryGetWhaleTargetRelativeAngle(out float relativeAngle)
             && Mathf.Abs(relativeAngle) <= centeredDegrees;
     }
 
     void AddLabel(RectTransform parent, string text, float x, bool cardinal)
     {
+        // Cardinal labels are bigger/bolder than intercardinal labels.
         var rt = MakeChild(text, parent);
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = new Vector2(0.5f, 0.5f);
@@ -363,11 +372,13 @@ public class CompassBarUI : MonoBehaviour
         if (!showWhaleTarget || response.suppressCompassMarker)
             return;
 
+        // A whale-call response becomes a temporary compass target.
         SetWhaleTarget(response.origin);
     }
 
     public void SetWhaleTarget(Vector3 worldPosition)
     {
+        // Store the target in world space, then calculate its relative angle each frame.
         m_whaleTargetWorldPosition = worldPosition;
         m_hasWhaleTarget = true;
         m_whaleTargetGuideSuppressed = false;
@@ -497,6 +508,7 @@ public class CompassBarUI : MonoBehaviour
 
         float x = relativeAngle * pixelsPerDegree;
         float halfWidth = ((RectTransform)transform).rect.width * 0.5f;
+        // Clamp so the marker sticks to the compass edge instead of disappearing off-screen.
         float clampedX = Mathf.Clamp(x, -halfWidth, halfWidth);
 
         m_whaleTargetMarker.anchoredPosition = new Vector2(clampedX, whaleTargetYOffset);
@@ -534,6 +546,7 @@ public class CompassBarUI : MonoBehaviour
         if (m_whaleTargetGuide == null)
             return;
 
+        // Hide the arrows when the target is already close enough to the centre.
         bool shouldShow = visible
             && showWhaleTargetGuideArrows
             && !m_whaleTargetGuideSuppressed
@@ -592,6 +605,7 @@ public class CompassBarUI : MonoBehaviour
             return false;
 
         float targetBearing = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+        // DeltaAngle gives the shortest signed angle: negative left, positive right.
         relativeAngle = Mathf.DeltaAngle(heading, targetBearing);
         return true;
     }
@@ -662,6 +676,7 @@ public class CompassBarUI : MonoBehaviour
         int n = rm.regions.Length;
         float regionLen = rm.regionLength;
         float halfW = rm.regionHalfWidth;
+        // Put the goal toward the bottom-right of the final region.
         float x = halfW * 0.5f;
         float z = (n - 0.25f) * regionLen;
         return new Vector3(x, 0f, z);
@@ -691,6 +706,7 @@ public class CompassBarUI : MonoBehaviour
         float relative = Mathf.DeltaAngle(heading, bearing);
         float x = relative * pixelsPerDegree;
         float halfWidth = ((RectTransform)transform).rect.width * 0.5f;
+        // Keep the final goal marker pinned inside the compass strip.
         x = Mathf.Clamp(x, -halfWidth, halfWidth);
 
         m_endGoalMarker.anchoredPosition = new Vector2(x, endGoalYOffset);

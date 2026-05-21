@@ -4,17 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEditor;
 #endif
 
-/// <summary>
-/// Exit boundary for a region. When the player whale passes through it fires
-/// RegionManager.EnterRegion(targetRegionIndex).
-///
-/// Position rule: always at the END of its parent region, i.e.
-///   world Z = (parentRegionIndex + 1) * RegionManager.regionLength
-/// This is derived from the parent GameObject's slot in RegionManager.regionObjects,
-/// NOT from targetRegionIndex, so wrap-around triggers (targetRegionIndex=0) stay correct.
-///
-/// The BoxCollider is sized to span the full region width and water column depth.
-/// </summary>
+// Region exit trigger that tells RegionManager which region the player entered next.
 [ExecuteAlways]
 [RequireComponent(typeof(BoxCollider))]
 public class RegionTrigger : MonoBehaviour
@@ -30,6 +20,7 @@ public class RegionTrigger : MonoBehaviour
 
     void Awake()
     {
+        // Trigger means "detect entry" instead of physically stopping the whale.
         GetComponent<BoxCollider>().isTrigger = true;
     }
 
@@ -60,6 +51,7 @@ public class RegionTrigger : MonoBehaviour
         }
 
         // Determine which region slot this trigger's parent belongs to.
+        // This keeps wrap-around triggers positioned at the end of their parent region.
         int parentIndex = ParentRegionIndex(rm);
 
         // The exit trigger sits at the END of its parent region.
@@ -97,6 +89,7 @@ public class RegionTrigger : MonoBehaviour
     // Falls back to (targetRegionIndex - 1) if not parented to a known region.
     int ParentRegionIndex(RegionManager rm)
     {
+        // Walk up the hierarchy until we find one of the registered region roots.
         Transform t = transform.parent;
         while (t != null)
         {
@@ -126,6 +119,7 @@ public class RegionTrigger : MonoBehaviour
 
         if (IsFinalRegionWrapTrigger(rm))
         {
+            // The final wrap trigger means the migration is complete.
             CompleteMigration();
             return;
         }

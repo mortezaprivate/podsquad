@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// Creates splash, mist, and wake particles for the player whale as it reaches the ocean surface.
 [RequireComponent(typeof(WhaleMovement))]
 public class WhaleSurfaceVFX : MonoBehaviour
 {
@@ -40,6 +41,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
     void Awake()
     {
+        // Keep a reference to movement so wake emission can follow the whale's speed.
         movement = GetComponent<WhaleMovement>();
         lastPosition = transform.position;
         lastY = transform.position.y;
@@ -53,6 +55,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
         Vector3 position = transform.position;
         float dt = Mathf.Max(Time.deltaTime, 0.0001f);
         float verticalVelocity = (position.y - lastY) / dt;
+        // A splash should happen when the whale comes up through the surface, not while already above it.
         bool wasUnderSurface = lastY < waterLevel - 0.15f;
         bool crossedSurface = wasUnderSurface && position.y >= waterLevel - surfaceBand;
 
@@ -70,6 +73,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
     void OnDestroy()
     {
+        // These materials are created at runtime, so we clean them up ourselves.
         if (splashMaterial != null)
             Destroy(splashMaterial);
 
@@ -85,6 +89,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
     void BuildSplashParticles()
     {
+        // Build the main water droplets as a child object so the scene does not need a prefab.
         var go = new GameObject("SurfaceSplashVFX");
         go.transform.SetParent(transform, false);
 
@@ -157,6 +162,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
     void BuildSplashMistParticles()
     {
+        // Mist is softer and slower than droplets, so it gets its own particle system.
         var go = new GameObject("SurfaceMistVFX");
         go.transform.SetParent(transform, false);
 
@@ -215,6 +221,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
     void BuildWakeVFX()
     {
+        // The wake has two layers: small foam circles and longer stretched streaks.
         wakeMaterial = CreateTransparentMaterial("_WhaleWakeMaterial", new Color(0.76f, 0.95f, 1f, 0.34f));
         wakeTrailMaterial = CreateTransparentMaterial("_WhaleWakeTrailMaterial", new Color(0.68f, 0.9f, 1f, 0.26f));
         BuildWakeFoamParticles();
@@ -223,6 +230,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
     void BuildWakeFoamParticles()
     {
+        // Foam is the small round bubbles/patches that sit on the water behind the whale.
         var go = new GameObject("WakeFoamVFX");
         go.transform.SetParent(transform, false);
 
@@ -257,6 +265,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
         var size = wakeFoamParticles.sizeOverLifetime;
         size.enabled = true;
+        // Grow quickly, then shrink away so each foam particle feels like a dissipating bubble.
         size.size = new ParticleSystem.MinMaxCurve(
             1f,
             new AnimationCurve(
@@ -268,6 +277,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
         var color = wakeFoamParticles.colorOverLifetime;
         color.enabled = true;
+        // Fade alpha over lifetime so the wake does not pop out suddenly.
         Gradient foamGradient = new Gradient();
         foamGradient.SetKeys(
             new[]
@@ -290,6 +300,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
     void BuildWakeTrailParticles()
     {
+        // Trail particles are longer streaks that sell the forward motion of the whale.
         var go = new GameObject("WakeTrailVFX");
         go.transform.SetParent(transform, false);
 
@@ -313,6 +324,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
         var shape = wakeTrailParticles.shape;
         shape.enabled = true;
         shape.shapeType = ParticleSystemShapeType.Box;
+        // Spawn the trail in a thin box so it looks like a flat streak on the water.
         shape.scale = new Vector3(wakeFoamRadius * 1.35f, 0.03f, 0.35f);
 
         var velocity = wakeTrailParticles.velocityOverLifetime;
@@ -342,6 +354,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
         color.color = trailGradient;
 
         var renderer = wakeTrailParticles.GetComponent<ParticleSystemRenderer>();
+        // Stretch mode elongates particles in their travel direction.
         renderer.renderMode = ParticleSystemRenderMode.Stretch;
         renderer.lengthScale = 2.5f;
         renderer.velocityScale = 0.35f;
@@ -353,6 +366,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
         if (splashParticles == null)
             return;
 
+        // Clamp the VFX to water level so the splash starts on the surface, not inside the whale.
         Vector3 surfacePosition = GetSurfaceVFXPosition(whalePosition, 0.05f);
         splashParticles.transform.position = surfacePosition + transform.TransformDirection(splashOffset);
         splashParticles.transform.rotation = Quaternion.LookRotation(Vector3.up, -transform.forward);
@@ -360,6 +374,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
         if (splashMistParticles != null)
         {
+            // Mist starts closer to the whale and uses fewer particles than the main splash.
             splashMistParticles.transform.position = surfacePosition + transform.TransformDirection(splashOffset * 0.55f);
             splashMistParticles.transform.rotation = Quaternion.LookRotation(Vector3.up, -transform.forward);
             splashMistParticles.Emit(splashMistParticleCount);
@@ -379,6 +394,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
             ? movement.currentSpeed > minWakeSpeed
             : horizontalDelta.sqrMagnitude > minWakeSpeed * minWakeSpeed * Time.deltaTime * Time.deltaTime;
 
+        // Wake only makes sense when the whale is both moving and near the surface.
         bool emitWake = nearSurface && moving;
         Vector3 surfacePosition = GetSurfaceVFXPosition(whalePosition, 0.035f);
         Vector3 basePosition = surfacePosition - transform.forward * wakeBehindDistance;
@@ -391,9 +407,11 @@ public class WhaleSurfaceVFX : MonoBehaviour
         if (wakeFoamParticles == null)
             return;
 
+        // Keep foam a little behind the whale so it feels like a wake.
         wakeFoamParticles.transform.position = basePosition - transform.forward * 0.6f;
 
         var emission = wakeFoamParticles.emission;
+        // Turning rate to zero is how we pause new particles without deleting old ones instantly.
         emission.rateOverTime = emitWake ? wakeFoamRate : 0f;
 
         if (emitWake && !wakeFoamParticles.isPlaying)
@@ -407,6 +425,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
         if (wakeTrailParticles == null)
             return;
 
+        // Trail sits further back than foam and faces the whale's forward direction.
         wakeTrailParticles.transform.position = basePosition - transform.forward * 1.35f;
         wakeTrailParticles.transform.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
 
@@ -421,11 +440,13 @@ public class WhaleSurfaceVFX : MonoBehaviour
 
     Vector3 GetSurfaceVFXPosition(Vector3 whalePosition, float yOffset)
     {
+        // Use whale X/Z but force Y to water level, so VFX stays glued to the surface.
         return new Vector3(whalePosition.x, waterLevel + yOffset, whalePosition.z);
     }
 
     Material CreateTransparentMaterial(string materialName, Color color)
     {
+        // Try URP particle shaders first, then fall back so the effect still renders in simpler projects.
         Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
         if (shader == null)
             shader = Shader.Find("Universal Render Pipeline/Unlit");

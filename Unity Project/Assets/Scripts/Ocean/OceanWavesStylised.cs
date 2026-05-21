@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// Builds and animates a stylised low-poly ocean wave mesh around the player.
 [ExecuteInEditMode]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class OceanWavesStylised : MonoBehaviour
@@ -63,6 +64,7 @@ public class OceanWavesStylised : MonoBehaviour
         for (int z = 0; z < gridSize; z++)
         for (int x = 0; x < gridSize; x++)
         {
+            // Build every square as separate triangle vertices for a faceted style.
             Vector3 a = new Vector3(x,     0, z    ) * tileSize - new Vector3(halfSize, 0, halfSize);
             Vector3 b = new Vector3(x,     0, z + 1) * tileSize - new Vector3(halfSize, 0, halfSize);
             Vector3 c = new Vector3(x + 1, 0, z    ) * tileSize - new Vector3(halfSize, 0, halfSize);
@@ -99,6 +101,7 @@ public class OceanWavesStylised : MonoBehaviour
     public float SampleHeight(float x, float z, float t)
     {
         // --- DOMAIN WARP ---
+        // Warp the input position so the waves do not look like perfect stripes.
         float warp1 = Mathf.Sin((x + z) * 0.15f + t * 0.4f) * 0.8f;
         float warp2 = Mathf.Sin((x - z) * 0.2f - t * 0.3f) * 0.6f;
 
@@ -116,6 +119,7 @@ public class OceanWavesStylised : MonoBehaviour
         float secondary = Mathf.Sin(dir2 * 0.18f + t * 0.5f) * 0.6f;
 
         // --- SHARPEN FOR STYLE ---
+        // Raising the absolute value makes wave peaks flatter and more cartoon-like.
         swell = Mathf.Sign(swell) * Mathf.Pow(Mathf.Abs(swell), 2.2f);
         secondary = Mathf.Sign(secondary) * Mathf.Pow(Mathf.Abs(secondary), 2.0f);
 
@@ -135,6 +139,7 @@ public class OceanWavesStylised : MonoBehaviour
     {
         if (mesh == null) return;
 
+        // Move the mesh first, then sample waves in the new world position.
         FollowTargetBeforeSampling();
 
         float t = Application.isPlaying ? Time.time * speed : 0f;
@@ -149,6 +154,7 @@ public class OceanWavesStylised : MonoBehaviour
         {
             for (int x = 0; x <= gridSize; x++)
             {
+                // Cache shared grid heights so neighbouring triangles use the same height.
                 float localX = x * tileSize - halfSize;
                 float localZ = z * tileSize - halfSize;
 
@@ -167,6 +173,7 @@ public class OceanWavesStylised : MonoBehaviour
         {
             for (int x = 0; x < gridSize; x++)
             {
+                // Copy the cached corner heights onto this square's two triangles.
                 float hA = heightCache[z * numVerts + x];
                 float hB = heightCache[(z + 1) * numVerts + x];
                 float hC = heightCache[z * numVerts + (x + 1)];
@@ -195,6 +202,7 @@ public class OceanWavesStylised : MonoBehaviour
 
         if (followTargetOnGrid)
         {
+            // Snap to tile units to hide the ocean plane moving under the player.
             float sx = Mathf.Round(followTarget.position.x / tileSize) * tileSize;
             float sz = Mathf.Round(followTarget.position.z / tileSize) * tileSize;
             transform.position = new Vector3(sx, transform.position.y, sz);

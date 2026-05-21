@@ -1,11 +1,7 @@
 
 using UnityEngine;
 
-/// <summary>
-/// Translates the current GameState distortion level into ripple behaviour.
-/// GameStateManager owns the actual environment values.
-/// WhaleRippleController just provides visual/ripple parameters for other scripts.
-/// </summary>
+// Converts the current environment distortion level into settings for whale-call ripples.
 public class WhaleRippleController : MonoBehaviour
 {
     public static WhaleRippleController Instance { get; private set; }
@@ -19,6 +15,7 @@ public class WhaleRippleController : MonoBehaviour
     {
         get
         {
+            // If the GameManager is not ready, use calm/undistorted ripple values.
             if (GameManager.Instance == null || GameManager.Instance.environment == null)
             {
                 return 0f;
@@ -72,6 +69,7 @@ public class WhaleRippleController : MonoBehaviour
 
     private void Awake()
     {
+        // Singleton pattern: other scripts can read WhaleRippleController.Instance.
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -87,4 +85,3 @@ public class WhaleRippleController : MonoBehaviour
         previewDistortionLevel = DistortionLevel;
     }
 }
-

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// Builds a reusable rectangular stream of low-poly bubbles that points the player along the route.
 [ExecuteAlways]
 public class BubblePathGuide : MonoBehaviour
 {
@@ -65,6 +66,7 @@ public class BubblePathGuide : MonoBehaviour
 
     void OnValidate()
     {
+        // Clamp inspector values so a typo cannot create a broken particle system.
         volumeSize = new Vector3(
             Mathf.Max(0.1f, volumeSize.x),
             Mathf.Max(0.1f, volumeSize.y),
@@ -93,6 +95,7 @@ public class BubblePathGuide : MonoBehaviour
 
     void OnDestroy()
     {
+        // Runtime/editor helper assets are created by this script, so this script destroys them too.
         if (runtimeBubbleMaterial != null)
             DestroyImmediate(runtimeBubbleMaterial);
         if (runtimeTrailMaterial != null)
@@ -115,6 +118,7 @@ public class BubblePathGuide : MonoBehaviour
         if (bubbleSystem != null && bubbleRenderer != null)
             return;
 
+        // Reuse the child if it already exists, otherwise create it for this guide.
         Transform child = transform.Find(ParticleChildName);
         if (child == null)
         {
@@ -140,6 +144,7 @@ public class BubblePathGuide : MonoBehaviour
         if (bubbleSystem == null || bubbleRenderer == null)
             return;
 
+        // If the inspector direction is zero, use forward so particles still move.
         Vector3 direction = localDirection.sqrMagnitude > 0.0001f
             ? localDirection.normalized
             : Vector3.forward;
@@ -167,6 +172,7 @@ public class BubblePathGuide : MonoBehaviour
         shape.enabled = true;
         shape.shapeType = ParticleSystemShapeType.Box;
         shape.scale = volumeSize;
+        // Start particles at one end of the box so they flow across the whole volume.
         shape.position = -direction * ProjectedHalfExtent(direction);
         shape.randomDirectionAmount = 0.06f;
 
@@ -256,6 +262,7 @@ public class BubblePathGuide : MonoBehaviour
         if (bubbleSystem == null)
             return;
 
+        // In the editor we can preview the stream without pressing Play, if that toggle is on.
         bool shouldPlay = Application.isPlaying || previewInEditMode;
         if (shouldPlay && !bubbleSystem.isPlaying)
             bubbleSystem.Play();
@@ -265,6 +272,7 @@ public class BubblePathGuide : MonoBehaviour
 
     float ProjectedHalfExtent(Vector3 direction)
     {
+        // Work out how far the box reaches in the chosen movement direction.
         direction = new Vector3(Mathf.Abs(direction.x), Mathf.Abs(direction.y), Mathf.Abs(direction.z));
         return Vector3.Dot(volumeSize * 0.5f, direction);
     }
@@ -284,6 +292,7 @@ public class BubblePathGuide : MonoBehaviour
 
     Gradient BuildTrailGradient()
     {
+        // Trails fade in and out so they read as soft motion streaks, not solid lines.
         Gradient gradient = new Gradient();
         gradient.SetKeys(
             new[]
@@ -327,6 +336,7 @@ public class BubblePathGuide : MonoBehaviour
             return source;
         }
 
+        // In play mode each guide gets its own material instance so fading one path does not fade all paths.
         if (instanceBubbleMaterial == null || instanceBubbleMaterial.shader != source.shader)
         {
             if (instanceBubbleMaterial != null)
@@ -351,6 +361,7 @@ public class BubblePathGuide : MonoBehaviour
             return source;
         }
 
+        // Trails also need their own instance, otherwise distance fading would affect every guide.
         if (instanceTrailMaterial == null || instanceTrailMaterial.shader != source.shader)
         {
             if (instanceTrailMaterial != null)
@@ -377,6 +388,7 @@ public class BubblePathGuide : MonoBehaviour
             Camera cam = Camera.main;
             if (cam != null)
             {
+                // Fade from the nearest point of the box, not just from the object's centre.
                 float distance = DistanceFromCameraToVolume(cam.transform.position);
                 float t = Mathf.InverseLerp(fadeStartDistance, fadeEndDistance, distance);
                 alphaMultiplier = Mathf.Lerp(1f, minimumFadeAlpha, Mathf.SmoothStep(0f, 1f, t));
@@ -395,6 +407,7 @@ public class BubblePathGuide : MonoBehaviour
 
     float DistanceFromCameraToVolume(Vector3 cameraPosition)
     {
+        // Convert the camera into local space, clamp it to the box, then measure back in world space.
         Vector3 local = transform.InverseTransformPoint(cameraPosition);
         Vector3 half = volumeSize * 0.5f;
         Vector3 closest = new Vector3(
@@ -424,6 +437,7 @@ public class BubblePathGuide : MonoBehaviour
 
     static Material CreateTransparentMaterial(string materialName, Color color)
     {
+        // Use transparent render settings so bubble alpha actually works in URP.
         Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
         if (shader == null)
             shader = Shader.Find("Universal Render Pipeline/Unlit");
@@ -441,6 +455,7 @@ public class BubblePathGuide : MonoBehaviour
         if (material == null)
             return;
 
+        // These property names cover the common URP transparent shader settings.
         if (material.HasProperty("_Surface"))
             material.SetFloat("_Surface", 1f);
         if (material.HasProperty("_Blend"))
@@ -473,6 +488,7 @@ public class BubblePathGuide : MonoBehaviour
 
     static Mesh CreateLowPolyBubbleMesh()
     {
+        // A bubble is a double-sided octagonal ring, cheap to render but still round enough.
         Mesh mesh = new Mesh { name = "LowPolyBubbleParticle" };
 
         var vertices = new List<Vector3>();
@@ -492,6 +508,7 @@ public class BubblePathGuide : MonoBehaviour
         int start = vertices.Count;
         const int sides = 8;
 
+        // Add pairs of outer/inner vertices around a circle to make a simple ring.
         for (int i = 0; i < sides; i++)
         {
             float angle = i * Mathf.PI * 2f / sides;
@@ -502,6 +519,7 @@ public class BubblePathGuide : MonoBehaviour
 
         for (int i = 0; i < sides; i++)
         {
+            // Connect each side of the ring to the next side.
             int outerA = start + i * 2;
             int innerA = outerA + 1;
             int outerB = start + ((i + 1) % sides) * 2;
@@ -513,6 +531,7 @@ public class BubblePathGuide : MonoBehaviour
 
     static void AddDoubleSidedQuad(List<int> triangles, int a, int b, int c, int d)
     {
+        // Add both triangle directions so the ring is visible from either side.
         triangles.Add(a);
         triangles.Add(b);
         triangles.Add(c);
@@ -531,6 +550,7 @@ public class BubblePathGuide : MonoBehaviour
 
     void OnDrawGizmos()
     {
+        // Draw the box and arrow in the Scene view so the path is easy to place by hand.
         Vector3 direction = localDirection.sqrMagnitude > 0.0001f
             ? localDirection.normalized
             : Vector3.forward;

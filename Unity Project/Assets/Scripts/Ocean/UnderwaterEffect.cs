@@ -1,11 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Attach to the Camera.
-// At runtime, spawns an inside-out volume box beneath the ocean surface
-// (rendered with Custom/UnderwaterVolume shader) and a depth-based screen tint.
-// No manual setup required beyond dragging the OceanWavesStylised object into
-// the Ocean field in the Inspector.
+// Camera effect that adds underwater tint and an underwater volume when the camera goes below the surface.
 [RequireComponent(typeof(Camera))]
 public class UnderwaterEffect : MonoBehaviour
 {
@@ -33,6 +29,7 @@ public class UnderwaterEffect : MonoBehaviour
 
     void CreateOverlay()
     {
+        // The overlay is a full-screen UI image that fades in while underwater.
         var cGO = new GameObject("_UnderwaterOverlay");
         cGO.transform.SetParent(transform, false);
         var canvas = cGO.AddComponent<Canvas>();
@@ -63,12 +60,14 @@ public class UnderwaterEffect : MonoBehaviour
 
         float surfaceY = ocean != null ? ocean.transform.position.y : 0f;
 
+        // The volume material shades the underwater space based on depth.
         volumeMat = new Material(shader);
         volumeMat.SetFloat("_SurfaceY", surfaceY);
         volumeMat.SetFloat("_MaxDepth",  volumeHeight);
 
         volumeGO = GameObject.CreatePrimitive(PrimitiveType.Cube);
         volumeGO.name = "_UnderwaterVolume";
+        // Remove the collider because this is visual only, not gameplay collision.
         Destroy(volumeGO.GetComponent<BoxCollider>());
         volumeGO.GetComponent<MeshRenderer>().sharedMaterial = volumeMat;
         volumeGO.transform.position   = new Vector3(0f, surfaceY - volumeHeight * 0.5f, 0f);
@@ -85,6 +84,7 @@ public class UnderwaterEffect : MonoBehaviour
         if (volumeGO != null)
             volumeGO.SetActive(underwater);
 
+        // Deeper camera position blends toward the deeper tint colour.
         float  depthT      = Mathf.Clamp01(depth / maxTintDepth);
         Color  target      = Color.Lerp(shallowTint, deepTint, depthT);
         float  targetAlpha = underwater ? target.a : 0f;
@@ -95,6 +95,7 @@ public class UnderwaterEffect : MonoBehaviour
 
     public void SetTintColors(Color shallow, Color deep)
     {
+        // EnvironmentVisuals calls this when region colours change.
         shallowTint = shallow;
         deepTint    = deep;
     }
@@ -102,6 +103,7 @@ public class UnderwaterEffect : MonoBehaviour
     public void SetVolumeColors(Color shallow, Color deep)
     {
         if (volumeMat == null) return;
+        // Update shader colours on the generated underwater volume.
         volumeMat.SetColor("_ShallowColor", shallow);
         volumeMat.SetColor("_DeepColor",    deep);
     }
@@ -114,6 +116,7 @@ public class UnderwaterEffect : MonoBehaviour
 
     void OnDestroy()
     {
+        // Clean up runtime-created objects/materials.
         if (volumeGO  != null) Destroy(volumeGO);
         if (volumeMat != null) Destroy(volumeMat);
     }

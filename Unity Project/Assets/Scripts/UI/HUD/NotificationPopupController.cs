@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 
+// Shows short fading notification text, such as when a whale joins the pod.
 public class NotificationPopupController : MonoBehaviour
 {
     public static NotificationPopupController Instance { get; private set; }
@@ -24,6 +25,7 @@ public class NotificationPopupController : MonoBehaviour
 
     void Awake()
     {
+        // Keep one shared notification controller available through Instance.
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -35,6 +37,7 @@ public class NotificationPopupController : MonoBehaviour
         if (popupRect == null && popupText != null)
             popupRect = popupText.GetComponent<RectTransform>();
 
+        // Add a CanvasGroup if the text object does not already have one.
         if (canvasGroup == null && popupText != null)
             canvasGroup = popupText.GetComponent<CanvasGroup>();
 
@@ -59,6 +62,7 @@ public class NotificationPopupController : MonoBehaviour
 
     void OnWhaleJoinedPod(WhaleJoinedPodEvent joinedEvent)
     {
+        // Event-driven popup for pod recruitment.
         Show($"{joinedEvent.whaleName} joined your pod!", 2.5f);
     }
 
@@ -92,6 +96,7 @@ public class NotificationPopupController : MonoBehaviour
 
         popupText.text = message;
 
+        // Restart the animation if a new notification arrives while one is already showing.
         if (popupRoutine != null)
             StopCoroutine(popupRoutine);
 
@@ -107,6 +112,7 @@ public class NotificationPopupController : MonoBehaviour
         if (popupRect != null)
             popupRect.anchoredPosition = startAnchoredPosition;
 
+        // Fade in, hold while rising slightly, then fade out.
         yield return Fade(0f, 1f, fadeInDuration);
 
         float timer = 0f;
@@ -117,6 +123,7 @@ public class NotificationPopupController : MonoBehaviour
 
             if (popupRect != null)
             {
+                // Small upward drift makes the popup feel less static.
                 float t = timer / visibleDuration;
                 popupRect.anchoredPosition =
                     startAnchoredPosition + Vector2.up * (riseAmount * t);
@@ -146,6 +153,7 @@ public class NotificationPopupController : MonoBehaviour
             timer += Time.deltaTime;
             float t = timer / duration;
 
+            // Lerp is a simple straight fade between alpha values.
             canvasGroup.alpha = Mathf.Lerp(from, to, t);
 
             yield return null;

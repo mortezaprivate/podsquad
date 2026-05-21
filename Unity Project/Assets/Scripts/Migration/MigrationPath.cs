@@ -1,15 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-/// <summary>
-/// Defines the migration corridor as an ordered list of waypoints.
-/// Place empty GameObjects in the scene as children of this object.
-/// The spline interpolates between them.
-///
-/// Usage:
-///   var pos = migrationPath.GetPositionAtProgress(0.5f); // halfway point
-///   var dir = migrationPath.GetDirectionAtProgress(0.5f);
-/// </summary>
+// Defines the migration route as ordered waypoint transforms that are smoothed into a path.
 public class MigrationPath : MonoBehaviour
 {
     [Header("Waypoints (ordered children of this object)")]
@@ -19,22 +11,22 @@ public class MigrationPath : MonoBehaviour
     public bool drawGizmos = true;
     public Color gizmoColor = Color.cyan;
 
-    /// <summary>
-    /// Returns world position at progress t (0 = start, 1 = end).
-    /// Uses Catmull-Rom interpolation between waypoints.
-    /// </summary>
+    // Returns a world position at progress t, where 0 is the start and 1 is the end.
     public Vector3 GetPositionAtProgress(float t)
     {
         if (waypoints.Count == 0) return transform.position;
         if (waypoints.Count == 1) return waypoints[0].position;
 
+        // Clamp t so callers cannot accidentally ask for a point outside the route.
         t = Mathf.Clamp01(t);
+
+        // Convert the 0-1 progress value into a waypoint segment plus a local 0-1 value.
         float totalSegments = waypoints.Count - 1;
         float scaledT = t * totalSegments;
         int segment = Mathf.Min(Mathf.FloorToInt(scaledT), (int)totalSegments - 1);
         float localT = scaledT - segment;
 
-        // Catmull-Rom control points
+        // Catmull-Rom uses four points so the curve can pass smoothly through p1 and p2.
         Vector3 p0 = waypoints[Mathf.Max(segment - 1, 0)].position;
         Vector3 p1 = waypoints[segment].position;
         Vector3 p2 = waypoints[Mathf.Min(segment + 1, waypoints.Count - 1)].position;
@@ -43,27 +35,23 @@ public class MigrationPath : MonoBehaviour
         return CatmullRom(p0, p1, p2, p3, localT);
     }
 
-    /// <summary>
-    /// Returns forward direction at progress t.
-    /// </summary>
+    // Returns the forward direction of the route at progress t.
     public Vector3 GetDirectionAtProgress(float t)
     {
+        // Compare two nearby points; the difference between them gives us the direction.
         float delta = 0.001f;
         Vector3 a = GetPositionAtProgress(t - delta);
         Vector3 b = GetPositionAtProgress(t + delta);
         return (b - a).normalized;
     }
 
-    /// <summary>
-    /// Finds the closest progress value (0-1) to a world position.
-    /// Uses a coarse-then-fine search.
-    /// </summary>
+    // Finds the closest progress value on the path to a world position.
     public float GetClosestProgress(Vector3 worldPos, int coarseSamples = 100)
     {
         float bestT = 0f;
         float bestDist = float.MaxValue;
 
-        // Coarse pass
+        // Coarse pass: sample the whole path cheaply to find the rough closest point.
         for (int i = 0; i <= coarseSamples; i++)
         {
             float t = (float)i / coarseSamples;
@@ -71,7 +59,7 @@ public class MigrationPath : MonoBehaviour
             if (dist < bestDist) { bestDist = dist; bestT = t; }
         }
 
-        // Fine pass around best
+        // Fine pass: only search near the best rough point, which improves accuracy.
         float range = 1f / coarseSamples;
         for (int i = 0; i <= 20; i++)
         {
@@ -86,8 +74,11 @@ public class MigrationPath : MonoBehaviour
 
     static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
     {
+        // Pre-calculate powers of t because the formula uses them several times.
         float t2 = t * t;
         float t3 = t2 * t;
+
+        // Standard Catmull-Rom spline formula. It gives a smooth curve through the middle points.
         return 0.5f * (
             2f * p1 +
             (-p0 + p2) * t +
@@ -100,6 +91,7 @@ public class MigrationPath : MonoBehaviour
     {
         if (!drawGizmos || waypoints.Count < 2) return;
 
+        // Draw the smoothed path as lots of short straight lines in the Scene view.
         Gizmos.color = gizmoColor;
         Vector3 prev = GetPositionAtProgress(0f);
         for (int i = 1; i <= 100; i++)
@@ -109,7 +101,7 @@ public class MigrationPath : MonoBehaviour
             prev = next;
         }
 
-        // Draw waypoint spheres
+        // Draw waypoint spheres so the editable control points are easy to spot.
         Gizmos.color = Color.yellow;
         foreach (var wp in waypoints)
             if (wp != null) Gizmos.DrawWireSphere(wp.position, 1f);

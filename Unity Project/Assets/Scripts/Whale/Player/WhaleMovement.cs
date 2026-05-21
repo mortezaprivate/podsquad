@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// Moves and rotates the player whale using keyboard input, camera direction, currents, and terrain checks.
 public class WhaleMovement : MonoBehaviour
 {
     public bool rotationLocked = false;
@@ -40,11 +41,13 @@ public class WhaleMovement : MonoBehaviour
 
     void Start()
     {
+        // Cache nearby components once, instead of repeatedly searching every frame.
         bodyCollider = GetComponent<BoxCollider>();
         movementBounds = GetComponent<WhaleBounds>();
 
         if (currentSource == null)
         {
+            // WindPanelUI is where the current wind/current values come from in this scene.
             currentSource = FindAnyObjectByType<WindPanelUI>();
         }
 
@@ -57,6 +60,7 @@ public class WhaleMovement : MonoBehaviour
         // Morteza: If this is a problem then let me know so we can find another solution
         if (movementLocked) { currentSpeed = 0f; return; }
 
+        // Refresh ocean current values so the whale uses the latest wind panel data.
         SyncCurrentFromSource();
 
         // --- Get camera direction from its actual forward (accounts for shoulder offset) ---
@@ -73,6 +77,7 @@ public class WhaleMovement : MonoBehaviour
         float moveZ = 0f;
         float faceZ = 0f;
         float reverseMult = 1f;
+        // moveZ controls movement. faceZ controls which way the whale should point.
         if (UnityEngine.InputSystem.Keyboard.current.wKey.isPressed) 
         {
             moveZ = 1f;
@@ -112,6 +117,7 @@ public class WhaleMovement : MonoBehaviour
         // Build camera-relative movement direction (horizontal)
         Vector3 inputDir = new Vector3(moveX, 0f, moveZ).normalized;
         Vector3 faceInputDir = new Vector3(faceX, 0f, faceZ).normalized;
+        // Rotate input by the camera yaw so W means "toward where the camera is looking".
         Quaternion camRot = Quaternion.Euler(0f, cameraYaw, 0f);
         Vector3 moveDir = camRot * inputDir;
         Vector3 faceDir = camRot * faceInputDir;
@@ -123,6 +129,7 @@ public class WhaleMovement : MonoBehaviour
             currentDir
             * driftStrength;
 
+        // currentSpeed is used by other scripts, like stamina and wake VFX.
         currentSpeed = inputDir.magnitude * swimSpeed * speedMultiplier * sprintFactor * reverseMult;
 
         // Pitch-driven vertical movement when moving forward/backward
@@ -141,8 +148,10 @@ public class WhaleMovement : MonoBehaviour
         Vector3 movementDelta = moveDir * swimSpeed * speedMultiplier * sprintFactor * reverseMult * Time.deltaTime
                               + Vector3.up * totalVertical * Time.deltaTime
                               + currentDriftVelocity * Time.deltaTime;
+        // Stop upward movement from going past the surface bounds.
         movementDelta = ClampMovementBelowSurface(movementDelta);
 
+        // Terrain collision may reduce, slide, or cancel the requested movement.
         transform.position += ResolveTerrainBlockedMovement(movementDelta);
 
         // Rotate whale to face movement direction (smooth)
@@ -176,6 +185,7 @@ public class WhaleMovement : MonoBehaviour
         if (movementBounds == null || movementDelta.y <= 0f)
             return movementDelta;
 
+        // Only clamp upward movement; diving is handled normally.
         float maxUpwardDelta = movementBounds.yMax - transform.position.y;
         if (maxUpwardDelta <= 0f)
         {
@@ -192,29 +202,29 @@ public class WhaleMovement : MonoBehaviour
         if (!blockTerrain || bodyCollider == null || !bodyCollider.enabled)
             return movementDelta;
 
-        // If the full movement is clear, allow it
+        // If the full movement is clear, allow it.
         if (CanMoveWithoutEnteringTerrain(movementDelta))
             return movementDelta;
 
-        // Try sliding along the terrain surface normal
+        // Try sliding along the terrain surface normal, like glancing off a wall.
         if (TryGetTerrainSlide(movementDelta, out Vector3 slideDelta)
             && CanMoveWithoutEnteringTerrain(slideDelta))
         {
             return slideDelta;
         }
 
-        // Slide failed — keep horizontal movement but clamp height above terrain
+        // Slide failed, so keep as much movement as possible while staying above terrain.
         Vector3 clampedDelta = ClampMovementAboveTerrain(movementDelta);
         if (clampedDelta.sqrMagnitude > 0.000001f && CanMoveWithoutEnteringTerrain(clampedDelta))
             return clampedDelta;
 
-        // Try just horizontal movement, clamped above terrain
+        // If the full move is blocked, try just horizontal movement.
         Vector3 horizontalDelta = new Vector3(movementDelta.x, 0f, movementDelta.z);
         clampedDelta = ClampMovementAboveTerrain(horizontalDelta);
         if (clampedDelta.sqrMagnitude > 0.000001f && CanMoveWithoutEnteringTerrain(clampedDelta))
             return clampedDelta;
 
-        // Whale might be stuck inside terrain — try to push out vertically
+        // If the whale is stuck inside terrain, try to push it upward.
         clampedDelta = ClampMovementAboveTerrain(Vector3.zero);
         if (clampedDelta.sqrMagnitude > 0.000001f)
             return clampedDelta;
@@ -264,6 +274,7 @@ public class WhaleMovement : MonoBehaviour
         Vector3 halfExtents = Vector3.Scale(bodyCollider.size * 0.5f, Abs(bodyCollider.transform.lossyScale));
         halfExtents += Vector3.one * terrainCollisionPadding;
 
+        // BoxCast moves the whale's collider shape forward and checks what it would hit.
         bool hitTerrain = Physics.BoxCast(
             center,
             halfExtents,
@@ -278,6 +289,7 @@ public class WhaleMovement : MonoBehaviour
         if (!hitTerrain)
             return false;
 
+        // ProjectOnPlane removes the part of movement going into the terrain normal.
         slideDelta = Vector3.ProjectOnPlane(movementDelta, hit.normal);
         return slideDelta.sqrMagnitude > 0.000001f;
     }
@@ -294,6 +306,7 @@ public class WhaleMovement : MonoBehaviour
         Vector3 halfExtents = Vector3.Scale(bodyCollider.size * 0.5f, Abs(bodyCollider.transform.lossyScale));
         halfExtents += Vector3.one * terrainCollisionPadding;
 
+        // NonAlloc avoids creating garbage every frame while checking collisions.
         int hitCount = Physics.OverlapBoxNonAlloc(
             nextCenter,
             halfExtents,
@@ -316,6 +329,7 @@ public class WhaleMovement : MonoBehaviour
 
     bool IsBlockingCollider(Collider col)
     {
+        // Only terrain-like colliders block movement here; triggers and the whale's own collider do not.
         if (col == null || col == bodyCollider) return false;
         return col is TerrainCollider
             || col.GetComponent<OceanSeabed>() != null;
@@ -326,7 +340,7 @@ public class WhaleMovement : MonoBehaviour
         return new Vector3(Mathf.Abs(value.x), Mathf.Abs(value.y), Mathf.Abs(value.z));
     }
 
-    // Data depending on source
+    // Copies ocean current data from the UI/source object into this movement script.
     void SyncCurrentFromSource()
     {
         if (currentSource == null)
@@ -340,7 +354,7 @@ public class WhaleMovement : MonoBehaviour
         windSpeed = currentSource.windSpeed;
     }
 
-    // Angle depending on direction
+    // Converts compass text like "NE" into a world-space direction.
     Vector3 DirectionToVector(string dir)
     {
         switch (dir)
@@ -365,12 +379,12 @@ public class WhaleMovement : MonoBehaviour
         return Vector3.zero;
     }
 
-    // Movement depending on angle
+    // Converts a compass angle into the movement direction used by the current.
     Vector3 CompassAngleToVector(float degrees)
     {
         float radians = degrees * Mathf.Deg2Rad;
 
-        // Normalized to ensure all movement is equal
+        // Normalized means every direction has the same strength.
         return new Vector3(-Mathf.Sin(radians), 0f, -Mathf.Cos(radians)).normalized;
     }
 }
