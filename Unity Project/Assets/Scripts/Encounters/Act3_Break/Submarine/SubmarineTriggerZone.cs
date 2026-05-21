@@ -1,9 +1,12 @@
 using UnityEngine;
 
+/* Triggers submarine spawning when the player enters the zone. */
 public class SubmarineTriggerZone : MonoBehaviour
 {
+    // Spawner used to create the submarine.
     public SubmarineSpawner spawner;
 
+    /* Spawns the submarine when the player enters the trigger zone. */
     void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player"))
@@ -13,6 +16,7 @@ public class SubmarineTriggerZone : MonoBehaviour
         }
     }
 
+    /* Logs when the player exits the trigger zone. */
     void OnTriggerExit(Collider other)
     {
         if (other.CompareTag("Player"))
@@ -21,15 +25,16 @@ public class SubmarineTriggerZone : MonoBehaviour
             // spawner.WhaleLeftZone();
         }
     }
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
+    /* Runs once when the trigger zone is created. */
     void Start()
     {
-        
+
     }
 
-    // Update is called once per frame
+    /* Runs once per frame. */
     void Update()
     {
-        
+
     }
 }

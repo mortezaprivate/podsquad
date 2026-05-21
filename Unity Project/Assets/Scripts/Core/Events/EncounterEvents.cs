@@ -1,8 +1,4 @@
-/// <summary>
-/// Published by EncounterTriggerZone / EncounterManager.
-/// Subscribers: UIManager (fact cards, threat indicators), AudioManager, NavigationLine.
-/// </summary>
-
+/* Stores data published when an encounter is entered. */
 public struct EncounterEnteredEvent
 {
     public string encounterID;
@@ -13,17 +9,20 @@ public struct EncounterEnteredEvent
     public bool isForced;
 }
 
+/* Stores data published when an encounter is exited. */
 public struct EncounterExitedEvent
 {
     public string encounterID;
 }
 
+/* Stores data published when an encounter changes phase. */
 public struct EncounterPhaseChangedEvent
 {
     public string encounterID;
     public EncounterPhase phase;
 }
 
+/* Defines the possible phases of an encounter. */
 public enum EncounterPhase
 {
     Approaching,

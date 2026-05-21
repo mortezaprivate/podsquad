@@ -1,7 +1,9 @@
 using UnityEngine;
 
+/* Controls baby whale following and separation states. */
 public class BabyWhaleFollower : MonoBehaviour
 {
+    /* Defines the current baby whale behaviour state. */
     public enum BabyState
     {
         FollowingMother,
@@ -78,19 +80,24 @@ public class BabyWhaleFollower : MonoBehaviour
     private float currentDisturbanceDiveOffset;
     private float currentDisturbanceShudderStrength;
 
+    /* Initializes separated movement behaviour and picks an initial wander target. */
     void Start()
     {
+        // Randomly choose whether the baby prefers the left or right side of the mother.
         sideBias = Random.value < 0.5f ? -1f : 1f;
 
         separatedAnchorPosition = transform.position;
+
         PickNewSeparatedTarget();
     }
 
+    /* Updates baby whale movement, separation, and disturbance behaviour. */
     void Update()
     {
         if (motherWhale == null) return;
 
         currentDistanceFromMother = Vector3.Distance(transform.position, motherWhale.position);
+
         UpdateDisturbanceDive();
 
         if (currentState == BabyState.FollowingMother)
@@ -101,6 +108,7 @@ public class BabyWhaleFollower : MonoBehaviour
         {
             SwimAroundSeparatedSpot();
 
+            // Rejoin the mother once close enough.
             if (currentDistanceFromMother <= rejoinDistance)
             {
                 RejoinMother();
@@ -108,21 +116,25 @@ public class BabyWhaleFollower : MonoBehaviour
         }
     }
 
+    /* Moves the baby whale relative to the mother whale. */
     void FollowMother()
     {
         float t = Time.time;
 
         Vector3 directionFromMother = (transform.position - motherWhale.position).normalized;
 
+        // Default behind the mother if overlapping positions occur.
         if (directionFromMother == Vector3.zero)
         {
             directionFromMother = -motherWhale.forward;
         }
 
+        // Add side-to-side sway movement.
         float sideOffset =
             sideBias * preferredSideOffset +
             Mathf.Sin(t * sideSwaySpeed) * sideSwayAmount;
 
+        // Add vertical bobbing motion.
         float verticalBob =
             Mathf.Sin(t * verticalBobSpeed) * verticalBobAmount;
 
@@ -131,8 +143,11 @@ public class BabyWhaleFollower : MonoBehaviour
             directionFromMother * GetCurrentPreferredDistance() +
             motherWhale.right * sideOffset +
             Vector3.up * (verticalOffset + verticalBob);
+
+        // Apply disturbance dive offset.
         targetPosition.y += currentDisturbanceDiveOffset;
 
+        // Apply shudder movement during disturbance reactions.
         if (currentDisturbanceShudderStrength > 0.001f)
         {
             float shudder =
@@ -143,6 +158,7 @@ public class BabyWhaleFollower : MonoBehaviour
             targetPosition += motherWhale.right * shudder;
         }
 
+        // Smoothly move toward the target position.
         transform.position = Vector3.Lerp(
             transform.position,
             targetPosition,
@@ -154,6 +170,7 @@ public class BabyWhaleFollower : MonoBehaviour
 
         float lookAtMotherInfluence = 0.25f;
 
+        // Blend movement direction with a slight look-toward-mother behaviour.
         Vector3 blendedDirection = Vector3.Lerp(
             followDirection,
             toMother,
@@ -163,10 +180,12 @@ public class BabyWhaleFollower : MonoBehaviour
         RotateTowards(blendedDirection, rotationSpeed);
     }
 
+    /* Moves the separated baby whale around its wander anchor point. */
     void SwimAroundSeparatedSpot()
     {
         separatedTargetTimer -= Time.deltaTime;
 
+        // Pick a new wander target if the timer expires or target is reached.
         if (separatedTargetTimer <= 0f ||
             Vector3.Distance(transform.position, separatedTargetPosition) < 1.5f)
         {
@@ -185,12 +204,14 @@ public class BabyWhaleFollower : MonoBehaviour
         }
     }
 
+    /* Picks a new random wandering target around the separation anchor point. */
     void PickNewSeparatedTarget()
     {
         separatedTargetTimer = separatedTargetChangeInterval;
 
         Vector2 randomCircle = Random.insideUnitCircle * separatedWanderRadius;
 
+        // Add gentle vertical bobbing to separated movement.
         float bob = Mathf.Sin(Time.time * verticalBobSpeed) * separatedVerticalBobAmount;
 
         separatedTargetPosition =
@@ -198,6 +219,7 @@ public class BabyWhaleFollower : MonoBehaviour
             new Vector3(randomCircle.x, bob, randomCircle.y);
     }
 
+    /* Smoothly rotates the baby whale toward a direction. */
     void RotateTowards(Vector3 direction, float speed)
     {
         if (direction.sqrMagnitude < 0.01f) return;
@@ -211,12 +233,14 @@ public class BabyWhaleFollower : MonoBehaviour
         );
     }
 
+    /* Moves the baby whale relative to the world positive Z direction. */
     public void MoveBabyRelativeToWorldZ(float distanceFromMother, float angleDegrees)
     {
         if (motherWhale == null) return;
 
         Vector3 positiveZDirection = Vector3.forward;
 
+        // Rotate around the world Y axis from positive Z.
         Vector3 rotatedDirection =
             Quaternion.Euler(0f, angleDegrees, 0f) * positiveZDirection;
 
@@ -228,25 +252,32 @@ public class BabyWhaleFollower : MonoBehaviour
         transform.position = targetPosition;
     }
 
+    /* Separates the baby whale after positioning it relative to world Z. */
     public void SeparateBabyRelativeToWorldZ(float distanceFromMother, float angleDegrees)
     {
         MoveBabyRelativeToWorldZ(distanceFromMother, angleDegrees);
+
         SeparateBabyAtCurrentPosition();
     }
 
+    /* Separates the baby whale at a specified world position. */
     public void SeparateBabyAtWorldPosition(Vector3 worldPosition)
     {
         transform.position = worldPosition;
+
         SeparateBabyAtCurrentPosition();
     }
 
+    /* Separates the baby whale at its current position. */
     public void SeparateBabyAtCurrentPosition()
     {
         currentState = BabyState.Separated;
 
         separatedAnchorPosition = transform.position;
+
         PickNewSeparatedTarget();
 
+        // Show player notification about the separation.
         if (NotificationPopupController.Instance != null)
         {
             NotificationPopupController.Instance.Show(
@@ -262,10 +293,12 @@ public class BabyWhaleFollower : MonoBehaviour
         Debug.Log("Baby whale has been separated from the mother.");
     }
 
+    /* Returns the baby whale to the following state. */
     public void RejoinMother()
     {
         currentState = BabyState.FollowingMother;
 
+        // Show player notification when the baby rejoins.
         if (NotificationPopupController.Instance != null)
         {
             NotificationPopupController.Instance.Show(
@@ -281,16 +314,19 @@ public class BabyWhaleFollower : MonoBehaviour
         Debug.Log("Baby whale has rejoined the mother.");
     }
 
+    /* Triggers a temporary disturbance dive reaction. */
     public void TriggerDisturbanceDive(float depth, float duration)
     {
         if (currentState != BabyState.FollowingMother)
             return;
 
         targetDisturbanceDiveOffset = -Mathf.Abs(depth);
+
         disturbanceDiveTimer = Mathf.Max(0f, duration);
         disturbanceShudderTimer = disturbanceDiveTimer;
     }
 
+    /* Clears all active disturbance dive effects. */
     public void ClearDisturbanceDive()
     {
         disturbanceDiveTimer = 0f;
@@ -298,6 +334,7 @@ public class BabyWhaleFollower : MonoBehaviour
         targetDisturbanceDiveOffset = 0f;
     }
 
+    /* Updates disturbance dive offsets and shudder strength over time. */
     void UpdateDisturbanceDive()
     {
         if (disturbanceDiveTimer > 0f)
@@ -314,6 +351,7 @@ public class BabyWhaleFollower : MonoBehaviour
             disturbanceShudderTimer -= Time.deltaTime;
         }
 
+        // Smoothly blend dive offset.
         currentDisturbanceDiveOffset = Mathf.Lerp(
             currentDisturbanceDiveOffset,
             targetDisturbanceDiveOffset,
@@ -321,6 +359,8 @@ public class BabyWhaleFollower : MonoBehaviour
         );
 
         float targetShudderStrength = disturbanceShudderTimer > 0f ? 1f : 0f;
+
+        // Smoothly blend shudder intensity.
         currentDisturbanceShudderStrength = Mathf.Lerp(
             currentDisturbanceShudderStrength,
             targetShudderStrength,
@@ -328,6 +368,7 @@ public class BabyWhaleFollower : MonoBehaviour
         );
     }
 
+    /* Returns the preferred follow distance based on the mother's facing direction. */
     float GetCurrentPreferredDistance()
     {
         Vector3 toBaby = (transform.position - motherWhale.position).normalized;
@@ -336,6 +377,7 @@ public class BabyWhaleFollower : MonoBehaviour
 
         motherIsFacingBaby = facingDot > approachFacingThreshold;
 
+        // Move closer if the mother is facing the baby.
         if (motherIsFacingBaby)
         {
             return approachDistance;
@@ -344,12 +386,15 @@ public class BabyWhaleFollower : MonoBehaviour
         return preferredDistance;
     }
 
+    /* Checks whether the baby whale is within whisper range. */
     public bool CanWhisper()
     {
         babyInWhisperRange = currentDistanceFromMother <= whisperRange;
+
         return babyInWhisperRange;
     }
 
+    /* Plays the whisper sound and visual effect. */
     public void Whisper()
     {
         if (whisperSounds != null && whisperSounds.Length > 0)
@@ -360,6 +405,7 @@ public class BabyWhaleFollower : MonoBehaviour
         SpawnWhisperVisual();
     }
 
+    /* Plays the baby whale call sound and visual effect. */
     public void Call(float volume = 0.5f)
     {
         if (callSounds != null && callSounds.Length > 0)
@@ -370,6 +416,7 @@ public class BabyWhaleFollower : MonoBehaviour
         SpawnWhisperVisual();
     }
 
+    /* Spawns the whisper ripple visual effect. */
     void SpawnWhisperVisual()
     {
         if (whisperVisualPrefab == null || whisperOrigin == null) return;

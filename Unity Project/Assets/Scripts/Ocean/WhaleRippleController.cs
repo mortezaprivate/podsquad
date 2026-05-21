@@ -1,15 +1,18 @@
-/* converts distortion level into ripple parameters  (radius, wobble, and fragmentation) */
 using UnityEngine;
 
+/* Converts distortion level into ripple radius, wobble, fragmentation, and timing values. */
 public class WhaleRippleController : MonoBehaviour
 {
+    // Singleton instance for global access.
     public static WhaleRippleController Instance { get; private set; }
 
     [Header("Preview Only")]
+
+    // Inspector preview of the current distortion level.
     [Range(0f, 1f)]
     [SerializeField] private float previewDistortionLevel;
 
-    // reads the distortion level from game state
+    /* Reads the current distortion level from the game environment state. */
     public float DistortionLevel
     {
         get
@@ -23,7 +26,7 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
-    // how far the ripple ring expands before fading out
+    /* Calculates how far the ripple expands before fading. */
     public float RippleMaxRadius
     {
         get
@@ -32,7 +35,7 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
-    // noise offset on ring vertices
+    /* Calculates the noise offset applied to ripple vertices. */
     public float DistortionStrength
     {
         get
@@ -41,7 +44,7 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
-    // how much of the ring arc gets chopped into gaps
+    /* Calculates how much of the ripple arc is broken into gaps. */
     public float Fragmentation
     {
         get
@@ -50,7 +53,7 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
-    // how long a single ripple takes to expand
+    /* Calculates how long each ripple takes to expand. */
     public float RippleDuration
     {
         get
@@ -59,21 +62,24 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
+    /* Sets up the singleton instance. */
     private void Awake()
     {
-        // singleton setup as only one ripple controller should exist
+        // Ensure only one ripple controller exists.
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
             return;
         }
+
         Instance = this;
+
         DontDestroyOnLoad(gameObject);
     }
 
+    /* Updates the inspector preview value. */
     private void Update()
     {
-        // mirror live distortion value into the inspector to see
         previewDistortionLevel = DistortionLevel;
     }
 }
