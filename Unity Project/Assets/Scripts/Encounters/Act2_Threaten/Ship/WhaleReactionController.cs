@@ -16,6 +16,7 @@ public class WhaleReactionController : MonoBehaviour
         
     }
 
+    /* Once called, we need to make sure that the reaction continues on and doesn't stop */
     public void StartContinuousReaction()
     {
         if (reacting) return;
@@ -29,6 +30,7 @@ public class WhaleReactionController : MonoBehaviour
         reactionRoutine = StartCoroutine(ReactionLoop());
     }
 
+    /* Once out of the wave zone, the reaction should stop */
     public void StopContinuousReaction()
     {
         if (!reacting) return;
@@ -62,6 +64,8 @@ public class WhaleReactionController : MonoBehaviour
     {
         StopContinuousReaction();
     }
+
+    /* This is the actual reaction that happens and the movement that the whale does */
     IEnumerator ReactionLoop()
     {
         while (reacting)
@@ -80,6 +84,7 @@ public class WhaleReactionController : MonoBehaviour
         }
     }
 
+    /* Helper function to help with the ReactionLoop function */
     IEnumerator RotateToAngle(float targetZ)
     {
         Quaternion startRot = transform.rotation;
