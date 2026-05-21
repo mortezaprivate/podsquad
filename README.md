@@ -36,7 +36,7 @@ PodSquad is an immersive and interactive Unity experience with a small Python/Fl
 
 
 ## Backend Setup and Run
-### Open a terminal from the repository root:
+### Open a Terminal from the Repository Root:
 Windows PowerShell:
 
 ```powershell
@@ -51,15 +51,22 @@ macOS/Linux Terminal:
 
 ```bash
 cd Backend
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python3 -m pip install --upgrade pip
+python3 -m pip install -r requirements.txt
 ```
 
-### Run the backend:
+### Run the Backend:
+Windows PowerShell:
+
 ```powershell
 python app.py
+```
+
+macOS/Linux Terminal:
+```bash
+python3 app.py
 ```
 
 Keep this terminal open while using the Unity project. The backend runs at:
@@ -85,9 +92,9 @@ http://127.0.0.1:5000/getPlasticData?region=1
 6. Press Play in the Unity editor
 
 
-## Third-party software and libraries
+## Third-party Software and Libraries
 
-### Python libraries
+### Python Libraries
 
 | Library | Used by | Source |
 | --- | --- | --- |
@@ -95,7 +102,7 @@ http://127.0.0.1:5000/getPlasticData?region=1
 | Requests | `Backend/app.py` calls Bureau of Meteorology JSON feeds | https://requests.readthedocs.io/ |
 | Supabase Python client | `Backend/app.py` reads Supabase tables | https://github.com/supabase/supabase-py |
 
-### Unity packages
+### Unity Packages
 
 Direct Unity package dependencies are declared in `Unity Project/Packages/manifest.json`. Unity restores these automatically.
 
@@ -110,22 +117,22 @@ These third-party asset folders are present in `Unity Project/Assets/`:
 | Boats - PolyPack by Alstra Infinite | `Assets/Alstra Infinite/Boats LowPoly/` | https://alstrainfinite.itch.io/boats |
 | SimplePoly City - Low Poly Assets by VenCreations | `Assets/SimplePoly City - Low Poly Assets/` | https://marketplace.unity.com/packages/3d/environments/simplepoly-city-low-poly-assets-58899 |
 | Low Poly Tree Pack by Broken Vector | `Assets/BrokenVector/LowPolyTreePack/` | https://brokenvector.itch.io/ |
-| Plastic Bins | `Assets/Prefabs/Plastic_Bin_01/` | https://assetstore.unity.com/packages/3d/props/tools/plastic-bins-211038 |
-| Plastic Barrels | `Assets/Prefabs/Barrels` | https://assetstore.unity.com/packages/3d/props/industrial/plastic-barrels-122461 |
-| Plastic Water Bottles | `Assets/Prefabs/water_bottles` | https://www.cgtrader.com/free-3d-models/various/various-models/dirty-plastic-bottles-trash-3-piece-set |
-| Rubbish Bags | `Assets/Prefabs/rubbish` | https://www.cgtrader.com/free-3d-models/exterior/street-exterior/trash-bag-4a59dbfc-95e7-49b0-bbaa-e2d4591a75f7 |
-| Wooden Pallets | `Assets/Prefabs/pallet` | https://www.cgtrader.com/free-3d-models/industrial/industrial-part/free-wooden-pallets-one-full-and-two-broken |
+| Plastic Bins | `Assets/Prefabs/Plastics/Plastic_Bin_01/` | https://assetstore.unity.com/packages/3d/props/tools/plastic-bins-211038 |
+| Plastic Barrels | `Assets/Prefabs/Plastics/Barrels` | https://assetstore.unity.com/packages/3d/props/industrial/plastic-barrels-122461 |
+| Plastic Water Bottles | `Assets/Prefabs/Plastics/water_bottles` | https://www.cgtrader.com/free-3d-models/various/various-models/dirty-plastic-bottles-trash-3-piece-set |
+| Rubbish Bags | `Assets/Prefabs/Plastics/rubbish` | https://www.cgtrader.com/free-3d-models/exterior/street-exterior/trash-bag-4a59dbfc-95e7-49b0-bbaa-e2d4591a75f7 |
+| Wooden Pallets | `Assets/Prefabs/Plastics/pallet` | https://www.cgtrader.com/free-3d-models/industrial/industrial-part/free-wooden-pallets-one-full-and-two-broken |
 
 The repository also contains model, texture, and audio assets under paths such as `Assets/Audio/` and `Assets/ShipModels/`, and the root-level `submarine.blend` files. Some of these do not include source URLs or license files in the repository, so verify ownership/licensing before redistribution.
 
 
-## Data dependencies
+## Data Dependencies
 
-### Runtime data used by the backend
+### Runtime Data Used by the Backend
 
 | Data | Used by | Source/link |
 | --- | --- | --- |
-| Supabase `PlasticMetadata` and `PlasticData` tables | `Backend/app.py` endpoint `/getPlasticData`; Unity script `Assets/Scripts/Encounters/Plastic/DisplayPlastics.cs` | Private Supabase project configured by `SUPABASE_URL` and `SUPABASE_KEY`; Supabase docs: https://supabase.com/docs |
+| Supabase `PlasticMetadata` and `PlasticData` tables | `Backend/app.py` endpoint `/getPlasticData`; Unity script `Assets/Scripts/Encounters/Plastic/DisplayPlastics.cs` | Private Supabase project configured by `SUPABASE_URL` and `SUPABASE_KEY`; Data in tables obtained through https://portal.aodn.org.au/search in the `Marine Plastic Pollution in Waters around Australia` dataset. |
 | Bureau of Meteorology latest observations for Willis Island | Region 1 ocean/wind conditions | https://www.bom.gov.au/fwo/IDQ60801/IDQ60801.94299.json |
 | Bureau of Meteorology latest observations for Gannett Cay | Region 2 ocean/wind conditions | https://www.bom.gov.au/fwo/IDQ60801/IDQ60801.94379.json |
 | Bureau of Meteorology latest observations for Montague Island | Region 3 ocean/wind conditions | https://www.bom.gov.au/fwo/IDN60801/IDN60801.94939.json |
@@ -134,9 +141,13 @@ The repository also contains model, texture, and audio assets under paths such a
 
 Bureau of Meteorology data services overview: https://www.bom.gov.au/catalogue/data-feeds.shtml
 
+### Other Data Used
+| Data | Used by | Source/link |
+| --- | --- | --- |
+| Whale Migration Path on the East Coast of Australia to Antarctica | Regions and Environement  | https://pmc.ncbi.nlm.nih.gov/articles/PMC10729012/ |
 
-## Notes and known setup caveats
 
+## Notes and Known Setup Caveats
 - `Backend/requirements.txt` includes the main backend runtime libraries: Flask, Requests, and Supabase.
 - Unity calls the backend at `http://127.0.0.1:5000`. If the backend is not running, the plastic and ocean-condition UI will log connection errors.
 - Source/licensing information for some media assets is not documented in the repository. Confirm asset permissions before public release.
