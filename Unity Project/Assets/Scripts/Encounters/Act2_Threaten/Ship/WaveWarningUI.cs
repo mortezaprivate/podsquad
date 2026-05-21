@@ -21,12 +21,14 @@ public class WaveWarningUI : MonoBehaviour
         warningText.color = c;
     }
     
+    /* Used to show a warning message on the screen. */
     public void ShowWarning(string message)
     {
         warningText.text = message;
         targetAlpha = 1f;
     }
 
+    /* This hides the created warning message */
     public void HideWarning()
     {
         targetAlpha = 0f;

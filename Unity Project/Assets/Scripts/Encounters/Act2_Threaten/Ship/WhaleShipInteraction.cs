@@ -65,6 +65,7 @@ public class WhaleShipInteraction : MonoBehaviour
         reaction?.StopContinuousReaction();
     }
 
+    /* This marks that the whale is touching the ship's wave */
     void MarkWaveContact()
     {
         lastWaveContactTime = Time.time;
