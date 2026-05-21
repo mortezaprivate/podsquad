@@ -6,15 +6,6 @@ using UnityEngine.Networking;
 
 public class DisplayPlastics : MonoBehaviour
 {
-    [Serializable]
-    class PlasticResponse
-    {
-        public PlasticItem[] items;
-    }
-
-    [Serializable]
-    class PlasticItem { }
-
     [Header("Backend")]
     [SerializeField] int regionIndex = 1;
     [SerializeField] string backendUrl = "http://127.0.0.1:5000/getPlasticData";
@@ -49,6 +40,15 @@ public class DisplayPlastics : MonoBehaviour
 
     [Header("Collision")]
     [SerializeField] string spawnedTag = "Plastic";
+
+    [Serializable]
+    class PlasticResponse
+    {
+        public PlasticItem[] items;
+    }
+
+    [Serializable]
+    class PlasticItem { }
 
     OceanWavesStylised ocean;
     RegionManager regionManager;
@@ -209,12 +209,22 @@ public class DisplayPlastics : MonoBehaviour
     {
         GetSpawnBounds(out float halfWidth, out float zMin, out float zMax);
         float x = UnityEngine.Random.Range(-halfWidth, halfWidth);
+        float y;
         float z = UnityEngine.Random.Range(zMin, zMax);
         float surfaceY = GetSurfaceY(x, z);
 
         spawnedUnderwater = UnityEngine.Random.value < underwaterSpawnChance;
-        depthBelowSurface = spawnedUnderwater ? GetRandomDepthBelowSurface() : 0f;
-        float y = spawnedUnderwater ? surfaceY - depthBelowSurface : surfaceY + surfaceOffset;
+
+        // Determines depth of plastic if underwater
+        if (spawnedUnderwater)
+        {
+            depthBelowSurface = GetRandomDepthBelowSurface();
+            y = surfaceY - depthBelowSurface;
+        } else
+        {
+          depthBelowSurface = 0f;
+          y = surfaceY + surfaceOffset;
+        }
 
         return new Vector3(x, y, z);
     }
