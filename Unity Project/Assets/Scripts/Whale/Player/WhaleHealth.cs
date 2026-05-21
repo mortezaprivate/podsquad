@@ -42,7 +42,7 @@ public class WhaleHealth : MonoBehaviour
         UpdateHealthUI();
     }
 
-    // Handles the damage taken by the whale from collisions.
+    /* Handles the damage taken by the whale from collisions */
     public bool TakeDamage(float damage)
     {
         // Cooldown for damage
@@ -64,6 +64,7 @@ public class WhaleHealth : MonoBehaviour
 
         UpdateHealthUI();
 
+        // Whale dies
         if (currentHealth <= 0)
         {
             gameManager.SetState(GameState.GameOver);
@@ -72,7 +73,7 @@ public class WhaleHealth : MonoBehaviour
         return true;
     }
 
-    // Handles damage taken by the whale from drowning
+    /* Handles damage taken by the whale from drowning */
     public void TakeDrowningDamage(float damage)
     {
         currentHealth -= damage;
@@ -84,6 +85,7 @@ public class WhaleHealth : MonoBehaviour
 
         UpdateHealthUI();
 
+        // Whale dies
         if (currentHealth <= 0 && gameManager.state != GameState.GameOver)
         {
             gameManager.SetState(GameState.GameOver);
@@ -91,7 +93,7 @@ public class WhaleHealth : MonoBehaviour
         }
     }
 
-    // Updates the visuals of the health bar
+    /* Updates the visuals of the health bar */
     void UpdateHealthUI()
     {
         // Update the UI Bar width if assigned
@@ -108,7 +110,7 @@ public class WhaleHealth : MonoBehaviour
         }
     }
 
-    // Detects whether the whale has collided with any objects with tags
+    /* Detects whether the whale has collided with any objects with tags */
     private void OnTriggerEnter(Collider other)
     {
         if (other.gameObject.CompareTag("Ship"))
@@ -131,6 +133,7 @@ public class WhaleHealth : MonoBehaviour
         }
     }
 
+     /* Handles the damage taken by the sonar */
     public void TakeSonarDamage(float damage)
     {
         Debug.Log($"TakeSonarDamage called. Damage: {damage:F1}, health before: {currentHealth:F1}");
@@ -146,6 +149,7 @@ public class WhaleHealth : MonoBehaviour
 
         Debug.Log($"Health after sonar damage: {currentHealth:F1}");
 
+        // Whale has died
         if (currentHealth <= 0 && gameManager.state != GameState.GameOver)
         {
             gameManager.SetState(GameState.GameOver);
@@ -153,6 +157,7 @@ public class WhaleHealth : MonoBehaviour
         }
     }
 
+    /* Display a message at the first damage instance */
     private void ShowFirstDamagePopup()
     {
         if (hasShownFirstDamagePopup)
@@ -169,6 +174,7 @@ public class WhaleHealth : MonoBehaviour
         }
     }
 
+    /* Handles the audio for interacting with a plastic object */
     private void TryPlayPlasticHitClip()
     {
         if (plasticHitClips == null || plasticHitClips.Length == 0)

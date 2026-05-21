@@ -22,14 +22,17 @@ public class VitalScreenEffects : MonoBehaviour
         UpdateHealthEffect();
     }
 
+    /* Changes the visual effects of drowning */
     void UpdateOxygenEffect()
     {
+        // Oxygen remaining
         float oxygenPercent =
             whaleOxygen.currentOxygen / whaleOxygen.maxOxygen;
 
         float targetAlpha = 0f;
         float flashSpeed = 0f;
 
+        // Determines the effect at different percentages of oxygen remaining
         if (oxygenPercent <= 0.4f)
         {
             if (oxygenPercent > 0.3f)
@@ -72,19 +75,22 @@ public class VitalScreenEffects : MonoBehaviour
             Time.deltaTime * fadeSpeed
         );
 
+        // Change colour
         Color c = oxygenOverlay.color;
         c.a = currentOxygenAlpha;
         oxygenOverlay.color = c;
     }
 
+    /* Changes the visual effects at different health */
     void UpdateHealthEffect()
     {
+        // Health remaining
         float healthPercent =
             whaleHealth.currentHealth / whaleHealth.maxHealth;
 
         float targetAlpha = 0f;
 
-        // Only show effect below 50%
+        // Determines the effect at different percentages of health remaining
         if (healthPercent <= 0.5f)
         {
             if (healthPercent > 0.4f)
@@ -116,6 +122,7 @@ public class VitalScreenEffects : MonoBehaviour
             Time.deltaTime * fadeSpeed
         );
 
+        // Change colour
         Color c = healthVignette.color;
         c.a = currentHealthAlpha;
         healthVignette.color = c;

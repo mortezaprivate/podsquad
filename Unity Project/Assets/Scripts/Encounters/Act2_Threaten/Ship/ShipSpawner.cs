@@ -9,6 +9,7 @@ public class ShipSpawner : MonoBehaviour
 
     // Ship activeShip;
 
+    /* This spawns an instance of the cargo ship we have */
     public void SpawnShip()
     {
        if (hasSpawned) return; 

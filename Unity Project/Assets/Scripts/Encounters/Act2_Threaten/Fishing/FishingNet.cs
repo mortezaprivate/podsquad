@@ -33,8 +33,8 @@ public class FishingNet : MonoBehaviour
 
     void Start()
     {
-        Debug.Log("START: FISHING NET ------- Instance ID = " + GetEntityId());
-        Debug.Log("START: FISHING NET");
+        // Debug.Log("START: FISHING NET ------- Instance ID = " + GetEntityId());
+        // Debug.Log("START: FISHING NET");
         // Destroy(gameObject, lifeTime);
         
         /* warningController = GameObject.FindGameObjectWithTag("Player").GetComponent<WhaleWarningController>();
@@ -52,6 +52,7 @@ public class FishingNet : MonoBehaviour
         Debug.Log("ENDENDENDENDENDENDENDENDENDEND");
     }
 
+    /* It makes sure that the fishing net doesn't stay indefinitely */
     IEnumerator DestroyAfterTime()
     {
         yield return new WaitForSeconds(lifeTime);
@@ -121,6 +122,8 @@ public class FishingNet : MonoBehaviour
         }
     }
 
+    /* This makes sure that once the net is destroyed, then every 
+     other component around it gets destroyed as well. */
     private void OnDestroy()
     {
         isAttached = false;

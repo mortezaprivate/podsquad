@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class AutoNetCollider : MonoBehaviour
 {
+    /* This is a class to make sure that our fishing net actually has a collider */
     public DrapedNetVisual visual;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created

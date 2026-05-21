@@ -133,6 +133,7 @@ public class Ship : MonoBehaviour
         podDisturbanceActive = false;
     }
 
+    /* This function spawns waves for the ship. */
     void SpawnWave()
     {
         //Vector3 spawnPos = transform.position + GetTravelDirection() * 1f;
@@ -143,6 +144,7 @@ public class Ship : MonoBehaviour
         Instantiate(wavePrefab, pos, Quaternion.identity);
     }
 
+    /* Making sure that the ship is travelling in the right direction */
     Vector3 GetTravelDirection()
     {
         return -transform.right;

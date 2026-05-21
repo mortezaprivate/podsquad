@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class RingMesh : MonoBehaviour
 {
+    /* This class generates the wave of the cargo ship */
     public int segments = 64;
     public float innerRadius = 1f;
     public float outerRadius = 1.2f;
