@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(grep -l \"73863707c8cd747ad9f3a84aad020789\" \"C:/Users/Jonty/Documents/UQ/2026/DECO3801/podsquad/Unity Project/Assets/Materials/\"*.meta \"C:/Users/Jonty/Documents/UQ/2026/DECO3801/podsquad/Unity Project/Assets/Scripts/Shaders/\"*.meta)"
-    ]
-  }
-}
