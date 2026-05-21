@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Audio;
 
 public class WhaleHealth : MonoBehaviour
 {
@@ -13,6 +14,10 @@ public class WhaleHealth : MonoBehaviour
     private float lastDamageTime = -100f;
     public Image healthBarUI;
     private float maxBarWidth;
+
+    public AudioClip[] hitWhaleClips;
+    public AudioClip[] plasticHitClips;
+    public AudioMixerGroup soundFXMixerGroup;
 
     private bool hasShownFirstDamagePopup = false;
 
@@ -119,6 +124,9 @@ public class WhaleHealth : MonoBehaviour
                 {
                     screenFlash.Pulse(1f);
                 }
+
+                // Play audio
+                TryPlayPlasticHitClip();
             }
         }
     }
@@ -159,5 +167,30 @@ public class WhaleHealth : MonoBehaviour
                 3f
             );
         }
+    }
+
+    private void TryPlayPlasticHitClip()
+    {
+        if (plasticHitClips == null || plasticHitClips.Length == 0)
+            return;
+
+        if (SoundFXManager.instance == null)
+        {
+            Debug.LogWarning("No SoundFXManager instance found. Cannot play hit whale clip.");
+            return;
+        }
+
+        // play plastic sound
+        SoundFXManager.instance.PlayRandomSoundFXClipWithFade(plasticHitClips, transform, 0.7f, 0.05f, 0.2f, null, soundFXMixerGroup);
+
+        
+        // play whale hurt 30% chance by default
+        if (Random.value > 0.4f)
+            return;
+
+        if (hitWhaleClips == null || hitWhaleClips.Length == 0)
+            return;
+
+        SoundFXManager.instance.PlayWhaleCall(hitWhaleClips, transform, 0.8f, 0f, 0.15f);
     }
 }
