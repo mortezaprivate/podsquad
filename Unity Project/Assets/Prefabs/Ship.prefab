@@ -159,13 +159,22 @@ MonoBehaviour:
   waveSpawnPoint: {fileID: 0}
   waveInterval: 1
   playerWhale: {fileID: 0}
-  maxHearingDistance: 200
+  maxHearingDistance: 300
   minHearingDistance: 20
   maxVolume: 1
+  showInfoPopup: 1
+  infoEncounterID: cargo_ship
+  infoDisplayName: Cargo Ship
+  infoDescription: A large cargo ship is passing through the migration route.
+  infoEducationalFact: Large vessels add underwater noise that can mask whale calls,
+    disrupt communication, and contribute to stress.
+  infoDataSource: 'NOAA Fisheries: Understanding Sound in the Ocean; Marine Mammal
+    Acoustics'
+  infoPopupRange: 260
   affectsPodDisturbance: 1
   affectsBabySeparation: 1
   babyWhale: {fileID: 0}
-  babySeparationRequiredTime: 12
+  babySeparationRequiredTime: 20
   babySeparationDistance: 170
   babySeparationAngle: 30
   podDisturbanceLevel: 0.6
