@@ -1,11 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Drives a simple time-of-day progression from migration region index.
-/// Region 1 starts at sunrise, the final region reaches night, and any regions
-/// between are evenly spaced across that journey.
-/// </summary>
+// Changes sun, sky, and ambient lighting as the player moves through migration regions.
 public class RegionTimeOfDay : MonoBehaviour
 {
     [Header("References")]
@@ -94,6 +90,7 @@ public class RegionTimeOfDay : MonoBehaviour
 
         AutoWire();
 
+        // Start from the current region so lighting does not pop on the first frame.
         var rm = RegionManager.Instance;
         int index = rm != null ? Mathf.Max(0, rm.CurrentIndex) : 0;
         int count = rm != null && rm.regions != null && rm.regions.Length > 0 ? rm.regions.Length : 5;
@@ -112,7 +109,10 @@ public class RegionTimeOfDay : MonoBehaviour
             return;
 
         if (rm.CurrentIndex != lastTargetRegionIndex)
+        {
+            // Poll as a backup in case the region event was missed.
             BeginTransitionToIndex(rm.CurrentIndex);
+        }
     }
 
     void HandleRegionChanged(RegionDefinition region)
@@ -135,6 +135,7 @@ public class RegionTimeOfDay : MonoBehaviour
 
         if (!Application.isPlaying || !isActiveAndEnabled || transitionDuration <= 0f)
         {
+            // In edit mode or instant mode, apply the target directly.
             currentState = target;
             Apply(currentState);
             transitionRoutine = null;
@@ -149,6 +150,7 @@ public class RegionTimeOfDay : MonoBehaviour
         TimeState start = currentState;
         float elapsed = 0f;
 
+        // Smoothly blend every lighting value over time.
         while (elapsed < transitionDuration)
         {
             elapsed += Time.deltaTime;
@@ -165,6 +167,7 @@ public class RegionTimeOfDay : MonoBehaviour
 
     TimeState Evaluate(int regionIndex, int regionCount)
     {
+        // Convert region index into 0..1 journey progress.
         float journeyT = regionCount <= 1 ? 0f : Mathf.Clamp01((float)regionIndex / (regionCount - 1));
         return new TimeState
         {
@@ -184,6 +187,7 @@ public class RegionTimeOfDay : MonoBehaviour
     {
         if (sun != null)
         {
+            // Pitch changes time-of-day; yaw keeps the sun coming from a consistent direction.
             sun.transform.rotation = Quaternion.Euler(state.sunPitch, sunYaw, 0f);
             sun.color = state.sunColor;
             sun.intensity = state.sunIntensity;
@@ -196,6 +200,7 @@ public class RegionTimeOfDay : MonoBehaviour
         Material sky = skyboxMaterial != null ? skyboxMaterial : RenderSettings.skybox;
         if (sky != null)
         {
+            // Shader property checks let this work with slightly different skybox shaders.
             if (sky.HasProperty(SkyTintId))
                 sky.SetColor(SkyTintId, state.skyTint);
             if (sky.HasProperty(SkyExposureId))
@@ -209,6 +214,7 @@ public class RegionTimeOfDay : MonoBehaviour
     {
         if (sun == null)
         {
+            // Find the first directional light so the scene can work with minimal setup.
             var lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Include);
             foreach (var candidate in lights)
             {
@@ -226,6 +232,7 @@ public class RegionTimeOfDay : MonoBehaviour
 
     static Color EvaluatePalette(float t, Color sunrise, Color day, Color dusk, Color night)
     {
+        // Split the journey into sunrise-to-day, day-to-dusk, then dusk-to-night.
         if (t < 0.35f)
             return Color.Lerp(sunrise, day, Mathf.InverseLerp(0f, 0.35f, t));
         if (t < 0.72f)
@@ -247,6 +254,7 @@ public class RegionTimeOfDay : MonoBehaviour
 
         public static TimeState Lerp(TimeState a, TimeState b, float t)
         {
+            // Blend all lighting values together for the region transition.
             return new TimeState
             {
                 journeyT = Mathf.Lerp(a.journeyT, b.journeyT, t),

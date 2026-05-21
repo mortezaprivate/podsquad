@@ -1,9 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Press a key (default M) to toggle the minimap between hidden and a large
-// centred overlay. Uses CanvasGroup to hide so the script's Update keeps
-// running while invisible (SetActive(false) would freeze the listener).
+// Toggles a map panel between hidden/original layout and a large centred overlay.
 [RequireComponent(typeof(RectTransform), typeof(CanvasGroup))]
 public class MapToggle : MonoBehaviour
 {
@@ -25,6 +23,7 @@ public class MapToggle : MonoBehaviour
     {
         m_rt = (RectTransform)transform;
         m_cg = GetComponent<CanvasGroup>();
+        // Save original layout so closing the map can restore it exactly.
         m_origAnchorMin   = m_rt.anchorMin;
         m_origAnchorMax   = m_rt.anchorMax;
         m_origPivot       = m_rt.pivot;
@@ -40,6 +39,7 @@ public class MapToggle : MonoBehaviour
         if (kb == null) { Debug.LogWarning("[MapToggle] Keyboard.current is null"); return; }
         if (kb[toggleKey].wasPressedThisFrame)
         {
+            // Toggle open/closed on the configured key.
             Debug.Log($"[MapToggle] {toggleKey} pressed → open={!m_open}");
             SetOpen(!m_open);
         }
@@ -51,6 +51,7 @@ public class MapToggle : MonoBehaviour
         if (open) ApplyLarge();
         else      ApplyOriginal();
 
+        // CanvasGroup hides the UI while keeping this script active to listen for input.
         m_cg.alpha = open ? 1f : 0f;
         m_cg.interactable = open;
         m_cg.blocksRaycasts = open;
@@ -58,6 +59,7 @@ public class MapToggle : MonoBehaviour
 
     void ApplyLarge()
     {
+        // Large mode is centred using the Inspector values above.
         m_rt.anchorMin = largeAnchor;
         m_rt.anchorMax = largeAnchor;
         m_rt.pivot = largePivot;
@@ -67,6 +69,7 @@ public class MapToggle : MonoBehaviour
 
     void ApplyOriginal()
     {
+        // Restore the panel to whatever layout it had when the scene loaded.
         m_rt.anchorMin = m_origAnchorMin;
         m_rt.anchorMax = m_origAnchorMax;
         m_rt.pivot = m_origPivot;

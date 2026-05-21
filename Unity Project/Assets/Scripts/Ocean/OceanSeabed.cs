@@ -1,11 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Generates a sloped seabed mesh that starts shallow at Region 1 and
-/// deepens progressively through all regions, visualising increasing ocean depth.
-/// Reads region count/length/width from RegionManager so it stays in sync with
-/// the global size controls.
-/// </summary>
+// Generates the sloped seabed mesh that gets deeper across the migration route.
 [ExecuteAlways]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class OceanSeabed : MonoBehaviour
@@ -63,6 +58,7 @@ public class OceanSeabed : MonoBehaviour
 
     public void Build()
     {
+        // Use manual overrides if set; otherwise match RegionManager's route dimensions.
         float hw        = overrideHalfWidth   > 0f ? overrideHalfWidth   : GetHalfWidth();
         float totalLen  = overrideTotalLength > 0f ? overrideTotalLength  : GetTotalLength();
 
@@ -83,6 +79,7 @@ public class OceanSeabed : MonoBehaviour
         for (int z = 0; z < rows; z++)
         for (int x = 0; x < cols; x++)
         {
+            // Convert grid coordinates into world-sized local positions.
             float fz = (float)z / lengthSegments;
             float fx = (float)x / widthSegments;
 
@@ -105,7 +102,10 @@ public class OceanSeabed : MonoBehaviour
         }
 
         if (flatShaded)
+        {
+            // Duplicate vertices per triangle so normals stay faceted and low-poly.
             ApplyFlatShading(ref verts, ref uvs, ref tris);
+        }
 
         mesh.vertices = verts;
         mesh.uv = uvs;
@@ -118,10 +118,7 @@ public class OceanSeabed : MonoBehaviour
         if (seabedMaterial != null) mr.sharedMaterial = seabedMaterial;
     }
 
-    /// <summary>
-    /// Returns the seabed Y at the given world-Z position.
-    /// Uses the same squared curve as the mesh generation.
-    /// </summary>
+    // Returns the seabed Y at the given world-Z position.
     public float SampleDepth(float worldZ)
     {
         float totalLen = overrideTotalLength > 0f ? overrideTotalLength : GetTotalLength();
@@ -162,6 +159,7 @@ public class OceanSeabed : MonoBehaviour
         float broad = FractalNoise(worldX * roughnessScale * 0.28f + seedX, worldZ * roughnessScale * 0.28f + seedZ, 3);
         float rough = FractalNoise(worldX * roughnessScale + seedX * 0.37f, worldZ * roughnessScale + seedZ * 0.37f, 2);
 
+        // Broad noise changes the overall terrain; rough noise adds smaller low-poly breakup.
         depth += (broad - 0.5f) * broadVariationAmplitude;
         depth += (rough - 0.5f) * roughnessAmplitude;
 
@@ -183,6 +181,7 @@ public class OceanSeabed : MonoBehaviour
 
     static float FractalNoise(float x, float y, int octaves)
     {
+        // Layer a few Perlin noise samples together for natural-looking variation.
         float value = 0f;
         float amplitude = 0.5f;
         float frequency = 1f;
@@ -201,6 +200,7 @@ public class OceanSeabed : MonoBehaviour
 
     static void ApplyFlatShading(ref Vector3[] verts, ref Vector2[] uvs, ref int[] tris)
     {
+        // Give every triangle its own vertices, so Unity calculates hard edges.
         var flatVerts = new Vector3[tris.Length];
         var flatUvs = new Vector2[tris.Length];
         var flatTris = new int[tris.Length];

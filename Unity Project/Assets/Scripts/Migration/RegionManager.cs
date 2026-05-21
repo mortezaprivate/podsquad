@@ -6,6 +6,7 @@ using UnityEditor;
 #endif
 
 [ExecuteAlways]
+// Owns the ordered migration regions and handles region switching/layout.
 public class RegionManager : MonoBehaviour
 {
     public static RegionManager Instance { get; private set; }
@@ -41,6 +42,7 @@ public class RegionManager : MonoBehaviour
     {
         if (Application.isPlaying)
         {
+            // Runtime singleton so other scripts can ask for current region data.
             if (Instance != null) { Destroy(gameObject); return; }
             Instance = this;
         }
@@ -91,10 +93,7 @@ public class RegionManager : MonoBehaviour
 
     // ─────────────────────────────────────────────────────────────────────
 
-    /// <summary>
-    /// Repositions every region root to i * regionLength along Z so the
-    /// scene view always shows the real in-game layout with no overlap.
-    /// </summary>
+    // Repositions every region root so the scene view matches the real in-game layout.
     public void LayoutRegions()
     {
         for (int i = 0; i < regionObjects.Length; i++)
@@ -117,6 +116,7 @@ public class RegionManager : MonoBehaviour
             }
 
             // Keep the GameObject name in sync so hierarchy labels are clear.
+            // This makes region roots easier to identify in the Unity hierarchy.
             string def = (regions != null && i < regions.Length && regions[i] != null)
                 ? regions[i].displayName
                 : $"Region {i + 1}";
@@ -139,6 +139,7 @@ public class RegionManager : MonoBehaviour
 
     public Vector3 GetRegionPosition(int index, float normalizedZ)
     {
+        // normalizedZ lets callers ask for start/middle/end positions in a region.
         int regionCount = Mathf.Max(1, regions != null ? regions.Length : 0, regionObjects != null ? regionObjects.Length : 0);
         int clampedIndex = Mathf.Clamp(index, 0, regionCount - 1);
         float z = (clampedIndex + Mathf.Clamp01(normalizedZ)) * regionLength;
@@ -153,6 +154,7 @@ public class RegionManager : MonoBehaviour
         if (regions[index] == null) return;
         if (index == CurrentIndex) return;
 
+        // Store current region, update GameManager, then notify listeners.
         CurrentIndex  = index;
         CurrentRegion = regions[index];
 
@@ -168,6 +170,7 @@ public class RegionManager : MonoBehaviour
         if (!enableDevelopmentTeleport)
             return false;
 
+        // Allow teleport in editor and development builds only.
 #if UNITY_EDITOR
         return true;
 #else
@@ -189,6 +192,7 @@ public class RegionManager : MonoBehaviour
 
         EnterRegion(index);
 
+        // Keep the player's current X/Y where sensible, but move Z into the chosen region.
         Vector3 destination = GetRegionPosition(index, developmentTeleportRegionOffset);
         Vector3 current = player.transform.position;
         destination.x = Mathf.Clamp(current.x, -regionHalfWidth, regionHalfWidth);

@@ -3,12 +3,15 @@ Shader "Custom/UnderwaterVolume"
     Properties
     {
         [Header(Water Color)]
+        // These colours are blended by depth: shallow near the surface, deep lower down.
         _ShallowColor   ("Shallow Color",       Color)       = (0.05, 0.40, 0.50, 0.14)
         _DeepColor      ("Deep Color",           Color)       = (0.00, 0.06, 0.18, 0.50)
+        // UnderwaterEffect sets these based on the generated volume box.
         _SurfaceY       ("Surface Y",            Float)       = 0
         _MaxDepth       ("Max Depth",            Float)       = 30
 
         [Header(Caustics)]
+        // Caustics are the moving bright water patterns near the surface.
         _CausticColor   ("Caustic Color",        Color)       = (0.50, 1.00, 0.90, 1.0)
         _CausticScale   ("Caustic Scale",        Float)       = 2.5
         _CausticSpeed   ("Caustic Speed",        Float)       = 0.4
@@ -16,6 +19,7 @@ Shader "Custom/UnderwaterVolume"
         _CausticFalloff ("Caustic Depth Falloff",Float)       = 6
 
         [Header(Light Shafts)]
+        // Light shafts are broader vertical streaks that fade more slowly with depth.
         _ShaftColor     ("Shaft Color",          Color)       = (0.30, 0.80, 0.70, 1.0)
         _ShaftScale     ("Shaft Scale",          Float)       = 0.4
         _ShaftSpeed     ("Shaft Speed",          Float)       = 0.08
@@ -47,6 +51,7 @@ Shader "Custom/UnderwaterVolume"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
+                // These names must match the Properties block above.
                 float4 _ShallowColor;
                 float4 _DeepColor;
                 float  _SurfaceY;
@@ -77,6 +82,7 @@ Shader "Custom/UnderwaterVolume"
 
             float hash21(float2 p)
             {
+                // Cheap pseudo-random number from a 2D position.
                 p = frac(p * float2(123.34, 345.45));
                 p += dot(p, p + 34.345);
                 return frac(p.x * p.y);
@@ -84,6 +90,7 @@ Shader "Custom/UnderwaterVolume"
 
             float noise(float2 uv)
             {
+                // Value noise: random grid corners blended smoothly between cells.
                 float2 i = floor(uv);
                 float2 f = frac(uv);
                 float a = hash21(i);
@@ -114,6 +121,7 @@ Shader "Custom/UnderwaterVolume"
             Varyings vert(Attributes IN)
             {
                 Varyings OUT;
+                // Convert cube vertices into world and clip space for rendering.
                 OUT.posWS       = TransformObjectToWorld(IN.positionOS.xyz);
                 OUT.positionHCS = TransformWorldToHClip(OUT.posWS);
                 return OUT;
@@ -121,19 +129,21 @@ Shader "Custom/UnderwaterVolume"
 
             half4 frag(Varyings IN) : SV_Target
             {
+                // Depth is how far this pixel is below the ocean surface.
                 float depth  = _SurfaceY - IN.posWS.y;
                 float depthT = saturate(depth / _MaxDepth);
 
+                // Base water colour gets darker/deeper as depth increases.
                 float4 col = lerp(_ShallowColor, _DeepColor, depthT);
 
                 float t = _Time.y;
 
-                // Caustics — brightest just below the surface, fade out with depth
+                // Caustics are brightest just below the surface, then fade out with depth.
                 float causticFade = saturate(1.0 - depth / _CausticFalloff);
                 float c = caustics(IN.posWS.xz * _CausticScale, t * _CausticSpeed);
                 col.rgb += _CausticColor.rgb * c * _CausticStrength * causticFade;
 
-                // Light shafts — fade over a greater range than caustics
+                // Light shafts fade over a greater range than caustics.
                 float shaftFade = saturate(1.0 - depth / _ShaftFalloff);
                 float sh = shafts(IN.posWS.xz, t);
                 col.rgb += _ShaftColor.rgb * sh * _ShaftStrength * shaftFade;

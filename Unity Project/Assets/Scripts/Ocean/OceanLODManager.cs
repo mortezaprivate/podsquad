@@ -1,16 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Distance-based LOD for region content.
-///
-/// All region ROOT GameObjects stay permanently active (triggers must always be live).
-/// Every child of a region root is streamed in/out by whale proximity — EXCEPT children
-/// named "Boundaries" or "ExitTrigger" which are always kept active.
-///
-/// Designers: add content as children of Region_1 … Region_5 (not under
-/// Boundaries or ExitTrigger) and it will automatically load/unload near the whale.
-/// </summary>
+// Turns region child content on/off based on how close the whale is, while keeping triggers alive.
 public class OceanLODManager : MonoBehaviour
 {
     [Header("Whale")]
@@ -45,6 +36,7 @@ public class OceanLODManager : MonoBehaviour
         if (whale == null) return;
         float wz = whale.position.z;
 
+        // Check distance from the whale to each region centre along the migration route.
         for (int i = 0; i < regionRoots.Length; i++)
         {
             if (regionRoots[i] == null) continue;
@@ -62,6 +54,7 @@ public class OceanLODManager : MonoBehaviour
         var bounds = whale != null ? whale.GetComponent<WhaleBounds>() : null;
         if (bounds != null) len = bounds.regionLength;
 
+        // Cache centres once so Update only does quick distance checks.
         _centresZ = new float[regionRoots.Length];
         for (int i = 0; i < regionRoots.Length; i++)
             _centresZ[i] = regionRoots[i] != null
@@ -89,6 +82,7 @@ public class OceanLODManager : MonoBehaviour
         for (int c = 0; c < t.childCount; c++)
         {
             var child = t.GetChild(c);
+            // Boundaries and exit triggers must stay active or gameplay breaks.
             if (AlwaysActive.Contains(child.name)) continue;
             if (child.gameObject.activeSelf != active)
                 child.gameObject.SetActive(active);
@@ -97,6 +91,7 @@ public class OceanLODManager : MonoBehaviour
 
     void ActivateAllRegionRoots()
     {
+        // Only child content is streamed. Region roots themselves stay active.
         foreach (var r in regionRoots)
             if (r != null && !r.activeSelf)
                 r.SetActive(true);

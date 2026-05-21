@@ -2,19 +2,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Minimap with an accordion-style region display:
-//   – The active region's overlay band is N× taller than each inactive band.
-//   – Band heights animate smoothly on region change.
-//   – The whale marker is placed inside the active band and tracks the
-//     physical ExitTrigger position precisely (journey-progress mode).
-//
-// Journey-Progress Mode:
-//   tz = Lerp(bandMax, bandMin, withinRegion)
-//   withinRegion = (world.z - journeyStartZ) / regionLength
-//   regionLength is auto-detected from RegionTrigger objects (incl. inactive).
-//
-// Legacy Mode (useJourneyProgress = false):
-//   tz = InverseLerp(worldMin.y, worldMax.y, world.z)
+// Controls the minimap, whale marker, region labels, guide dashes, and expanded map view.
 public class MinimapUI : MonoBehaviour
 {
     // ──────────────────────────────────────────────────────── References ───
@@ -172,6 +160,7 @@ public class MinimapUI : MonoBehaviour
 
     void Awake()
     {
+        // Cache the panel size and anchors so the M-key expansion can animate back to them.
         panelRect = GetComponent<RectTransform>();
 
         if (lockPanelToRegionAspect && mapImage != null && mapImage.sprite != null)
@@ -184,6 +173,7 @@ public class MinimapUI : MonoBehaviour
         panelCanvas = GetComponent<Canvas>();
         if (panelCanvas == null)
             panelCanvas = gameObject.AddComponent<Canvas>();
+        // Normal mode uses the parent's sorting. Expanded mode raises this canvas later.
         panelCanvas.overrideSorting = false;
 
         if (mapImage == null) return;
@@ -191,6 +181,7 @@ public class MinimapUI : MonoBehaviour
 
         if (playerTransform == null)
         {
+            // If the inspector reference is empty, try the standard Player tag.
             var tagged = GameObject.FindGameObjectWithTag("Player");
             if (tagged != null) playerTransform = tagged.transform;
         }
@@ -351,6 +342,7 @@ public class MinimapUI : MonoBehaviour
     void DetectRegionLength()
     {
 #if UNITY_2022_2_OR_NEWER
+        // Include inactive triggers because future regions may not be active yet.
         var triggers = FindObjectsByType<RegionTrigger>(
             FindObjectsInactive.Include);
 #else
@@ -382,6 +374,7 @@ public class MinimapUI : MonoBehaviour
 
     void HandleRegionChanged(RegionDefinition region)
     {
+        // Region definitions are 1-based, arrays are 0-based.
         currentRegionIndex = region.regionIndex - 1;
 
         // Keep journeyStartZ in sync with sequential world layout
@@ -423,7 +416,8 @@ public class MinimapUI : MonoBehaviour
         {
             isZoomedOut = !isZoomedOut;
         }
-        // Expand/Collapse animation
+
+        // Expand/collapse animation, where 0 is small minimap and 1 is full-height map.
         float targetProgress = isZoomedOut ? 1f : 0f;
         expandProgress = Mathf.MoveTowards(expandProgress, targetProgress, expandSpeed * Time.deltaTime);
         float t = Mathf.SmoothStep(0f, 1f, expandProgress);
@@ -447,10 +441,11 @@ public class MinimapUI : MonoBehaviour
         // Flipped X mapping (matches existing chirality fix).
         float tx = Mathf.Clamp01(Mathf.InverseLerp(worldMax.x, worldMin.x, world.x));
 
-        // Compute the whale's V coord on the full map (0=bottom, 1=top).
+        // Compute the whale's vertical map coordinate. 0 is bottom, 1 is top.
         float worldUV;
         if (useJourneyProgress && regionLength > 0f)
         {
+            // Journey mode maps progress inside the current region to that region's band.
             float withinRegion = Mathf.Clamp01((world.z - journeyStartZ) / regionLength);
             var (bandMin, bandMax) = GetBandRect(currentRegionIndex);
             worldUV = Mathf.Lerp(bandMax, bandMin, withinRegion);
@@ -460,7 +455,7 @@ public class MinimapUI : MonoBehaviour
             worldUV = Mathf.Clamp01(Mathf.InverseLerp(worldMin.y, worldMax.y, world.z));
         }
 
-        // Animate scroll target → current.
+        // Smoothly move the map's scroll position toward the active region.
         currentScrollUV = transitionDuration > 0f
             ? Mathf.SmoothDamp(currentScrollUV, targetScrollUV, ref scrollVelocity, transitionDuration)
             : targetScrollUV;
@@ -476,7 +471,8 @@ public class MinimapUI : MonoBehaviour
         float zoomH  = bandPixelH > 0.0001f ? panelH / bandPixelH : 1f;
         float zoomW  = bandPixelW > 0.0001f ? panelW / bandPixelW : 1f;
         float tileZoom = Mathf.Min(zoomH, zoomW);
-        float currentZoom = Mathf.Lerp(tileZoom, 1f, t);   // M-key zoom-out lerps back to 1×
+        // M-key zoom-out lerps back to 1x so the whole route becomes visible.
+        float currentZoom = Mathf.Lerp(tileZoom, 1f, t);
 
         // Translate the map so the active scroll-V (vertical) and the playable
         // area's X centre (horizontal) both end up at the viewport centre.
@@ -487,8 +483,7 @@ public class MinimapUI : MonoBehaviour
         mapRect.localRotation    = Quaternion.identity;
         mapRect.anchoredPosition = Vector2.Lerp(new Vector2(scrollOffsetX, scrollOffsetY), Vector2.zero, t);
 
-        // Marker is a child of mapRect, so it inherits the map's scale/offset.
-        // Position in map-local coords; counter-scale so the marker icon doesn't grow with the map.
+        // Marker is a child of mapRect, so counter-scale it to keep the icon the same screen size.
         Vector2 markerLocal = MapUvToLocal(tx, worldUV);
         playerMarker.anchoredPosition = markerLocal;
         if (currentZoom > 0.0001f)
@@ -545,6 +540,7 @@ public class MinimapUI : MonoBehaviour
         if (panelCanvas == null)
             return;
 
+        // When expanded, raise the minimap above the encounter popup canvas.
         bool shouldRaise = expandedT > 0.01f;
         panelCanvas.overrideSorting = shouldRaise;
         if (shouldRaise)
@@ -561,6 +557,7 @@ public class MinimapUI : MonoBehaviour
 
         if (mapImage.sprite == null || !mapImage.preserveAspect) return;
 
+        // PreserveAspect means the visible sprite may be smaller than the RectTransform.
         Rect  sr          = mapImage.sprite.rect;
         if (sr.height <= 0f || r.height <= 0f) return;
 
@@ -584,6 +581,7 @@ public class MinimapUI : MonoBehaviour
             var (yMin, yMax) = GetBandRect(i);
             Rect routeRect = GetPlayableMapArea();
 
+            // Convert normalised map coordinates into local UI pixels.
             float overlayYMin = routeRect.yMin + yMin * routeRect.height;
             float overlayYMax = routeRect.yMin + yMax * routeRect.height;
             float h           = (overlayYMax - overlayYMin) * spriteSize.y;
@@ -604,6 +602,7 @@ public class MinimapUI : MonoBehaviour
 
     Rect GetPlayableMapArea()
     {
+        // Clamp the inspector rect so invalid values cannot push the marker off-map.
         float x = Mathf.Clamp01(playableMapArea.x);
         float y = Mathf.Clamp01(playableMapArea.y);
         float w = Mathf.Clamp(playableMapArea.width, 0.001f, 1f - x);
@@ -613,6 +612,7 @@ public class MinimapUI : MonoBehaviour
 
     Vector2 MapUvToLocal(float tx, float ty)
     {
+        // Convert a 0-1 map position into the RectTransform's local coordinates.
         Rect routeRect = GetPlayableMapArea();
         float mapX = routeRect.xMin + Mathf.Clamp01(tx) * routeRect.width;
         float mapY = routeRect.yMin + Mathf.Clamp01(ty) * routeRect.height;
@@ -638,6 +638,7 @@ public class MinimapUI : MonoBehaviour
         m_guideDashes = new RectTransform[guideDashCount];
         for (int i = 0; i < guideDashCount; i++)
         {
+            // Each dash is a tiny UI image that gets positioned along the path each frame.
             var go = new GameObject($"GuideDash_{i}", typeof(RectTransform));
             go.transform.SetParent(mapRect, false);
             var rt = (RectTransform)go.transform;
@@ -688,8 +689,7 @@ public class MinimapUI : MonoBehaviour
             float phase = Mathf.Repeat(baseOffset + Time.time / cycle, 1f);
             float t = Mathf.SmoothStep(0f, 1f, phase);
 
-            // Stable per-dash seed so the wobble is consistent frame-to-frame
-            // for a given dash, but each dash is offset.
+            // Stable per-dash seed keeps each dash looking random without jittering every frame.
             float seed = i * 17.13f;
 
             // Perpendicular wobble using Perlin noise along the line.
@@ -798,6 +798,7 @@ public class MinimapUI : MonoBehaviour
         if (regionLabels == null) return;
         var rm = RegionManager.Instance;
 
+        // Pull names from RegionManager, falling back to numbered labels.
         for (int i = 0; i < regionLabels.Length; i++)
         {
             if (regionLabels[i] == null) continue;
@@ -816,6 +817,7 @@ public class MinimapUI : MonoBehaviour
     {
         if (regionLabelRTs == null || panelRect == null || mapRect == null) return;
 
+        // Small mode shows only the current label; expanded mode shows every region label.
         bool expanded = zoomOutT > 0.5f;
         for (int i = 0; i < regionLabelRTs.Length; i++)
         {
@@ -901,6 +903,7 @@ public class MinimapUI : MonoBehaviour
 
     public void RefreshAll()
     {
+        // Public hook for editor tools after minimap inspector values change.
         if (mapImage != null) mapRect = mapImage.rectTransform;
         if (useJourneyProgress && autoDetectRegionLength) DetectRegionLength();
         if (bandHeights == null) InitBandHeights(currentRegionIndex, animated: false);
@@ -914,6 +917,7 @@ public class MinimapUI : MonoBehaviour
 
     static Sprite BuildBorderSprite(Color border)
     {
+        // Create a tiny square border sprite for region overlay outlines.
         const int S   = 32;
         var       tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
         var       px  = new Color[S * S];
@@ -934,6 +938,7 @@ public class MinimapUI : MonoBehaviour
     static void FillEllipseAA(Color[] px, int S, float cx, float cy, float rx, float ry,
                                Color col, float rotDeg = 0f)
     {
+        // Draw a soft ellipse into a pixel array. The AA means anti-aliased edges.
         float rad  = rotDeg * Mathf.Deg2Rad;
         float ca   = Mathf.Cos(rad), sa = Mathf.Sin(rad);
         float span = Mathf.Max(rx, ry) + 2f;
@@ -960,6 +965,7 @@ public class MinimapUI : MonoBehaviour
 
     static void BlendPixel(Color[] px, int S, int x, int y, Color src, float alpha)
     {
+        // Alpha blend one generated pixel over whatever was already there.
         int   idx = y * S + x;
         Color dst = px[idx];
         float sa  = src.a * alpha, oa = dst.a * (1f - sa), na = sa + oa;

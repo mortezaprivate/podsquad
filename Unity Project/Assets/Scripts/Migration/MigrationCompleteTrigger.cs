@@ -5,19 +5,7 @@ using UnityEngine.SceneManagement;
 using UnityEditor;
 #endif
 
-/// <summary>
-/// Placed at the END of Region 5 (the final region). When the player whale
-/// enters this trigger it fires GameManager.SetState(Victory), ending the
-/// migration successfully.
-///
-/// Positioned manually in the scene near the end of Region 5. Disables sibling
-/// RegionTriggers to prevent the "Great Barrier Reef" title card from flashing
-/// on screen.
-///
-/// Scene Setup:
-///   Create a child GameObject under the Region 5 root, add this component.
-///   The BoxCollider is sized automatically to span the full region cross-section.
-/// </summary>
+// Final migration trigger that ends the game successfully when the player reaches Region 5's end.
 [ExecuteAlways]
 [RequireComponent(typeof(BoxCollider))]
 public class MigrationCompleteTrigger : MonoBehaviour
@@ -53,6 +41,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
     void Awake()
     {
+        // This collider should detect entry, not physically block the whale.
         GetComponent<BoxCollider>().isTrigger = true;
     }
 
@@ -92,6 +81,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
         Vector3 p = transform.position;
 
         // Size the BoxCollider to cover the full region cross-section.
+        // WhaleBounds gives the playable vertical range if it exists.
         var wb = FindObjectOfType<WhaleBounds>();
         float fullWidth  = rm.regionHalfWidth * 2f;
         float yMin       = wb != null ? wb.yMin : -60f;
@@ -132,6 +122,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
     void DisableRegionTriggers()
     {
+        // Stop normal region transitions so victory cannot be interrupted.
         var triggers = FindObjectsByType<RegionTrigger>(
             FindObjectsInactive.Include,
             FindObjectsSortMode.None
@@ -163,6 +154,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
         EnsureObjectiveZoneObjects();
 
+        // Convert the surface height into this trigger's local space.
         float surfaceY = visualSurfaceY - transform.position.y;
         float halfWidth = bc.size.x * 0.5f;
         float halfDepth = Mathf.Max(1f, visualDepth) * 0.5f;
@@ -174,6 +166,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
     void EnsureObjectiveZoneObjects()
     {
+        // Old visual children are disabled so only the dashed outline remains.
         DisableLegacyVisualChild("_MigrationCompleteZoneFill");
         DisableLegacyVisualChild("_MigrationCompleteZoneBoundary");
         DisableLegacyVisualChild("_MigrationCompleteZoneScanLine");
@@ -182,6 +175,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
     GameObject EnsureVisualChild(string childName, Color color, ref Material material)
     {
+        // Create or reuse a child object with a mesh renderer for the dashed outline.
         Transform child = transform.Find(childName);
         GameObject go = child != null ? child.gameObject : new GameObject(childName);
 
@@ -254,6 +248,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
         if (!showObjectiveZone || dashOutlineGO == null)
             return;
 
+        // Pulse the colour alpha and rebuild dash positions to create scrolling movement.
         float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * visualPulseSpeed);
         SetPulsedColor(dashOutlineMaterial, dashOutlineColor, pulse);
 
@@ -312,6 +307,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
         float dash = Mathf.Max(0.1f, dashLength);
         float cycle = dash + Mathf.Max(0f, dashGap);
+        // Phase scrolls the dash pattern around the rectangle over time.
         float phase = Mathf.Repeat(Time.time * dashScrollSpeed, cycle);
 
         for (float start = -phase; start < perimeter; start += cycle)
@@ -326,6 +322,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
     void AddWrappedDashRange(float start, float end, float perimeter, float halfWidth, float halfDepth, float y)
     {
+        // Dashes can wrap past the end of the rectangle perimeter, so split them safely.
         float cursor = start;
         int safety = 0;
 
@@ -344,6 +341,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
     void AddDashRange(float start, float end, float halfWidth, float halfDepth, float y)
     {
+        // Break a dash into smaller chunks if it crosses a rectangle corner.
         float cursor = start;
         int safety = 0;
 
@@ -360,6 +358,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
 
     Vector3 GetPerimeterPoint(float distance, float halfWidth, float halfDepth, float y, out Vector3 direction, out float edgeEnd)
     {
+        // Walk clockwise around the rectangle and return the point at this perimeter distance.
         float width = halfWidth * 2f;
         float depth = halfDepth * 2f;
 
@@ -394,6 +393,7 @@ public class MigrationCompleteTrigger : MonoBehaviour
         if ((b - a).sqrMagnitude <= 0.0001f)
             return;
 
+        // Turn a line segment into a thin rectangle so it has visible thickness.
         Vector3 perpendicular = new Vector3(-direction.z, 0f, direction.x).normalized
             * Mathf.Max(0.1f, dashThickness)
             * 0.5f;

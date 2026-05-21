@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
+// Builds and controls the encounter popup that appears when the whale enters an encounter zone.
 public class EncounterInfoPopupUI : MonoBehaviour
 {
     const string ExpandKeyLabel = "Q";
@@ -70,6 +71,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
     {
+        // If the scene does not already have a normal popup UI, create one automatically.
         var instances = FindObjectsByType<EncounterInfoPopupUI>(FindObjectsSortMode.None);
         foreach (var inst in instances)
         {
@@ -92,10 +94,11 @@ public class EncounterInfoPopupUI : MonoBehaviour
     {
         if (isTriggerZone)
         {
+            // Trigger mode lets this same component act like a zone as well as a UI.
             resolvedPlayerWhale = ResolvePlayerWhale();
             EnsureTriggerCollider();
 
-            // Ensure player has a Rigidbody (required for OnTriggerEnter)
+            // Unity needs one Rigidbody in a trigger pair, so add a safe kinematic one if missing.
             if (resolvedPlayerWhale != null)
             {
                 var rb = resolvedPlayerWhale.GetComponent<Rigidbody>();
@@ -132,6 +135,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
         if (!isShowing)
             return;
 
+        // Q toggles the full details view while the popup is visible.
         if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
         {
             if (!isExpanded)
@@ -147,6 +151,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
         if (!isTriggerZone) return;
         if (!IsPlayerWhale(other.gameObject)) return;
 
+        // The player may have child colliders, so count overlaps to avoid hiding too early.
         playerOverlapCount++;
         if (playerInside) return;
 
@@ -181,6 +186,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     GameObject ResolvePlayerWhale()
     {
+        // Look in the usual project places so designers do not always need to wire this manually.
         if (playerWhaleOverride != null) return playerWhaleOverride;
         if (GameManager.Instance != null && GameManager.Instance.playerWhale != null) return GameManager.Instance.playerWhale;
         var tagged = GameObject.FindGameObjectWithTag("Player");
@@ -204,6 +210,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     void OnEncounterEntered(EncounterEnteredEvent evt)
     {
+        // Event data is copied into TMP fields, then the collapsed card fades in.
         currentEncounterID = evt.encounterID;
         titleTMP.text = string.IsNullOrWhiteSpace(evt.displayName) ? "Encounter" : evt.displayName;
         bodyTMP.text = BuildBodyText(evt);
@@ -239,6 +246,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     string BuildBodyText(string name, string desc, string fact, string src)
     {
+        // Escape text before putting it into rich text, otherwise a '<' could break the label.
         string escapedDesc = EscapeRichText(desc);
         string escapedFact = EscapeRichText(string.IsNullOrWhiteSpace(fact) ? desc : fact);
 
@@ -254,6 +262,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
         if (!string.IsNullOrWhiteSpace(src))
         {
+            // The source is kept shorter so the popup stays readable in the expanded box.
             string sourceText = LimitText(EscapeRichText(src), maxSourceCharacters);
             text += "\n\n<size=16><color=#B6C5C9>Source: ";
             text += sourceText;
@@ -270,6 +279,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     void Expand()
     {
+        // Expanded mode reveals the body text and grows the card.
         isExpanded = true;
         bodyGO.SetActive(true);
         SetPromptAction(CollapseActionLabel);
@@ -291,6 +301,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
         if (!isShowing)
             return;
 
+        // Fade out instead of disabling immediately so the UI feels less abrupt.
         isShowing = false;
         isExpanded = false;
         FadeTo(0f, fadeOutDuration);
@@ -382,6 +393,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
         if (string.IsNullOrWhiteSpace(value) || maxCharacters <= 0 || value.Length <= maxCharacters)
             return value;
 
+        // Prefer cutting on a space so we do not chop words in half.
         int end = Mathf.Clamp(maxCharacters - 1, 0, value.Length);
         while (end > 0 && !char.IsWhiteSpace(value[end - 1]))
             end--;
@@ -394,6 +406,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     void BuildUI()
     {
+        // This UI is created in code so the popup works even without a prefab in the scene.
         panelSprite = CreateRoundedSprite(48, 48, 7f, Color.white);
         keySprite = CreateRoundedSprite(40, 30, 6f, Color.white);
         warningSprite = CreateWarningTriangleSprite(64);
@@ -438,6 +451,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     void BuildHeader(Transform parent)
     {
+        // Header contains the warning icon, encounter title, and Q key prompt.
         var headerGO = new GameObject("Header", typeof(RectTransform));
         headerGO.transform.SetParent(parent, false);
         var headerRect = headerGO.GetComponent<RectTransform>();
@@ -507,6 +521,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     void BuildPromptKey(Transform parent)
     {
+        // Builds the small "Q DETAILS/CLOSE" pill in the header.
         var keyOuter = new GameObject("PromptKeyOuter", typeof(RectTransform));
         keyOuter.transform.SetParent(parent, false);
         var outerRect = keyOuter.GetComponent<RectTransform>();
@@ -572,6 +587,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     void BuildBody(Transform parent)
     {
+        // Body starts hidden and is only enabled in expanded mode.
         bodyGO = new GameObject("Body", typeof(RectTransform));
         bodyGO.transform.SetParent(parent, false);
         var bodyRect = bodyGO.GetComponent<RectTransform>();
@@ -610,6 +626,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     Sprite CreateRoundedSprite(int width, int height, float radius, Color color)
     {
+        // Draw a tiny rounded rectangle texture, then use it as a sliced UI sprite.
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
         texture.name = "_EncounterRoundedRect";
         texture.wrapMode = TextureWrapMode.Clamp;
@@ -632,6 +649,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     Sprite CreateWarningTriangleSprite(int size)
     {
+        // Draw a simple warning triangle in pixels so we do not need an imported icon.
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
         texture.name = "_EncounterWarningTriangle";
         texture.wrapMode = TextureWrapMode.Clamp;
@@ -656,6 +674,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
 
     bool IsInsideTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
     {
+        // Barycentric-style check: if both weights fit inside the triangle, the pixel is filled.
         float s1 = c.y - a.y;
         float s2 = c.x - a.x;
         float s3 = b.y - a.y;

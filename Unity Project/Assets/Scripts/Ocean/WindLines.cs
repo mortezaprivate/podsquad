@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// Draws moving cartoon wind wisps above the ocean, based on the current wind direction and speed.
 [ExecuteAlways]
 public class WindLines : MonoBehaviour
 {
@@ -55,6 +56,7 @@ public class WindLines : MonoBehaviour
     void OnDisable()
     {
         if (pool == null) return;
+        // Destroy generated line objects so edit-mode previews do not leave junk in the scene.
         foreach (var w in pool)
             if (w != null && w.lr != null)
                 DestroyImmediate(w.lr.gameObject);
@@ -66,11 +68,13 @@ public class WindLines : MonoBehaviour
         OnDisable();
         if (mat == null)
         {
+            // Sprites/Default gives a simple unlit transparent line material.
             var sh = Shader.Find("Sprites/Default");
             mat = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
         }
 
         var widthCurve = new AnimationCurve(
+            // Thin at the ends, wider near the front, like a drawn wind swoosh.
             new Keyframe(0f, 0f, 0f, 4f),
             new Keyframe(Mathf.Clamp(widthPeak, 0.05f, 0.95f), 1f, 0f, 0f),
             new Keyframe(1f, 0f, -1.5f, 0f)
@@ -79,6 +83,7 @@ public class WindLines : MonoBehaviour
         pool = new Wisp[Mathf.Max(1, maxWispCount)];
         for (int i = 0; i < pool.Length; i++)
         {
+            // Pool line renderers instead of creating/destroying them every frame.
             var go = new GameObject($"WindWisp_{i}");
             go.transform.SetParent(transform, false);
             go.hideFlags = HideFlags.DontSave;
@@ -112,6 +117,7 @@ public class WindLines : MonoBehaviour
         bool underwater = cam != null && cam.transform.position.y < oceanSurfaceY;
         if (underwater)
         {
+            // Hide wind lines underwater because they are an above-surface visual.
             for (int i = 0; i < pool.Length; i++)
             {
                 if (pool[i].active)
@@ -127,6 +133,7 @@ public class WindLines : MonoBehaviour
         float windKmh = windSource != null ? windSource.windSpeed : 0f;
         float speed = baseSpeed + windKmh * speedPerKmh;
 
+        // Stronger wind means more visible wisps, capped by the pool size.
         int desired = Mathf.Clamp(baseWispCount + Mathf.RoundToInt(windKmh * wispsPerKmh), 0, pool.Length);
 
         Vector3 right = Vector3.Cross(Vector3.up, flowDir).normalized;
@@ -138,6 +145,7 @@ public class WindLines : MonoBehaviour
             bool shouldBeActive = i < desired;
             if (w.active != shouldBeActive)
             {
+                // Enable/disable line renderers instead of deleting them.
                 w.active = shouldBeActive;
                 w.lr.enabled = shouldBeActive;
                 if (shouldBeActive) ResetWisp(w);
@@ -156,6 +164,7 @@ public class WindLines : MonoBehaviour
             float arcScale = arcAmount * (0.6f + (w.seed * 0.13f) % 0.8f);
             for (int s = 0; s < segmentsPerWisp; s++)
             {
+                // Build a curved line behind the moving head point.
                 float u = s / (float)(segmentsPerWisp - 1);
                 float along = -u * w.length;
                 float arc = Mathf.Sin(u * Mathf.PI) * arcScale * arcSign;
@@ -167,6 +176,7 @@ public class WindLines : MonoBehaviour
             float fade = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
             float dist = Vector2.Distance(new Vector2(head.x, head.z), new Vector2(playerPos.x, playerPos.z));
             float distFade = Mathf.Clamp01(1f - Mathf.InverseLerp(spawnRadiusMax * 0.8f, spawnRadiusMax * 1.5f, dist));
+            // Fade in/out over lifetime and fade out if too far from the player.
             var c = color;
             c.a *= fade * distFade;
             lr.startColor = c;
@@ -179,6 +189,7 @@ public class WindLines : MonoBehaviour
     {
         Vector3 playerPos = player != null ? player.position : transform.position;
         Vector3 dir = ResolveFlowDir();
+        // Spawn upwind so the wisp moves through the area around the player.
         float halfCone = Mathf.Clamp(spawnConeAngle, 30f, 180f);
         float ang = Random.Range(-halfCone, halfCone);
         Vector3 upwind = Quaternion.Euler(0f, ang, 0f) * (-dir);
@@ -209,6 +220,7 @@ public class WindLines : MonoBehaviour
             case "NW": v = new Vector3(-1f, 0f,  1f).normalized; break;
             default:   v = new Vector3( 0f, 0f,  1f); break;
         }
+        // Return the direction the wind lines should travel across the screen.
         return -v;
     }
 }

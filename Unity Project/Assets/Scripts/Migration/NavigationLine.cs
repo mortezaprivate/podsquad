@@ -1,10 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Renders the visible navigation line ahead of the player.
-/// Samples points from MigrationPath and draws a LineRenderer.
-/// Encounters fade this line via NavLineVisibilityEvent.
-/// </summary>
+// Draws the visible navigation line ahead of the player using points from MigrationPath.
 [RequireComponent(typeof(LineRenderer))]
 public class NavigationLine : MonoBehaviour
 {
@@ -31,6 +27,7 @@ public class NavigationLine : MonoBehaviour
         lr = GetComponent<LineRenderer>();
         lr.positionCount = pointCount;
 
+        // Encounters can publish this event to fade the navigation line.
         EventBus.Subscribe<NavLineVisibilityEvent>(OnVisibilityChanged);
     }
 
@@ -41,6 +38,7 @@ public class NavigationLine : MonoBehaviour
 
     void OnVisibilityChanged(NavLineVisibilityEvent e)
     {
+        // Store the target and let Update fade toward it smoothly.
         targetVisibility = e.visibility;
     }
 
@@ -48,13 +46,13 @@ public class NavigationLine : MonoBehaviour
     {
         if (path == null) return;
 
-        // Smooth fade
+        // Smooth fade.
         visibility = Mathf.Lerp(visibility, targetVisibility, fadeSpeed * Time.deltaTime);
 
-        // Get current player progress
+        // Get current player progress.
         float currentProgress = GameManager.Instance?.migrationProgress ?? 0f;
 
-        // Sample points ahead of the player
+        // Sample points ahead of the player.
         for (int i = 0; i < pointCount; i++)
         {
             float t = currentProgress + (lookAheadDistance * i / pointCount);
@@ -63,7 +61,7 @@ public class NavigationLine : MonoBehaviour
             lr.SetPosition(i, pos);
         }
 
-        // Apply visibility to alpha
+        // Apply visibility to alpha.
         var startColor = lr.startColor;
         var endColor = lr.endColor;
         startColor.a = visibility * 0.8f;

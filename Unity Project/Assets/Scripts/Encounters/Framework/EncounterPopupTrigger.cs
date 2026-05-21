@@ -1,10 +1,6 @@
 using UnityEngine;
 
-/// <summary>
-/// Lightweight trigger-only adapter for showing the encounter info popup.
-/// Add this to any trigger collider when the scenario does not need a full
-/// EncounterDefinition or BaseEncounterController.
-/// </summary>
+// Small trigger script that shows the encounter popup without needing a full encounter controller.
 [RequireComponent(typeof(Collider))]
 public class EncounterPopupTrigger : MonoBehaviour
 {
@@ -37,6 +33,7 @@ public class EncounterPopupTrigger : MonoBehaviour
     int playerOverlapCount;
     GameObject resolvedPlayerWhale;
 
+    // Reset runs in the editor when the component is first added.
     void Reset()
     {
         encounterID = gameObject.name;
@@ -51,6 +48,7 @@ public class EncounterPopupTrigger : MonoBehaviour
 
     void Start()
     {
+        // Cache the whale once so trigger checks are cheap during gameplay.
         resolvedPlayerWhale = ResolvePlayerWhale();
 
         if (string.IsNullOrWhiteSpace(encounterID))
@@ -68,6 +66,7 @@ public class EncounterPopupTrigger : MonoBehaviour
         if (!IsPlayerWhale(other.gameObject))
             return;
 
+        // A whale can have several colliders, so we count overlaps instead of using one true/false hit.
         playerOverlapCount++;
         if (playerInside || (!allowRepeat && hasShown))
         {
@@ -94,6 +93,7 @@ public class EncounterPopupTrigger : MonoBehaviour
         if (!IsPlayerWhale(other.gameObject))
             return;
 
+        // Only hide once every player collider has left the trigger.
         playerOverlapCount = Mathf.Max(0, playerOverlapCount - 1);
         if (playerOverlapCount > 0)
             return;
@@ -110,11 +110,15 @@ public class EncounterPopupTrigger : MonoBehaviour
     {
         var col = GetComponent<Collider>();
         if (col != null)
+        {
+            // Unity trigger callbacks only fire when this collider is marked as a trigger.
             col.isTrigger = true;
+        }
     }
 
     GameObject ResolvePlayerWhale()
     {
+        // Try the most specific reference first, then fall back to common scene setup options.
         if (playerWhaleOverride != null)
             return playerWhaleOverride;
 
@@ -137,6 +141,7 @@ public class EncounterPopupTrigger : MonoBehaviour
         if (resolvedPlayerWhale == null)
             return false;
 
+        // Check the object, its parent, and its root so child colliders still count as the whale.
         return obj == resolvedPlayerWhale
             || obj.transform.parent?.gameObject == resolvedPlayerWhale
             || obj.transform.root.gameObject == resolvedPlayerWhale;
