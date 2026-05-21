@@ -71,15 +71,15 @@ def get_plastic_data():
     '"PlasticData"(Length, Colour, Type, PolymerType)').lt("StartLatitude", start_latitude).gt("EndLatitude", end_latitude).gt("StartLongitude", start_longitude).lt("EndLongitude", end_longitude).execute()
 
     items = []
-    for data in response.data:
-        plastic_data = data.get("PlasticData")
+    for data in response.data or []:
+        plastic_data = data.get("PlasticData") or []
 
         # If data contains multiple plastics
         if isinstance(plastic_data, dict):
             plastic_data = [plastic_data]
 
         # Append plastic data
-        for plastic in plastic_data:
+        for plastic in plastic_data or []:
             items.append({
                 "metadata_id": data.get("ID"),
                 "type": plastic.get("Type") or "",
@@ -88,7 +88,7 @@ def get_plastic_data():
 
     return jsonify({"items": items, "count": len(items)})
 
-@app.route('/getOceanConditions')
+@app.route('/getOceanConditions', methods=['GET'])
 def get_ocean_conditions():
 
     # Obtain region info
@@ -123,4 +123,4 @@ def get_ocean_conditions():
     
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
