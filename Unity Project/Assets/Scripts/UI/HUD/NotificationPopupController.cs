@@ -2,30 +2,48 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 
-// Shows short fading notification text, such as when a whale joins the pod.
+/* Controls temporary notification popups with fade and rise animations. */
 public class NotificationPopupController : MonoBehaviour
 {
+    // Singleton instance for global access.
     public static NotificationPopupController Instance { get; private set; }
 
     [Header("References")]
+
+    // Text element used to display popup messages.
     public TextMeshProUGUI popupText;
+
+    // Canvas group used to fade the popup in and out.
     public CanvasGroup canvasGroup;
+
+    // RectTransform used to animate popup movement.
     public RectTransform popupRect;
 
     [Header("Default Timing")]
+
+    // Default fade in duration.
     public float defaultFadeInDuration = 0.25f;
+
+    // Default time the popup remains visible.
     public float defaultVisibleDuration = 2.2f;
+
+    // Default fade out duration.
     public float defaultFadeOutDuration = 0.6f;
 
     [Header("Animation")]
+
+    // Distance the popup rises while visible.
     public float riseAmount = 20f;
 
+    // Active popup animation coroutine.
     private Coroutine popupRoutine;
+
+    // Starting anchored position of the popup.
     private Vector2 startAnchoredPosition;
 
+    /* Sets up references and initializes the popup state. */
     void Awake()
     {
-        // Keep one shared notification controller available through Instance.
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -34,38 +52,43 @@ public class NotificationPopupController : MonoBehaviour
 
         Instance = this;
 
+        // Use the popup text RectTransform if one was not assigned.
         if (popupRect == null && popupText != null)
             popupRect = popupText.GetComponent<RectTransform>();
 
-        // Add a CanvasGroup if the text object does not already have one.
+        // Find or add a CanvasGroup for fading.
         if (canvasGroup == null && popupText != null)
             canvasGroup = popupText.GetComponent<CanvasGroup>();
 
         if (canvasGroup == null && popupText != null)
             canvasGroup = popupText.gameObject.AddComponent<CanvasGroup>();
 
+        // Store the original popup position.
         if (popupRect != null)
             startAnchoredPosition = popupRect.anchoredPosition;
 
         HideInstantly();
     }
 
+    /* Subscribes to pod join notification events. */
     void OnEnable()
     {
         EventBus.Subscribe<WhaleJoinedPodEvent>(OnWhaleJoinedPod);
     }
 
+    /* Unsubscribes from pod join notification events. */
     void OnDisable()
     {
         EventBus.Unsubscribe<WhaleJoinedPodEvent>(OnWhaleJoinedPod);
     }
 
+    /* Shows a notification when a whale joins the pod. */
     void OnWhaleJoinedPod(WhaleJoinedPodEvent joinedEvent)
     {
-        // Event-driven popup for pod recruitment.
         Show($"{joinedEvent.whaleName} joined your pod!", 2.5f);
     }
 
+    /* Shows a popup using default timing. */
     public void Show(string message)
     {
         Show(
@@ -76,6 +99,7 @@ public class NotificationPopupController : MonoBehaviour
         );
     }
 
+    /* Shows a popup with a custom visible duration. */
     public void Show(string message, float visibleDuration)
     {
         Show(
@@ -86,6 +110,7 @@ public class NotificationPopupController : MonoBehaviour
         );
     }
 
+    /* Shows a popup with custom timing values. */
     public void Show(string message, float visibleDuration, float fadeInDuration, float fadeOutDuration)
     {
         if (popupText == null || canvasGroup == null)
@@ -96,7 +121,7 @@ public class NotificationPopupController : MonoBehaviour
 
         popupText.text = message;
 
-        // Restart the animation if a new notification arrives while one is already showing.
+        // Restart the popup animation if another popup is already showing.
         if (popupRoutine != null)
             StopCoroutine(popupRoutine);
 
@@ -107,24 +132,25 @@ public class NotificationPopupController : MonoBehaviour
         ));
     }
 
+    /* Runs the full popup fade and rise animation. */
     IEnumerator ShowRoutine(float visibleDuration, float fadeInDuration, float fadeOutDuration)
     {
         if (popupRect != null)
             popupRect.anchoredPosition = startAnchoredPosition;
 
-        // Fade in, hold while rising slightly, then fade out.
         yield return Fade(0f, 1f, fadeInDuration);
 
         float timer = 0f;
 
+        // Keep popup visible while moving it upward.
         while (timer < visibleDuration)
         {
             timer += Time.deltaTime;
 
             if (popupRect != null)
             {
-                // Small upward drift makes the popup feel less static.
                 float t = timer / visibleDuration;
+
                 popupRect.anchoredPosition =
                     startAnchoredPosition + Vector2.up * (riseAmount * t);
             }
@@ -135,9 +161,11 @@ public class NotificationPopupController : MonoBehaviour
         yield return Fade(1f, 0f, fadeOutDuration);
 
         HideInstantly();
+
         popupRoutine = null;
     }
 
+    /* Fades the popup canvas group between alpha values. */
     IEnumerator Fade(float from, float to, float duration)
     {
         if (duration <= 0f)
@@ -151,9 +179,9 @@ public class NotificationPopupController : MonoBehaviour
         while (timer < duration)
         {
             timer += Time.deltaTime;
+
             float t = timer / duration;
 
-            // Lerp is a simple straight fade between alpha values.
             canvasGroup.alpha = Mathf.Lerp(from, to, t);
 
             yield return null;
@@ -162,6 +190,7 @@ public class NotificationPopupController : MonoBehaviour
         canvasGroup.alpha = to;
     }
 
+    /* Immediately hides and resets the popup. */
     void HideInstantly()
     {
         if (canvasGroup != null)
