@@ -1,20 +1,15 @@
+/* handles whale echolocation ping and whisper calls, npc whale discovery, and ripple visuals */
 using System;
 using UnityEngine;
 using UnityEngine.Audio;
 
-/// <summary>
-/// Echolocation / sonar ping mechanic. Player presses E (or clicks the HUD Call button) to ping.
-/// Companions in range respond. Encounters modify distortionLevel to suppress responses.
-///
-/// The "baby whale whispering" mechanic uses a shorter-range call
-/// triggered by clicking/interacting near the calf.
-/// </summary>
 public class WhaleCall : MonoBehaviour
 {
     [Header("Ping Settings")]
     public float pingRange = 80f;
     public float pingCooldown = 3f;
-    public float whisperRange = 15f;      // mother-calf short-range call
+    // shorter range for the mother-calf whisper mechanic
+    public float whisperRange = 15f;
 
     [Header("Audio")]
     [SerializeField] private AudioClip[] singSounds;
@@ -61,6 +56,7 @@ public class WhaleCall : MonoBehaviour
     [Tooltip("Seconds of stagger delay between concentric rings (outermost spawns last).")]
     public float rippleStagger = 0.28f;
 
+    // grabs the current environment distortion level (0 = clean, 1 = heavy interference)
     private float DistortionLevel
     {
         get
@@ -72,21 +68,20 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
+    // true when cooldown has elapsed and we can ping again
     public bool IsCallReady => cooldownTimer <= 0f;
 
-    // C# events
+    // fired when the player sends a ping
     public event Action OnPingSent;
-    public event Action<string> OnResponseReceived;  // companion name
+    // fired when any companion responds, passes the whale's name
+    public event Action<string> OnResponseReceived;
 
-    // ── Internal ──────────────────────────────────────────────────────────
     WhaleInput input;
     float cooldownTimer;
     WhaleSingRipple[] ripplePool;
     private bool trappedWhalePriorityActive;
     private TrappedWhaleEncounter activeTrappedWhale;
 
-
-    // ── Lifecycle ──────────────────────────────────────────────────────────
 
     void Start()
     {
@@ -97,20 +92,24 @@ public class WhaleCall : MonoBehaviour
 
     void Update()
     {
+        // tick down the cooldown timer
         if (cooldownTimer > 0f)
             cooldownTimer -= Time.deltaTime;
 
         UpdateCallIndicator();
 
+        // check if player pressed the call key
         if (input != null && input.callPressed)
             TryCall();
 
+        // check if player pressed interact to whisper at the baby
         if (input != null && input.interactPressed && IsCallReady)
             SendWhisper();
     }
 
     void OnEnable()
     {
+        // listen for trapped whale encounter toggling on/off
         EventBus.Subscribe<TrappedWhalePriorityEvent>(OnTrappedWhalePriorityChanged);
     }
 
@@ -120,22 +119,14 @@ public class WhaleCall : MonoBehaviour
     }
     
 
-    // ── Public API ────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Public entry point for the Call button and any other external trigger.
-    /// Respects the current cooldown — identical to pressing E.
-    /// </summary>
+    // public entry point — same as pressing E, respects cooldown
     public void TryCall()
     {
         if (cooldownTimer <= 0f)
             SendPing();
     }
 
-    /// <summary>
-    /// Short-range whisper from the mother whale to the baby whale.
-    /// Triggered by interact input (F key) near calf.
-    /// </summary>
+    // short-range whisper from the mother whale to the calf
     public void SendWhisper()
     {
         if (babyWhale == null)
@@ -146,13 +137,14 @@ public class WhaleCall : MonoBehaviour
 
         float delay = 0f;
 
+        // if the baby is separated, do a full-range call instead of a quiet whisper
         if (babyWhale.IsSeparated)
         {
             if (singSounds != null && singSounds.Length > 0)
             {
                 UpdateWhaleAudioEffects();
 
-                // Play whale sound
+                // play the loud sing sound since baby is far away
                 AudioClip playedClip = SoundFXManager.instance.PlayWhaleCall(singSounds, transform, 1f, 0.3f, 1f);
 
                 if (playedClip != null)
@@ -161,11 +153,13 @@ public class WhaleCall : MonoBehaviour
 
             SpawnRipples();
 
+            // wait for the call to finish then trigger baby's distant response
             StartCoroutine(DelayedSeparatedBabyResponse(delay));
 
             return;
         }
 
+        // baby is nearby -> play the softer whisper sound
         if (whisperSounds != null && whisperSounds.Length > 0)
         {
             UpdateWhaleAudioEffects();
@@ -184,6 +178,7 @@ public class WhaleCall : MonoBehaviour
                 delay = playedClip.length;
         }
 
+        // bail if baby is too far for a whisper response
         if (!babyWhale.CanWhisper())
         {
             Debug.Log("Baby whale is too far away to respond.");
@@ -193,8 +188,10 @@ public class WhaleCall : MonoBehaviour
         StartCoroutine(DelayedNormalBabyWhisperResponse(delay));
     }
 
+    // waits a bit after the mother's whisper then has the baby respond
     System.Collections.IEnumerator DelayedNormalBabyWhisperResponse(float delay)
     {
+        // add a small random reaction time so it feels natural
         float reactionDelay = UnityEngine.Random.Range(0.4f, 0.8f);
 
         yield return new WaitForSeconds(delay + reactionDelay);
@@ -203,6 +200,7 @@ public class WhaleCall : MonoBehaviour
 
         OnResponseReceived?.Invoke("Baby Whale");
 
+        // let the rest of the game know the baby responded
         EventBus.Publish(new WhaleCallResponseEvent
         {
             origin = babyWhale.transform.position,
@@ -211,14 +209,17 @@ public class WhaleCall : MonoBehaviour
         });
     }
 
+    // handles the baby responding from far away when it's been separated
     System.Collections.IEnumerator DelayedSeparatedBabyResponse(float delay)
     {
+        // longer reaction time since the baby is further out
         float reactionDelay = UnityEngine.Random.Range(0.7f, 1.4f);
 
         yield return new WaitForSeconds(delay + reactionDelay);
 
         float distanceToBaby = Vector3.Distance(transform.position, babyWhale.transform.position);
 
+        // volume drops off the further away the baby is
         float responseVolume = Mathf.Lerp(
             maxDistantResponseVolumeMultiplier,
             minDistantResponseVolumeMultiplier,
@@ -231,6 +232,7 @@ public class WhaleCall : MonoBehaviour
 
         OnResponseReceived?.Invoke("Baby Whale");
 
+        // compass marker shows up when baby is separated so player can find it
         EventBus.Publish(new WhaleCallResponseEvent
         {
             origin = babyWhale.transform.position,
@@ -242,32 +244,31 @@ public class WhaleCall : MonoBehaviour
     }
 
 
-    // ── Core ping logic ───────────────────────────────────────────────────
-
+    // main ping: plays audio, spawns ripples, and looks for npc whales
     void SendPing()
     {
+        // start the cooldown
         cooldownTimer = pingCooldown;
         UpdateCallIndicator();
 
         OnPingSent?.Invoke();
         float npcResponseDelay = 0f;
 
-        // ── Audio ─────────────────────────────────────────────────────────
+        // play the whale song audio
         if (singSounds != null && singSounds.Length > 0)
         {
             UpdateWhaleAudioEffects();
 
-            // Play whale sound
             AudioClip playedClip = SoundFXManager.instance.PlayWhaleCall(singSounds, transform, 1f, 0.3f, 1f);
 
             if (playedClip != null)
                 npcResponseDelay = playedClip.length;
         }
 
-        // ── Ripple visual ──────────────────────────────────────────────────
+        // start off ripple ring visuals
         SpawnRipples();
 
-        // Read current environment for the event payload and companion logic
+        // get current region for event payload
         RegionDefinition currentRegion = GameManager.Instance != null
             ? GameManager.Instance.environment.CurrentRegionDefinition
             : null;
@@ -279,13 +280,14 @@ public class WhaleCall : MonoBehaviour
             region = currentRegion
         });
 
-        // Find companions in range
+        // if in a trapped whale encounter, skip npc responses
         if (trappedWhalePriorityActive && activeTrappedWhale != null)
         {
             Debug.Log("Trapped whale encounter active. Suppressing normal NPC whale responses.");
             return;
         }
 
+        // find the closest npc whale that can respond
         NPCWhale targetWhale = FindNearestCallableNPCWhale();
 
         if (targetWhale == null)
@@ -294,6 +296,7 @@ public class WhaleCall : MonoBehaviour
             return;
         }
 
+        // if it's close enough, join immediately. otherwise schedule delayed response
         if (targetWhale.IsCloseEnoughToJoin(transform))
         {
             HandleNPCWhaleDiscovery(targetWhale);
@@ -304,6 +307,7 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
+    // syncs the call ready indicator on HUD
     private void UpdateCallIndicator()
     {
         if (whaleCallIndicatorUI != null)
@@ -312,15 +316,19 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
+    // delays npc whale response based on distance and a random reaction time
     System.Collections.IEnumerator DelayedNPCWhaleDiscovery(float callLength, NPCWhale targetWhale)
     {
         if (targetWhale == null)
             yield break;
 
+        // figure out how far away the whale is
         float distance = Vector3.Distance(transform.position, targetWhale.transform.position);
         float distance01 = Mathf.Clamp01(distance / Mathf.Max(pingRange, 0.01f));
+        // square it so distant whales feel proportionally slower to respond
         distance01 = distance01 * distance01;
 
+        // base reaction delay plus extra based on distance
         float reactionDelay = UnityEngine.Random.Range(
             minNPCResponseDelayAfterCall,
             maxNPCResponseDelayAfterCall
@@ -344,12 +352,12 @@ public class WhaleCall : MonoBehaviour
         HandleNPCWhaleDiscovery(targetWhale);
     }
 
-    // ── Ripple pool ───────────────────────────────────────────────────────
-
+    // makes sure we have enough ripple instances pooled
     void EnsureRipplePool()
     {
         if (ripplePrefab == null) return;
 
+        // check if any pooled ripple got destroyed or count changed
         bool needsRebuild = ripplePool == null || ripplePool.Length != rippleRingCount;
         if (!needsRebuild)
             foreach (var r in ripplePool)
@@ -357,7 +365,7 @@ public class WhaleCall : MonoBehaviour
 
         if (!needsRebuild) return;
 
-        // Clean up any stale instances
+        // clean up old instances before rebuilding
         if (ripplePool != null)
             foreach (var r in ripplePool)
                 if (r != null) Destroy(r.gameObject);
@@ -371,6 +379,7 @@ public class WhaleCall : MonoBehaviour
         }
     }
 
+    // spawns concentric ripple rings staggered outward from the whale
     void SpawnRipples()
     {
         if (ripplePrefab == null) return;
@@ -378,6 +387,7 @@ public class WhaleCall : MonoBehaviour
 
         var ripple = WhaleRippleController.Instance;
 
+        // pull settings from the global ripple controller, or use defaults
         float maxR = ripple != null ? ripple.RippleMaxRadius : 20f;
         float distort = ripple != null ? ripple.DistortionStrength : 0f;
         float frag = ripple != null ? ripple.Fragmentation : 0f;
@@ -385,10 +395,12 @@ public class WhaleCall : MonoBehaviour
 
         for (int i = 0; i < rippleRingCount; i++)
         {
+            // each ring is slightly delayed and slightly larger than last
             float delay = i * rippleStagger;
             float ringRadius = maxR * (0.65f + i * 0.18f);
             float ringDur = dur + delay * 0.25f;
 
+            // offset slightly downward
             Vector3 rippleOrigin = transform.position + Vector3.down * 0.5f;
 
             ripplePool[i].Activate(rippleOrigin, ringRadius, distort, frag, ringDur, delay);
@@ -396,6 +408,7 @@ public class WhaleCall : MonoBehaviour
     }
 
 
+    // creates the visual bubble effect for close range whispers
     void SpawnWhisperVisual(Transform origin)
     {
         if (whisperVisualPrefab == null || origin == null) return;
@@ -406,6 +419,7 @@ public class WhaleCall : MonoBehaviour
             origin.rotation
         );
 
+        // parent it to the origin so it follows the whale
         visual.transform.SetParent(origin);
         visual.transform.localPosition = Vector3.zero;
         visual.transform.localRotation = Quaternion.identity;
@@ -413,19 +427,17 @@ public class WhaleCall : MonoBehaviour
     }
 
 
-    // ── Whale Call Distortion ───────────────────────────────────────────────────────
-
-    // updates whale audio effects depending on distortion level
+    // applies audio distortion effects to the whale call based on environment
     private void UpdateWhaleAudioEffects()
     {
         if (whaleAudioMixer == null) return;
 
         float d = Mathf.Clamp01(DistortionLevel);
 
-        // Make the effect come in gently at first, then stronger later
+        // square it
         float shaped = d * d;
 
-        // Low-pass should feel logarithmic, not linear
+        // low-pass on a log scale
         float lowPassCutoff = Mathf.Lerp(
             Mathf.Log10(22000f),
             Mathf.Log10(1100f),
@@ -434,13 +446,10 @@ public class WhaleCall : MonoBehaviour
 
         lowPassCutoff = Mathf.Pow(10f, lowPassCutoff);
 
-        // High-pass can stay gentler
         float highPassCutoff = Mathf.Lerp(10f, 80f, shaped);
 
-        // Distortion should stay subtle until higher distortion levels
         float audioDistortion = Mathf.Lerp(0f, 0.25f, shaped);
 
-        // Volume drop should not be too dramatic too early
         float volume = Mathf.Lerp(0.8f, 0.3f, shaped);
 
         whaleAudioMixer.SetFloat("whaleLowPassCutoff", lowPassCutoff);
@@ -452,6 +461,7 @@ public class WhaleCall : MonoBehaviour
         );
     }
 
+    // handles if npc whale joins pod or respond from distance
     void HandleNPCWhaleDiscovery(NPCWhale targetWhale)
     {
         if (targetWhale == null)
@@ -466,8 +476,7 @@ public class WhaleCall : MonoBehaviour
             return;
         }
 
-        // If we are close enough to physically find/join the whale,
-        // join immediately and ignore distortion.
+        // close -> join the pod right away and skip distortion
         if (targetWhale.IsCloseEnoughToJoin(transform))
         {
             PodManager manager = podManager != null ? podManager : PodManager.Instance;
@@ -480,13 +489,14 @@ public class WhaleCall : MonoBehaviour
             return;
         }
 
-        // Only apply distortion to distant response calls.
+        // distant -> distortion can randomly suppress response
         if (allowDistortionToSuppressNPCResponses && UnityEngine.Random.value < DistortionLevel)
         {
             Debug.Log("NPC whale response was suppressed by distortion.");
             return;
         }
 
+        // play the npc whale's response call at distance-based volume
         float distance = Vector3.Distance(transform.position, targetWhale.transform.position);
         float volumeMultiplier = GetNPCResponseVolumeMultiplier(distance);
 
@@ -506,10 +516,12 @@ public class WhaleCall : MonoBehaviour
         );
     }
 
+    // sphere overlap to find the nearest npc whale that can respond to a call
     NPCWhale FindNearestCallableNPCWhale()
     {
         Collider[] hits;
 
+        // if no layer mask set, check everything
         if (npcWhaleLayer.value == 0)
         {
             hits = Physics.OverlapSphere(transform.position, pingRange);
@@ -544,6 +556,7 @@ public class WhaleCall : MonoBehaviour
         return nearestWhale;
     }
 
+    // same as above but only returns whales close enough to physically join the pod
     NPCWhale FindNearestJoinableNPCWhale()
     {
         Collider[] hits;
@@ -570,6 +583,7 @@ public class WhaleCall : MonoBehaviour
             if (!whale.CanRespondToPlayerCall())
                 continue;
 
+            // extra filter: must be within join distance
             if (!whale.IsCloseEnoughToJoin(transform))
                 continue;
 
@@ -585,11 +599,11 @@ public class WhaleCall : MonoBehaviour
         return nearestWhale;
     }
 
+    // maps distance to a volume multiplier
     float GetNPCResponseVolumeMultiplier(float distance)
     {
         float distance01 = Mathf.Clamp01(distance / Mathf.Max(pingRange, 0.01f));
 
-        // Close = max volume, far = min volume.
         return Mathf.Lerp(
             maxDistantResponseVolumeMultiplier,
             minDistantResponseVolumeMultiplier,
@@ -597,6 +611,7 @@ public class WhaleCall : MonoBehaviour
         );
     }
 
+    // toggle npc responses on/off when a trapped whale encounter starts or ends
     void OnTrappedWhalePriorityChanged(TrappedWhalePriorityEvent priorityEvent)
     {
         trappedWhalePriorityActive = priorityEvent.active;

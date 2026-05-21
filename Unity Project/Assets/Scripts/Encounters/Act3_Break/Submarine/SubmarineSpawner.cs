@@ -9,6 +9,7 @@ public class SubmarineSpawner : MonoBehaviour
 
     // Ship activeShip;
 
+    /* We need to make sure that we actually spawn a submarine at some point */
     public void SpawnSubmarine()
     {
        if (hasSpawned) return; 

@@ -1,41 +1,22 @@
+/* smoothly blends ocean visuals (water color, fog, tint, particles, etc.) between regions as whale migrates */
 using UnityEngine;
 
-// Blends ocean colours, fog, tint, volume shader, and particles between migration regions.
 public class EnvironmentVisuals : MonoBehaviour
 {
-    // ── References ────────────────────────────────────────────────────────────
-
     [Header("References")]
-    [Tooltip("The OceanWavesStylised component that drives the ocean mesh.")]
     public OceanWavesStylised ocean;
-
-    [Tooltip("The UnderwaterDepth script (handles fog & post-processing swap).")]
     public UnderwaterDepth underwaterDepth;
-
-    [Tooltip("The UnderwaterEffect script (screen-space tint overlay + volume box).")]
     public UnderwaterEffect underwaterEffect;
-
-    [Tooltip("The EnvironmentParticles script for murky-water debris.")]
     public EnvironmentParticles environmentParticles;
 
-    // ── Transition ────────────────────────────────────────────────────────────
-
     [Header("Transition")]
-    [Tooltip("Seconds for a full quality-to-quality visual crossfade (used after crossing; " +
-             "lookahead blending is position-driven and ignores this during approach).")]
     public float transitionDuration = 3f;
-
-    [Tooltip("Start blending the next region's visuals this many world units before the boundary. " +
-             "Set 0 to disable and use trigger-only blending.")]
     public float blendStartDistance = 120f;
-
-    [Tooltip("Player/whale transform for look-ahead blending. Auto-found via 'Player' tag if left empty.")]
     [SerializeField] Transform playerTransform;
 
-    // ── Private state ─────────────────────────────────────────────────────────
-
-    private Material oceanMat;      // instance material on the ocean mesh renderer
-    private Material volumeMat;     // instance material on the underwater volume cube
+    // instance materials
+    private Material oceanMat;
+    private Material volumeMat;
 
     private RegionDefinition currentRegion;
     private RegionDefinition targetRegion;
@@ -43,7 +24,8 @@ public class EnvironmentVisuals : MonoBehaviour
     private RegionVisualSnapshot currentVisuals;
     private RegionVisualSnapshot targetVisuals;
 
-    private float transitionT = 1f;  // 1 = fully arrived at target
+    // 0 = still at current, 1 = fully arrived at target
+    private float transitionT = 1f;
 
     [Header("Locked Fog Baseline")]
     [SerializeField] private Color baselineFogShallow = new Color(0.22f, 0.42f, 0.56f, 0.34117648f);
@@ -55,7 +37,6 @@ public class EnvironmentVisuals : MonoBehaviour
     [SerializeField] private float baselineUnderwaterFarClip = 420f;
 
     [Header("Late-Region Underwater Fog")]
-    [Tooltip("1-based region index where underwater fog begins reducing.")]
     [SerializeField] private float reducedUnderwaterFogStartRegion = 4f;
     [SerializeField] private float reducedUnderwaterShallowFogDensity = 0.003f;
     [SerializeField] private float reducedUnderwaterDeepFogDensity = 0.007f;
@@ -71,19 +52,15 @@ public class EnvironmentVisuals : MonoBehaviour
     [Range(0.25f, 1f)] [SerializeField] private float underwaterVolumeAlphaMultiplier = 0.55f;
 
     [Header("Above-Water Ocean Haze")]
-    [Tooltip("Base opacity of the ocean surface before depth-based haze is added.")]
     [Range(0f, 1f)] [SerializeField] private float oceanSurfaceOpacity = 0.78f;
-    [Tooltip("Distance through the water surface before the above-water view becomes mostly obscured.")]
     [SerializeField] private float waterColumnObscureDistance = 65f;
-    [Tooltip("How strongly looking through the water surface is blended toward underwater fog.")]
     [Range(0f, 1f)] [SerializeField] private float waterColumnObscureStrength = 0.85f;
-    [Tooltip("How opaque the water surface becomes where the water column is deep.")]
     [Range(0f, 1f)] [SerializeField] private float waterColumnObscureAlpha = 0.85f;
 
-    // Tracks which next-region index we've started a lookahead blend for (-1 = none).
+    // tracks which upcoming region a lookahead blend started for
     private int m_lookaheadRegionIndex = -1;
 
-    // Cached shader property IDs
+    // cached shader property IDs\
     static readonly int ShallowColorId     = Shader.PropertyToID("_ShallowColor");
     static readonly int DeepColorId        = Shader.PropertyToID("_DeepColor");
     static readonly int FoamColorId        = Shader.PropertyToID("_FoamColor");
@@ -95,41 +72,38 @@ public class EnvironmentVisuals : MonoBehaviour
     static readonly int UnderwaterObscureStrengthId = Shader.PropertyToID("_UnderwaterObscureStrength");
     static readonly int UnderwaterObscureAlphaId = Shader.PropertyToID("_UnderwaterObscureAlpha");
 
-    // ── Lifecycle ─────────────────────────────────────────────────────────────
-
     void Awake()
     {
-        // Grab instance materials so we don't mutate shared assets.
+        // get ocean's instance material
         if (ocean != null)
         {
             var mr = ocean.GetComponent<MeshRenderer>();
             if (mr != null)
-                oceanMat = mr.material;          // .material creates an instance automatically
+                oceanMat = mr.material;
         }
-        // The underwater volume material is created at runtime by UnderwaterEffect.
-        // We'll grab it in Start once UnderwaterEffect.Start() has run.
     }
 
     void Start()
     {
-        // Switch to Exponential fog so fogDensity actually has a visible effect.
-        // Unity's default Linear mode uses start/end distances and ignores density.
+        // use exponential fog
         RenderSettings.fog     = true;
         RenderSettings.fogMode = FogMode.Exponential;
         InitializeFogBaseline();
 
-        // Try to grab the volume material now that UnderwaterEffect.Start() has run.
+        // the underwater volume object created at runtime, so get when Start() has run
         TryGrabVolumeMaterial();
 
+        // auto-find the player if nobody wired it in the inspector
         if (playerTransform == null)
         {
-            // Auto-find the whale if the reference was not wired in the Inspector.
             var p = GameObject.FindGameObjectWithTag("Player");
             if (p != null) playerTransform = p.transform;
         }
 
+        // listen for region changes
         RegionManager.OnRegionChanged += OnRegionChanged;
 
+        // if region exists, snap to visuals immediately
         if (RegionManager.Instance != null && RegionManager.Instance.CurrentRegion != null)
         {
             currentRegion = RegionManager.Instance.CurrentRegion;
@@ -138,23 +112,21 @@ public class EnvironmentVisuals : MonoBehaviour
             currentVisuals = new RegionVisualSnapshot(currentRegion);
             targetVisuals = currentVisuals;
 
-            // Apply immediately so visuals match the starting region on frame one.
             ApplyVisuals(currentVisuals);
         }
     }
 
     private void Update()
     {
+        // check if the whale is approaching the next region boundary
         float posT = GetLookaheadT();
 
         if (posT >= 0f)
         {
-            // Position-driven: advance t only forward (player can't un-approach the boundary).
             transitionT = Mathf.Max(transitionT, posT);
         }
         else if (transitionT < 1f)
         {
-            // Time-driven: used after crossing the boundary or when lookahead is disabled.
             transitionT = Mathf.Clamp01(
                 transitionT + Time.deltaTime / Mathf.Max(0.001f, transitionDuration)
             );
@@ -167,12 +139,12 @@ public class EnvironmentVisuals : MonoBehaviour
             return;
         }
 
+        // ease transition and apply in-between visuals
         float eased = Mathf.SmoothStep(0f, 1f, transitionT);
         ApplyVisuals(RegionVisualSnapshot.Lerp(currentVisuals, targetVisuals, eased));
     }
 
-    // Returns position-based t [0, 1] when the player is inside the blend zone
-    // approaching the next region boundary; returns -1 when not applicable.
+    // find out how close the player is to the next region boundary
     private float GetLookaheadT()
     {
         if (blendStartDistance <= 0f || playerTransform == null) return -1f;
@@ -187,10 +159,11 @@ public class EnvironmentVisuals : MonoBehaviour
             return -1f;
         }
 
+        // how far the player is from the boundary
         float boundaryZ = (rm.CurrentIndex + 1) * rm.regionLength;
         float dist      = boundaryZ - playerTransform.position.z;
 
-        // Outside the blend zone or already past the boundary.
+        // not in the blend zone yet or already past it
         if (dist <= 0f || dist > blendStartDistance)
         {
             if (m_lookaheadRegionIndex == nextIdx)
@@ -198,11 +171,10 @@ public class EnvironmentVisuals : MonoBehaviour
             return -1f;
         }
 
-        // Entering the blend zone for this next region for the first time.
+        // first time entering this blend zone -> snapshot current state and set up the target
         var nextRegion = rm.regions[nextIdx];
         if (m_lookaheadRegionIndex != nextIdx)
         {
-            // Capture the current blend result before aiming at the next region.
             currentVisuals         = RegionVisualSnapshot.Lerp(currentVisuals, targetVisuals, transitionT);
             targetRegion           = nextRegion;
             targetVisuals          = new RegionVisualSnapshot(nextRegion);
@@ -217,6 +189,7 @@ public class EnvironmentVisuals : MonoBehaviour
     {
         RegionManager.OnRegionChanged -= OnRegionChanged;
 
+        // clean up instance material
         if (oceanMat != null)
             Destroy(oceanMat);
     }
@@ -227,12 +200,11 @@ public class EnvironmentVisuals : MonoBehaviour
 
         m_lookaheadRegionIndex = -1;
 
-        // Lookahead already set this region as the target and is mid-blend —
-        // let it continue rather than restarting from zero.
+        // if lookahead already started blending to this region, let it keep going
         if (targetRegion == newRegion && transitionT < 1f)
             return;
 
-        // Snapshot wherever we currently are and start a fresh blend toward the new region.
+        // snapshot wherever player is and start new blend
         currentVisuals = RegionVisualSnapshot.Lerp(currentVisuals, targetVisuals, transitionT);
         targetRegion   = newRegion;
         targetVisuals  = new RegionVisualSnapshot(newRegion);
@@ -240,13 +212,12 @@ public class EnvironmentVisuals : MonoBehaviour
     }
 
 
-    // ── Helpers ─────────────────────────────────────────────────────────────
-
+    // pushes all interpolated visual values to their targets
     private void ApplyVisuals(RegionVisualSnapshot v)
     {
+        // ocean surface material
         if (oceanMat != null)
         {
-            // These shader IDs control the visible ocean surface material.
             oceanMat.SetColor(ShallowColorId, v.shallowColor);
             oceanMat.SetColor(DeepColorId, v.deepColor);
             oceanMat.SetColor(FoamColorId, v.foamColor);
@@ -257,9 +228,10 @@ public class EnvironmentVisuals : MonoBehaviour
             oceanMat.SetFloat(UnderwaterObscureAlphaId, waterColumnObscureAlpha);
         }
 
+        // underwater fog
         if (underwaterDepth != null)
         {
-            // Later regions deliberately reduce underwater fog so the player can see farther.
+            // figure out how much to reduce fog based on region
             float reducedFogT = Mathf.Clamp01(
                 Mathf.InverseLerp(
                     reducedUnderwaterFogStartRegion - 1f,
@@ -280,8 +252,8 @@ public class EnvironmentVisuals : MonoBehaviour
                 reducedFogT
             );
 
+            // region 5 has extra-clear water
             float regionFiveT = Mathf.Clamp01(Mathf.InverseLerp(4f, 5f, v.regionIndex));
-            // Region 5 gets its own visibility target because it is the final deep area.
             shallowFogDensity = Mathf.Lerp(
                 shallowFogDensity,
                 regionFiveShallowFogDensity,
@@ -293,6 +265,7 @@ public class EnvironmentVisuals : MonoBehaviour
                 regionFiveT
             );
 
+            // apply global density multiplier
             shallowFogDensity *= underwaterFogDensityMultiplier;
             deepFogDensity *= underwaterFogDensityMultiplier;
 
@@ -314,15 +287,16 @@ public class EnvironmentVisuals : MonoBehaviour
             );
         }
 
+        // underwater tint overlay
         if (underwaterEffect != null)
         {
-            // Scale alpha, not colour, so the region tint stays the same hue but feels less heavy.
             underwaterEffect.shallowTint = ScaleAlpha(v.tintShallow, underwaterTintAlphaMultiplier);
             underwaterEffect.deepTint = ScaleAlpha(v.tintDeep, underwaterTintAlphaMultiplier);
         }
 
         TryGrabVolumeMaterial();
 
+        // underwater volume cube shader
         if (volumeMat != null)
         {
             volumeMat.SetColor(ShallowColorId, ScaleAlpha(v.volumeShallow, underwaterVolumeAlphaMultiplier));
@@ -331,11 +305,11 @@ public class EnvironmentVisuals : MonoBehaviour
             volumeMat.SetFloat(ShaftStrengthId, v.shaftStrength);
         }
 
-        // Keep surface fog locked to the Region 1 baseline; underwater density
-        // can still ease down for the final regions.
+        // surface fog stays pinned to region 1 baseline
         RenderSettings.fogDensity = baselineSurfaceFogDensity;
         RenderSettings.fogColor = baselineFogSurface;
 
+        // update floating debris particles
         if (environmentParticles != null)
         {
             environmentParticles.SetState(
@@ -346,13 +320,13 @@ public class EnvironmentVisuals : MonoBehaviour
         }
     }
 
+    // get region 1's fog values as baseline everything else blends from
     private void InitializeFogBaseline()
     {
         var rm = RegionManager.Instance;
         if (rm == null || rm.regions == null || rm.regions.Length == 0 || rm.regions[0] == null)
             return;
 
-        // Region 1 acts as the locked above-water fog baseline.
         var regionOne = rm.regions[0];
         baselineFogShallow = regionOne.fogShallow;
         baselineFogDeep = regionOne.fogDeep;
@@ -360,32 +334,31 @@ public class EnvironmentVisuals : MonoBehaviour
         baselineSurfaceFogDensity = regionOne.fogDensity;
     }
 
+    // scale just the alpha channel of a color
     private static Color ScaleAlpha(Color color, float multiplier)
     {
         color.a = Mathf.Clamp01(color.a * multiplier);
         return color;
     }
 
-    // ── Volume material lazy-grab ──────────────────────────────────────────────
-
+    // get underwater volume material
     void TryGrabVolumeMaterial()
     {
         if (volumeMat != null) return;
 
-        // UnderwaterEffect creates "_UnderwaterVolume" at runtime; find it.
         var go = GameObject.Find("_UnderwaterVolume");
         if (go != null)
         {
             var mr = go.GetComponent<MeshRenderer>();
             if (mr != null)
-                volumeMat = mr.material;   // grab the instance material
+                volumeMat = mr.material;
         }
     }
 }
 
+// snapshot of all visual properties for a region
 public struct RegionVisualSnapshot
 {
-    // Snapshot keeps all visual values together so we can lerp from one region to another.
     public Color shallowColor;
     public Color deepColor;
     public Color foamColor;
@@ -409,9 +382,9 @@ public struct RegionVisualSnapshot
     public Color particleColor;
     public float particleRate;
 
+    // pull all the values out of region definition
     public RegionVisualSnapshot(RegionDefinition r)
     {
-        // Copy values now instead of reading the region object during the whole transition.
         shallowColor = r.shallowColor;
         deepColor = r.deepColor;
         foamColor = r.foamColor;
@@ -436,13 +409,13 @@ public struct RegionVisualSnapshot
         particleRate = r.particleRate;
     }
 
+    // blend between two snapshots
     public static RegionVisualSnapshot Lerp(
         RegionVisualSnapshot a,
         RegionVisualSnapshot b,
         float t
     )
     {
-        // Interpolate every colour/number, but switch booleans halfway through.
         return new RegionVisualSnapshot
         {
             shallowColor = Color.Lerp(a.shallowColor, b.shallowColor, t),

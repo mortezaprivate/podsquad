@@ -1,24 +1,7 @@
+/* one expanding ripple ring for the whale's song*/
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// One expanding ripple ring of the whale's song call.
-/// Multiple instances are spawned by WhaleCall (one per concentric ring) staggered in time.
-///
-/// Visual behaviour is driven by EnvironmentState at the moment TryCall() fires:
-///   HelpWhale          -> smooth white ring, expands to ~32 world units
-///   CommercialShipping -> squiggly (Perlin noise) + broken arcs, expands to ~11 world units
-///
-/// The ring propagates on the XZ plane from the whale's world position.
-///
-/// Prefab Setup:
-///   1. Create empty GameObject
-///   2. Add this WhaleSingRipple component
-///   3. Assign a RingMaterial
-///   4. Drag the GameObject into Prefabs/VFX/ to create the prefab
-///   5. Delete it from the Hierarchy
-///   6. Assign the prefab to WhaleCall -> Ripple Prefab in the Inspector
-/// </summary>
 public class WhaleSingRipple : MonoBehaviour
 {
     [Header("Ring Shape")]
@@ -33,7 +16,7 @@ public class WhaleSingRipple : MonoBehaviour
              "Leave null to auto-create one at runtime.")]
     public Material ringMaterial;
 
-    // ── Set by WhaleCall via Activate() ───────────────────────────────────
+    // set by WhaleCall when it calls Activate()
     float   maxRadius;
     float   distortionStrength;
     float   fragmentation;
@@ -42,26 +25,23 @@ public class WhaleSingRipple : MonoBehaviour
     Vector3 origin;
     float   noiseSeed;
 
-    // ── Internal ──────────────────────────────────────────────────────────
     float elapsed;
     bool  isRunning;
 
-    // Each visible arc of the ring gets its own LineRenderer child.
+    // each visible arc segment a line renderer
     const int MaxArcs = 8;
     LineRenderer[] arcRenderers;
 
     struct ArcSpan { public int start; public int count; }
     readonly List<ArcSpan> activeArcs = new();
 
-    // Distortion tuning
-    const float NoiseFrequency = 2.8f;  // squiggles around the ring circumference
-    const float NoiseSpeed     = 2.2f;  // how fast the squiggle animates over time
-
-    // ── Lifecycle ──────────────────────────────────────────────────────────
+    // perlin noise settings
+    const float NoiseFrequency = 2.8f;
+    const float NoiseSpeed     = 2.2f;
 
     void Awake()
     {
-        // Build the pool of arc child GameObjects.
+        // pre build a pool of arc child objects with line renderers
         arcRenderers = new LineRenderer[MaxArcs];
         Material mat = BuildMaterial();
 
@@ -86,22 +66,22 @@ public class WhaleSingRipple : MonoBehaviour
         }
     }
 
+    // tries to find a transparent shader, falls back if not available
     Material BuildMaterial()
     {
         if (ringMaterial != null) return ringMaterial;
 
-        // Try URP Unlit (transparent), fall back to Sprites/Default which supports vertex alpha.
         Shader sh = Shader.Find("Universal Render Pipeline/Unlit")
                  ?? Shader.Find("Sprites/Default")
                  ?? Shader.Find("Unlit/Transparent");
 
         var mat = new Material(sh) { color = Color.white };
 
-        // URP: enable transparency surface type
+        // flip URP to transparent mode if available
         if (mat.HasProperty("_Surface"))
         {
-            mat.SetFloat("_Surface", 1f);   // 0 = Opaque, 1 = Transparent
-            mat.SetFloat("_Blend",   0f);   // Alpha blend
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend",   0f);
             mat.renderQueue = 3000;
             mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         }
@@ -109,17 +89,7 @@ public class WhaleSingRipple : MonoBehaviour
         return mat;
     }
 
-    // ── Public API ────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Activate this ring instance. Called by WhaleCall for each concentric ring.
-    /// </summary>
-    /// <param name="worldOrigin">World position of the whale at call time.</param>
-    /// <param name="maxR">Maximum radius this ring expands to.</param>
-    /// <param name="distortion">Perlin noise offset strength (0 = clean, 1 = maximum squiggle).</param>
-    /// <param name="frag">Fragmentation level (0 = full circle, 1 = mostly broken arcs).</param>
-    /// <param name="ringDuration">Seconds for this ring to expand from 0 → maxR.</param>
-    /// <param name="delay">Stagger delay before this ring starts (seconds).</param>
+    // called by WhaleCall to start ring's expansion
     public void Activate(Vector3 worldOrigin, float maxR, float distortion,
                          float frag, float ringDuration, float delay)
     {
@@ -129,36 +99,31 @@ public class WhaleSingRipple : MonoBehaviour
         fragmentation     = frag;
         duration          = ringDuration;
         startDelay        = delay;
-        elapsed           = -delay;    // negative: counts up through delay then into expansion
+        elapsed           = -delay;
         noiseSeed         = Random.Range(0f, 100f);
         isRunning         = true;
 
         BakeArcs();
     }
 
-    // ── Fragment baking ────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Builds a boolean visibility mask for all segments, carves random gap chunks into it,
-    /// then finds contiguous visible runs (arcs) and assigns them to child LineRenderers.
-    /// </summary>
+    // builds a visibility mask, carves random gaps, then assigns arcs to line renderers
     void BakeArcs()
     {
-        // Disable all arc renderers first.
+        // turn everything off
         foreach (var lr in arcRenderers)
             lr.gameObject.SetActive(false);
         activeArcs.Clear();
 
-        // ── Build visibility mask ──────────────────────────────────────────
+        // start with all segments visible
         bool[] visible = new bool[segmentsPerCircle];
         for (int i = 0; i < segmentsPerCircle; i++) visible[i] = true;
 
+        // carve random gap chunks if fragmentation on
         if (fragmentation > 0f)
         {
-            // Carve N gap chunks of random size into the ring.
-            int numGaps  = Mathf.Max(1, Mathf.RoundToInt(fragmentation * 4f));  // 1–4 gaps
-            int minGapSz = Mathf.Max(2, segmentsPerCircle / 16);               // ~4 segs
-            int maxGapSz = Mathf.Max(minGapSz + 1, segmentsPerCircle / 7);     // ~9 segs
+            int numGaps  = Mathf.Max(1, Mathf.RoundToInt(fragmentation * 4f));
+            int minGapSz = Mathf.Max(2, segmentsPerCircle / 16);
+            int maxGapSz = Mathf.Max(minGapSz + 1, segmentsPerCircle / 7);
 
             for (int g = 0; g < numGaps; g++)
             {
@@ -169,7 +134,7 @@ public class WhaleSingRipple : MonoBehaviour
             }
         }
 
-        // ── Find contiguous visible runs → arcs ───────────────────────────
+        // walk through mask and find contiguous visible runs
         int arcIdx = 0;
         int idx    = 0;
 
@@ -181,18 +146,18 @@ public class WhaleSingRipple : MonoBehaviour
             while (idx < segmentsPerCircle && visible[idx]) idx++;
             int runLen = idx - runStart;
 
-            if (runLen < 2) continue; // skip single-segment slivers
+            // skip tiny slivers
+            if (runLen < 2) continue;
 
             activeArcs.Add(new ArcSpan { start = runStart, count = runLen });
 
             var lr = arcRenderers[arcIdx];
-            lr.positionCount = runLen + 1; // +1 closes the arc end
+            // +1 to close the arc endpoint
+            lr.positionCount = runLen + 1;
             lr.gameObject.SetActive(true);
             arcIdx++;
         }
     }
-
-    // ── Update ────────────────────────────────────────────────────────────
 
     void Update()
     {
@@ -200,7 +165,6 @@ public class WhaleSingRipple : MonoBehaviour
 
         elapsed += Time.deltaTime;
 
-        // Still in stagger delay — hold arcs at origin (invisible)
         if (elapsed < 0f)
         {
             foreach (var lr in arcRenderers)
@@ -213,7 +177,7 @@ public class WhaleSingRipple : MonoBehaviour
         float t      = Mathf.Clamp01(elapsed / duration);
         float radius = t * maxRadius;
 
-        // Alpha: full opacity at centre, fades to zero at edge using power curve
+        // fade out as ring expands
         float alpha = Mathf.Pow(1f - t, 1.5f);
         Color col   = new Color(1f, 1f, 1f, alpha);
 
@@ -227,14 +191,16 @@ public class WhaleSingRipple : MonoBehaviour
 
             for (int v = 0; v <= arc.count; v++)
             {
-                // Wrap segment index around the circle to close the arc.
+                // wrap around the circle to close each arc
                 int   segIdx = (arc.start + v) % segmentsPerCircle;
                 float angle  = (segIdx / (float)segmentsPerCircle) * Mathf.PI * 2f;
+                // add perlin noise offset
                 float r      = radius + NoiseOffset(angle);
                 lr.SetPosition(v, origin + new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r));
             }
         }
 
+        // ring finished expanding -> hide everything
         if (t >= 1f)
         {
             isRunning = false;
@@ -243,9 +209,7 @@ public class WhaleSingRipple : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Per-vertex radius noise offset that creates the squiggly distortion effect.
-    /// </summary>
+    // calculates noise offset that makes the ring look wobbly
     float NoiseOffset(float angle)
     {
         if (distortionStrength <= 0f) return 0f;
@@ -254,7 +218,7 @@ public class WhaleSingRipple : MonoBehaviour
             angle * NoiseFrequency + noiseSeed,
             Mathf.Max(0f, elapsed) * NoiseSpeed + noiseSeed * 0.37f);
 
-        // Remap 0..1 → -1..1, scale by environment strength and ring size
+        // remap 0..1 to -1..1 and scale by strength and ring size
         return (noise - 0.5f) * 2f * distortionStrength * maxRadius * 0.22f;
     }
 }

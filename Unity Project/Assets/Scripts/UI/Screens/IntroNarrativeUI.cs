@@ -1,3 +1,4 @@
+/* plays the intro text sequence, fades narrative lines in and out, then loads gameplay scene */
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -5,14 +6,6 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Cinematic intro narrative for the standalone intro scene.
-/// Displays text lines that fade in/out over a dark backdrop, then
-/// loads the gameplay scene.
-///
-/// Scene Setup:
-///   Same GameObject as TitleScreenUI. Start DISABLED — TitleScreenUI enables it.
-/// </summary>
 public class IntroNarrativeUI : MonoBehaviour
 {
     [Header("Narrative Lines")]
@@ -50,6 +43,7 @@ public class IntroNarrativeUI : MonoBehaviour
     [SerializeField] AudioClip disruptionClip;
     [SerializeField] float disruptionVolume = 0.15f;
 
+    // ui elements built at runtime
     Canvas          canvas;
     CanvasGroup     canvasGroup;
     Image           overlayImage;
@@ -59,34 +53,43 @@ public class IntroNarrativeUI : MonoBehaviour
     public void BeginSequence()
     {
         Debug.Log("[IntroNarrativeUI] BeginSequence called.");
+        // build the overlay and text, then start narrative
         BuildUI();
         StartCoroutine(PlayNarrative());
     }
 
     IEnumerator PlayNarrative()
     {
+        // make the overlay visible and text invisible to start
         canvasGroup.alpha     = 1f;
         overlayImage.color    = bgColor;
         textCanvasGroup.alpha = 0f;
 
+        // cycle through each narrative line with fade in/out
         for (int i = 0; i < narrativeLines.Length; i++)
         {
+            // play sound effects tied to specific lines
             TriggerAudioCue(i);
             lineTMP.text = narrativeLines[i];
+
+            // fade in, hold, fade out
             yield return FadeText(0f, 1f, lineFadeIn);
             yield return new WaitForSeconds(lineHold);
             yield return FadeText(1f, 0f, lineFadeOut);
+
+            // small pause between lines, but not after the last one
             if (i < narrativeLines.Length - 1)
                 yield return new WaitForSeconds(linePause);
         }
 
-        // Hold briefly then load gameplay — keep overlay solid (no blank flash)
+        // pause before loading the gameplay scene
         yield return new WaitForSeconds(1.0f);
         SceneManager.LoadScene(gameplaySceneIndex);
     }
 
     void TriggerAudioCue(int i)
     {
+        // play whale call on line 2, disruption sound on line 3
         if (i == 1 && whaleCallClip != null)
             PlayClip(whaleCallClip, whaleCallVolume);
         if (i == 2 && disruptionClip != null)
@@ -95,6 +98,7 @@ public class IntroNarrativeUI : MonoBehaviour
 
     void PlayClip(AudioClip clip, float vol)
     {
+        // play a clip at the camera position
         Camera cam = Camera.main;
         if (cam == null) return;
         AudioSource.PlayClipAtPoint(clip, cam.transform.position, vol);
@@ -102,6 +106,7 @@ public class IntroNarrativeUI : MonoBehaviour
 
     IEnumerator FadeText(float from, float to, float dur)
     {
+        // fade the text canvas group with easing
         float t = 0f;
         while (t < dur)
         {
@@ -119,6 +124,7 @@ public class IntroNarrativeUI : MonoBehaviour
 
     void BuildUI()
     {
+        // create the canvas as a child so it follows object's lifecycle
         var canvasGO = new GameObject("_IntroNarrativeCanvas");
         canvasGO.transform.SetParent(transform, false);
 
@@ -135,7 +141,7 @@ public class IntroNarrativeUI : MonoBehaviour
         canvasGroup.interactable   = false;
         canvasGroup.blocksRaycasts = false;
 
-        // Full-screen background overlay
+        // dark background that covers the whole screen
         var overlayGO = new GameObject("Overlay");
         overlayGO.transform.SetParent(canvasGO.transform, false);
         overlayImage = overlayGO.AddComponent<Image>();
@@ -147,7 +153,7 @@ public class IntroNarrativeUI : MonoBehaviour
         oRect.offsetMin = Vector2.zero;
         oRect.offsetMax = Vector2.zero;
 
-        // Text container
+        // container for the narrative text, centred on screen
         var textGO = new GameObject("TextContainer");
         textGO.transform.SetParent(canvasGO.transform, false);
         textCanvasGroup = textGO.AddComponent<CanvasGroup>();
@@ -158,7 +164,7 @@ public class IntroNarrativeUI : MonoBehaviour
         tcRect.offsetMin = Vector2.zero;
         tcRect.offsetMax = Vector2.zero;
 
-        // Narrative text
+        // the actual text element that displays each narrative line
         var lineGO = new GameObject("NarrativeText");
         lineGO.transform.SetParent(textGO.transform, false);
         lineTMP = lineGO.AddComponent<TextMeshProUGUI>();
@@ -171,27 +177,28 @@ public class IntroNarrativeUI : MonoBehaviour
         lineTMP.textWrappingMode   = TextWrappingModes.Normal;
         lineTMP.raycastTarget      = false;
 
-        // Drop shadow
+        // drop shadow for readability
         lineTMP.fontMaterial.EnableKeyword("UNDERLAY_ON");
         lineTMP.fontMaterial.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.35f));
         lineTMP.fontMaterial.SetFloat("_UnderlayOffsetX", 1f);
         lineTMP.fontMaterial.SetFloat("_UnderlayOffsetY", -1f);
         lineTMP.fontMaterial.SetFloat("_UnderlaySoftness", 0.3f);
 
+        // stretch text to fill container
         var lRect = lineGO.GetComponent<RectTransform>();
         lRect.anchorMin = Vector2.zero;
         lRect.anchorMax = Vector2.one;
         lRect.offsetMin = Vector2.zero;
         lRect.offsetMax = Vector2.zero;
 
-        // Skip prompt in bottom right
+        // skip prompt in the bottom right corner
         var skipGO = new GameObject("SkipPrompt");
         skipGO.transform.SetParent(canvasGO.transform, false);
         
         var skipTMP = skipGO.AddComponent<TextMeshProUGUI>();
         skipTMP.text      = "[Tab] Skip";
         skipTMP.fontSize  = 20f;
-        skipTMP.color     = new Color(1f, 1f, 1f, 0.4f); // subtle
+        skipTMP.color     = new Color(1f, 1f, 1f, 0.4f);
         skipTMP.alignment = TextAlignmentOptions.Right;
         
         var skipRect = skipGO.GetComponent<RectTransform>();
@@ -205,6 +212,7 @@ public class IntroNarrativeUI : MonoBehaviour
     {
         if (Keyboard.current == null) return;
 
+        // let the player skip the whole intro with tab
         if (Keyboard.current.tabKey.wasPressedThisFrame)
         {
             Debug.Log("[IntroNarrativeUI] Tab pressed! Skipping introduction.");

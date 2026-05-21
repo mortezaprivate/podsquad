@@ -1,3 +1,4 @@
+/* handles the game over screen. darkens, shows narrative text, then presents retry/title options */
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -5,24 +6,9 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Reflective narrative failure screen. Replaces the traditional "Game Over"
-/// with an atmospheric, emotionally resonant sequence:
-///
-///   1. Audio muffles, screen slowly darkens
-///   2. "The journey ends here." fades in
-///   3. Pause, then environmental message fades in
-///   4. "Retry Migration" / "Return to Title" appear
-///
-/// Framing: consequence → reflection → choice
-/// NOT: arcade punishment → retry
-///
-/// Scene Setup:
-///   Attach to GameManager. The old prefab-based GameOverScreenUI can be removed.
-///   This builds all UI in code. Called automatically via GameManager.SetState(GameOver).
-/// </summary>
 public class GameOverScreenUI : MonoBehaviour
 {
+    // singleton so other scripts can trigger the screen
     public static GameOverScreenUI Instance { get; private set; }
 
     [Header("Narrative Text")]
@@ -60,8 +46,7 @@ public class GameOverScreenUI : MonoBehaviour
     [SerializeField] AudioClip failureAmbience;
     [SerializeField] float ambienceVolume = 0.15f;
 
-    // ── Private ────────────────────────────────────────────────────────────────
-
+    // ui elements build at runtime
     Canvas          canvas;
     CanvasGroup     canvasGroup;
     Image           overlayImage;
@@ -71,8 +56,6 @@ public class GameOverScreenUI : MonoBehaviour
     CanvasGroup     envGroup;
     CanvasGroup     buttonsGroup;
 
-    // ── Lifecycle ──────────────────────────────────────────────────────────────
-
     void Awake()
     {
         Instance = this;
@@ -80,6 +63,7 @@ public class GameOverScreenUI : MonoBehaviour
 
     void Start()
     {
+        // start game over screen as soon as this object is active
         Show();
     }
 
@@ -87,8 +71,6 @@ public class GameOverScreenUI : MonoBehaviour
     {
         if (Instance == this) Instance = null;
     }
-
-    // ── Public API ─────────────────────────────────────────────────────────────
 
     bool isShowing;
 
@@ -98,19 +80,19 @@ public class GameOverScreenUI : MonoBehaviour
         if (isShowing) return;
         isShowing = true;
 
+        // build the ui from code, then start the sequence
         BuildUI();
         StartCoroutine(FailureSequence());
     }
 
-    // ── The sequence ───────────────────────────────────────────────────────────
-
     IEnumerator FailureSequence()
     {
         Debug.Log("[GameOverScreenUI] FailureSequence started.");
-        // Lock player
+
+        // freeze the whale so the player can't move during the sequence
         LockPlayer(true);
 
-        // Play quiet ambient if assigned
+        // play a quiet loop (if assigned)
         if (failureAmbience != null)
         {
             var source = gameObject.AddComponent<AudioSource>();
@@ -120,34 +102,34 @@ public class GameOverScreenUI : MonoBehaviour
             source.Play();
         }
 
-        // Muffle audio — lower the global volume gradually
+        // start muffling game audio in the background
         StartCoroutine(MuffleAudio());
 
-        // Phase 1: Slowly darken the screen
+        // slowly fade in the dark overlay
         canvasGroup.alpha = 0f;
         yield return FadeCanvasGroup(canvasGroup, 0f, 1f, darkenDuration);
         Debug.Log("[GameOverScreenUI] Phase 1 complete: Screen darkened.");
 
-        // Phase 2: Primary text fades in
+        // bring in the main "journey ends here" text
         yield return new WaitForSecondsRealtime(primaryDelay);
         yield return FadeCanvasGroup(primaryGroup, 0f, 1f, primaryFadeIn);
         Debug.Log("[GameOverScreenUI] Phase 2 complete: Primary text faded in.");
 
-        // Hold
+        // wait a moment
         yield return new WaitForSecondsRealtime(primaryHold);
 
-        // Phase 3: Environmental message
+        // fade in the environmental awareness message
         yield return FadeCanvasGroup(envGroup, 0f, 1f, envFadeIn);
         Debug.Log("[GameOverScreenUI] Phase 3 complete: Environmental text faded in.");
 
-        // Hold
+        // hold  environmental text
         yield return new WaitForSecondsRealtime(envHold);
 
-        // Phase 4: Buttons appear
+        // show retry/title buttons
         yield return FadeCanvasGroup(buttonsGroup, 0f, 1f, buttonsFadeIn);
         Debug.Log("[GameOverScreenUI] Phase 4 complete: Buttons visible.");
 
-        // Enable interaction
+        // pause game and show the cursor so user can interact
         Time.timeScale = 0f;
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
@@ -157,6 +139,7 @@ public class GameOverScreenUI : MonoBehaviour
 
     IEnumerator MuffleAudio()
     {
+        // gradually bring global volume down
         float startVol = AudioListener.volume;
         float t = 0f;
         while (t < darkenDuration)
@@ -167,64 +150,68 @@ public class GameOverScreenUI : MonoBehaviour
         }
     }
 
-    // ── Button callbacks ───────────────────────────────────────────────────────
-
     void OnRetryClicked()
     {
+        // restore everything back to normal game state
         Time.timeScale = 1f;
         AudioListener.volume = 1f;
         Cursor.visible = false;
         Cursor.lockState = CursorLockMode.Locked;
 
-        isShowing = false; // Reset for next time!
-        StopAllCoroutines(); // Stop the sequence so it doesn't try to access destroyed UI!
+        // reset so screen can be shown again next time
+        isShowing = false;
+        StopAllCoroutines();
 
         if (GameManager.Instance != null)
             GameManager.Instance.SetState(GameState.Playing);
 
+        // reload the gameplay scene
         SceneManager.LoadScene(gameplaySceneIndex);
     }
 
     void OnTitleClicked()
     {
+        // restore defaults and go back to the title
         Time.timeScale = 1f;
         AudioListener.volume = 1f;
-        isShowing = false; // Reset for next time!
+        isShowing = false;
         StopAllCoroutines();
 
         if (GameManager.Instance != null)
             GameManager.Instance.SetState(GameState.MainMenu);
 
-        SceneManager.LoadScene(0); // intro scene
+        // scene 0 is the intro/title screen
+        SceneManager.LoadScene(0);
     }
-
-    // ── Player locking ─────────────────────────────────────────────────────────
 
     void LockPlayer(bool locked)
     {
+        // try to find the player whale through the game manager first
         GameObject whale = GameManager.Instance != null ? GameManager.Instance.playerWhale : null;
         if (whale == null)
         {
+            // fallback as search the scene directly
             var mov = FindFirstObjectByType<WhaleMovement>();
             if (mov != null) whale = mov.gameObject;
         }
         if (whale == null) return;
 
+        // lock/unlock movement and input
         var movement = whale.GetComponent<WhaleMovement>();
         if (movement != null) movement.movementLocked = locked;
         var input = whale.GetComponent<WhaleInput>();
         if (input != null) input.enabled = !locked;
     }
 
-    // ── Animation ──────────────────────────────────────────────────────────────
-
     IEnumerator FadeCanvasGroup(CanvasGroup cg, float from, float to, float dur)
     {
+        // smoothly lerp canvas group alpha with easing
         float t = 0f;
         while (t < dur)
         {
             t += Time.unscaledDeltaTime;
             float n = Mathf.Clamp01(t / dur);
+            // ease out when fading in, ease in when fading out
             cg.alpha = Mathf.Lerp(from, to, to > from ? EaseOutCubic(n) : EaseInCubic(n));
             yield return null;
         }
@@ -234,17 +221,16 @@ public class GameOverScreenUI : MonoBehaviour
     static float EaseOutCubic(float x) => 1f - Mathf.Pow(1f - x, 3f);
     static float EaseInCubic(float x)  => x * x * x;
 
-    // ── UI construction ────────────────────────────────────────────────────────
-
     void BuildUI()
     {
+        // create the root canvas
         var canvasGO = new GameObject("_FailureCanvas", typeof(RectTransform));
-        // Do NOT parent to transform (GameManager) so it gets destroyed on scene load!
 
         canvas = canvasGO.AddComponent<Canvas>();
         canvas.renderMode   = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 400; // above everything
+        canvas.sortingOrder = 400; // on top of everything
 
+        // scale the ui to match reference resolution
         var scaler = canvasGO.AddComponent<CanvasScaler>();
         scaler.uiScaleMode        = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -252,12 +238,13 @@ public class GameOverScreenUI : MonoBehaviour
 
         canvasGO.AddComponent<GraphicRaycaster>();
 
+        // start fully transparent and non interactive
         canvasGroup = canvasGO.AddComponent<CanvasGroup>();
         canvasGroup.alpha          = 0f;
         canvasGroup.interactable   = false;
         canvasGroup.blocksRaycasts = false;
 
-        // ── Dark overlay ──
+        // full screen dark overlay
         var overlayGO = new GameObject("Overlay");
         overlayGO.transform.SetParent(canvasGO.transform, false);
         overlayImage = overlayGO.AddComponent<Image>();
@@ -265,7 +252,7 @@ public class GameOverScreenUI : MonoBehaviour
         overlayImage.raycastTarget = false;
         StretchFull(overlayGO);
 
-        // ── Centre container ──
+        // centre container that holds the text and buttons
         var containerGO = new GameObject("Container");
         containerGO.transform.SetParent(canvasGO.transform, false);
         var containerRect = containerGO.AddComponent<RectTransform>();
@@ -274,7 +261,7 @@ public class GameOverScreenUI : MonoBehaviour
         containerRect.offsetMin = Vector2.zero;
         containerRect.offsetMax = Vector2.zero;
 
-        // ── Primary text: "The journey ends here." ──
+        // primary text 
         var primaryGO = new GameObject("PrimaryText");
         primaryGO.transform.SetParent(containerGO.transform, false);
 
@@ -292,13 +279,14 @@ public class GameOverScreenUI : MonoBehaviour
         primaryTMP.raycastTarget = false;
         ApplyDropShadow(primaryTMP);
 
+        // position primary text in the upper portion of the container
         var primaryRect = primaryGO.GetComponent<RectTransform>();
         primaryRect.anchorMin = new Vector2(0f, 0.55f);
         primaryRect.anchorMax = new Vector2(1f, 0.75f);
         primaryRect.offsetMin = Vector2.zero;
         primaryRect.offsetMax = Vector2.zero;
 
-        // ── Environmental text ──
+        // environmental text 
         var envGO = new GameObject("EnvironmentalText");
         envGO.transform.SetParent(containerGO.transform, false);
 
@@ -315,13 +303,14 @@ public class GameOverScreenUI : MonoBehaviour
         envTMP.textWrappingMode = TextWrappingModes.Normal;
         envTMP.raycastTarget = false;
 
+        // sits below primary text
         var envRect = envGO.GetComponent<RectTransform>();
         envRect.anchorMin = new Vector2(0.1f, 0.38f);
         envRect.anchorMax = new Vector2(0.9f, 0.55f);
         envRect.offsetMin = Vector2.zero;
         envRect.offsetMax = Vector2.zero;
 
-        // ── Buttons container ──
+        // buttons container at the bottom
         var buttonsGO = new GameObject("Buttons", typeof(RectTransform));
         buttonsGO.transform.SetParent(containerGO.transform, false);
 
@@ -334,6 +323,7 @@ public class GameOverScreenUI : MonoBehaviour
         buttonsRect.offsetMin = Vector2.zero;
         buttonsRect.offsetMax = Vector2.zero;
 
+        // stack the button labels vertically
         var buttonsLayout = buttonsGO.AddComponent<VerticalLayoutGroup>();
         buttonsLayout.childAlignment         = TextAnchor.MiddleCenter;
         buttonsLayout.spacing                = 12f;
@@ -342,21 +332,20 @@ public class GameOverScreenUI : MonoBehaviour
         buttonsLayout.childForceExpandWidth  = true;
         buttonsLayout.childForceExpandHeight = false;
 
-        // Retry prompt
+        // retry and title prompts with a spacer
         CreateTextPrompt(buttonsGO.transform, "[R]  Retry Migration");
 
-        // Spacer
         var spacer = new GameObject("Spacer");
         spacer.transform.SetParent(buttonsGO.transform, false);
         spacer.AddComponent<RectTransform>();
         spacer.AddComponent<LayoutElement>().preferredHeight = 4f;
 
-        // Title prompt
         CreateTextPrompt(buttonsGO.transform, "[T]  Return to Title");
     }
 
     void CreateTextPrompt(Transform parent, string label)
     {
+        // text button prompt
         var go = new GameObject("Prompt");
         go.transform.SetParent(parent, false);
 
@@ -378,11 +367,12 @@ public class GameOverScreenUI : MonoBehaviour
     {
         if (!isShowing) return;
         
-        // Wait until the buttons are actually visible/sequence is complete
+        // don't accept input until the buttons have faded in
         if (buttonsGroup == null || buttonsGroup.alpha < 0.5f) return;
 
         if (Keyboard.current == null) return;
 
+        // R to retry, T for title screen
         if (Keyboard.current.rKey.wasPressedThisFrame)
         {
             OnRetryClicked();
@@ -395,6 +385,7 @@ public class GameOverScreenUI : MonoBehaviour
 
     void StretchFull(GameObject go)
     {
+        // stretch rect transform to fill parent
         var rect = go.GetComponent<RectTransform>();
         if (rect == null) rect = go.AddComponent<RectTransform>();
         rect.anchorMin = Vector2.zero;
@@ -405,6 +396,7 @@ public class GameOverScreenUI : MonoBehaviour
 
     void ApplyDropShadow(TextMeshProUGUI tmp)
     {
+        // add drop shadow
         tmp.fontMaterial.EnableKeyword("UNDERLAY_ON");
         tmp.fontMaterial.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.4f));
         tmp.fontMaterial.SetFloat("_UnderlayOffsetX", 1f);

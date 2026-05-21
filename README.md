@@ -7,7 +7,7 @@ Whales are vital to marine ecosystems but face increasing threats from climate c
 This project aims to develop an immersive, narrative-driven digital environment that allows users to explore whale conservation, ecology, and communication in an engaging and interactive way. The goal is to move beyond static data representations and create an experience that brings the underwater world to life, combining real scientific data with creative digital storytelling. Users will be able to see, hear, and interact with the rhythms of whale communication, migration patterns, and environmental changes through dynamic generative visualisations. Instead of traditional charts and graphs, this project will translate scientific datasets - such as whale songs, movement patterns, and oceanic conditions - into an evolving, explorable digital landscape.
 
 # Project Build and Run Guide
-![PodSquad Intro](docs/podsquad.png)
+![PodSquad Intro](Backend/podsquad.png)
 PodSquad is an immersive and interactive Unity experience with a small Python/Flask backend. The Unity project runs the whale migration experience, while the backend supplies the live ocean data and plastic/debris data.
 
 
@@ -109,11 +109,9 @@ Direct Unity package dependencies are declared in `Unity Project/Packages/manife
 
 Unity built-in modules such as audio, physics, terrain, UIElements, video, XR, and UnityWebRequest are also declared in the manifest. Additional transitive packages are listed in `Unity Project/Packages/packages-lock.json`.
 
-### Third-party Unity Assets 
+### Third-party Unity Assets and Audio
 
-These third-party asset folders are present in `Unity Project/Assets/`:
-
-| Asset | Local path | Source |
+| Asset and Audio | Local path | Source |
 | --- | --- | --- |
 | Boats - PolyPack by Alstra Infinite | `Assets/Alstra Infinite/Boats LowPoly/` | https://alstrainfinite.itch.io/boats |
 | SimplePoly City - Low Poly Assets by VenCreations | `Assets/SimplePoly City - Low Poly Assets/` | https://marketplace.unity.com/packages/3d/environments/simplepoly-city-low-poly-assets-58899 |
@@ -127,10 +125,10 @@ These third-party asset folders are present in `Unity Project/Assets/`:
 | Oil Rig | `Assets/Prefabs/OilRig`  | https://www.cgtrader.com/free-3d-models/industrial/industrial-machine/drilling-rig-unit |
 | Cargo Ship | `Assets/Prefabs`  | https://www.cgtrader.com/free-3d-models/watercraft/other/boats-db796996-1477-4b6e-848a-11a92d688845 |
 | Fishing Boat | `Assets/Prefabs`  | https://assetstore.unity.com/packages/3d/vehicles/sea/boats-polypack-189866 |
+| Whale Sounds | `Assets/Audio/Interactions`  | https://whaletrust.org/song-sound-2/ |
+| All Other Sounds | `Assets/Audio`  | https://elements.envato.com/?srsltid=AfmBOopNgnw65fVJ65l4yz2hHco0H0sLZQnC_DRHEVSBTcvW8VMDtBvZ |
 
 All third-party assets listed above are have royalty free licences allowed to be used in this project with assets from the official Unity Asset Store following the Standard Unity Asset Store EULA. 
-
-The repository also contains model, texture, and audio assets under paths such as `Assets/Audio/` and `Assets/ShipModels/`, and the root-level `submarine.blend` files. Some of these do not include source URLs or license files in the repository, so verify ownership/licensing before redistribution.
 
 
 ## Data Dependencies

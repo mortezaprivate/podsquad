@@ -1,10 +1,7 @@
+/* event structs for whale call mechanics. sending calls, getting responses, and noise distortion */
 using UnityEngine;
 
-/// <summary>
-/// Published by WhaleCall when the player pings or receives a response.
-/// Subscribers: CallIndicatorUI, AudioManager, NPCWhaleAI.
-/// </summary>
-
+// fired when the player whale sends out a call ping
 public struct WhaleCallSentEvent
 {
     public Vector3 origin;
@@ -12,17 +9,19 @@ public struct WhaleCallSentEvent
     public RegionDefinition region;
 }
 
+// fired when another whale responds to the player's call
 public struct WhaleCallResponseEvent
 {
     public Vector3 origin;
     public string whaleName;
 
-    // Default is false, so existing NPC whale responses still show on compass.
+    // when true, skips drawing a compass marker for this response
     public bool suppressCompassMarker;
 }
 
+// fired when environmental noise messes with the whale's call clarity
 public struct CallDistortedEvent
 {
-    public float distortionLevel; // 0 = clear, 1 = fully masked
-    public string source;         // "shipping", "submarine", "seismic"
+    public float distortionLevel; // 0 = crystal clear, 1 = completely drowned out
+    public string source;         // what's causing it — "shipping", "submarine", "seismic"
 }

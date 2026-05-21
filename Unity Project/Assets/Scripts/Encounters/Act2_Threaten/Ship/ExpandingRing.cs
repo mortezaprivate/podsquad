@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class ExpandingRing : MonoBehaviour
 {
+    /* This helps expand the RingMesh and act like a wave */    
     public float speed = 5f;
     public float maxScale = 200f;
     // Start is called once before the first execution of Update after the MonoBehaviour is created

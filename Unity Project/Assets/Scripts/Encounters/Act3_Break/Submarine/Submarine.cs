@@ -35,6 +35,7 @@ public class Submarine : MonoBehaviour
     */
     }
 
+    /* This is responsible for moving the submarine from one location to another */
     void MoveSubmarine()
     {
         // Move horizontally

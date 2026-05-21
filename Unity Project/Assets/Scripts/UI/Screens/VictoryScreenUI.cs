@@ -1,3 +1,4 @@
+/* victory screen. fades to blue, cycles through narrative lines one by one, then show retry/title options */
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -5,24 +6,9 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>
-/// Cinematic victory screen. Shown when the player completes the migration
-/// through all five regions and reaches Antarctica.
-///
-/// Uses a clean single-text sequential approach (like IntroNarrativeUI):
-/// one centred text area, each line fades in → holds → fades out, then the
-/// next line appears in the same position. No overlapping text blocks.
-///
-/// Sequence:
-///   1. Screen fades to deep ocean blue
-///   2. Lines appear one at a time, centred
-///   3. [R] Retry Migration / [T] Return to Title appear
-///
-/// Scene Setup:
-///   Attach to a GameObject in VictoryScene. All UI is built in code.
-/// </summary>
 public class VictoryScreenUI : MonoBehaviour
 {
+    // singleton so other scripts can trigger the victory screen
     public static VictoryScreenUI Instance { get; private set; }
 
     [Header("Narrative Lines (shown sequentially)")]
@@ -71,16 +57,13 @@ public class VictoryScreenUI : MonoBehaviour
     [SerializeField] AudioClip victoryAmbience;
     [SerializeField] float ambienceVolume = 0.20f;
 
-    // ── Private ────────────────────────────────────────────────────────────────
-
+    // ui elements built on run
     Canvas          canvas;
     CanvasGroup     canvasGroup;
     Image           overlayImage;
     TextMeshProUGUI lineTMP;
     CanvasGroup     textGroup;
     CanvasGroup     buttonsGroup;
-
-    // ── Lifecycle ──────────────────────────────────────────────────────────────
 
     void Awake()
     {
@@ -89,6 +72,7 @@ public class VictoryScreenUI : MonoBehaviour
 
     void Start()
     {
+        // show the victory screen as soon active
         Show();
     }
 
@@ -97,8 +81,6 @@ public class VictoryScreenUI : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    // ── Public API ─────────────────────────────────────────────────────────────
-
     bool isShowing;
 
     public void Show()
@@ -106,19 +88,19 @@ public class VictoryScreenUI : MonoBehaviour
         if (isShowing) return;
         isShowing = true;
 
+        // build the whole ui and start victory sequence
         BuildUI();
         StartCoroutine(VictorySequence());
     }
-
-    // ── The sequence ───────────────────────────────────────────────────────────
 
     IEnumerator VictorySequence()
     {
         Debug.Log("[VictoryScreenUI] VictorySequence started.");
 
+        // freeze player during the sequence
         LockPlayer(true);
 
-        // Play ambient if assigned
+        // play audio
         if (victoryAmbience != null)
         {
             var source = gameObject.AddComponent<AudioSource>();
@@ -128,31 +110,29 @@ public class VictoryScreenUI : MonoBehaviour
             source.Play();
         }
 
-        // Gently lower game audio
+        // gradually fade the game audio in the background
         StartCoroutine(FadeAudio());
 
-        // Phase 1: Fade to overlay
         canvasGroup.alpha = 0f;
         yield return FadeCanvasGroup(canvasGroup, 0f, 1f, darkenDuration);
 
-        // Brief pause before text begins
         yield return new WaitForSecondsRealtime(initialPause);
 
-        // Phase 2: Show each line sequentially
+        // show each narrative line one at a time
         for (int i = 0; i < narrativeLines.Length; i++)
         {
             string line = narrativeLines[i];
             if (string.IsNullOrWhiteSpace(line)) continue;
 
-            // Set text and style for this line
             lineTMP.text = line;
 
             bool isFirst = (i == 0);
             bool isLast  = (i == narrativeLines.Length - 1);
 
-            // First line is larger and white; middle lines are subtler; last line is prominent
+            // style the text per line
             if (isFirst)
             {
+                // first line big and white for impact
                 lineTMP.fontSize  = firstLineFontSize;
                 lineTMP.color     = textColor;
                 lineTMP.fontStyle = FontStyles.Normal;
@@ -160,6 +140,7 @@ public class VictoryScreenUI : MonoBehaviour
             }
             else if (isLast)
             {
+                // last line prominent
                 lineTMP.fontSize  = lastLineFontSize;
                 lineTMP.color     = textColor;
                 lineTMP.fontStyle = FontStyles.Normal;
@@ -167,16 +148,17 @@ public class VictoryScreenUI : MonoBehaviour
             }
             else
             {
+                // middle lines softer and italic
                 lineTMP.fontSize  = fontSize;
                 lineTMP.color     = subtleTextColor;
                 lineTMP.fontStyle = FontStyles.Italic;
                 lineTMP.characterSpacing = letterSpacing;
             }
 
-            // Fade in
+            // fade the line in
             yield return FadeCanvasGroup(textGroup, 0f, 1f, lineFadeIn);
 
-            // Hold — use per-line override if available, otherwise default
+            // determines how long to hold line on screen
             float hold = lineHold;
             if (holdOverrides != null && i < holdOverrides.Length && holdOverrides[i] > 0f)
                 hold = holdOverrides[i];
@@ -184,7 +166,7 @@ public class VictoryScreenUI : MonoBehaviour
 
             yield return new WaitForSecondsRealtime(hold);
 
-            // Don't fade out the last line — leave it on screen with the buttons
+            // fade out everything except the last line
             if (!isLast)
             {
                 yield return FadeCanvasGroup(textGroup, 1f, 0f, lineFadeOut);
@@ -192,10 +174,10 @@ public class VictoryScreenUI : MonoBehaviour
             }
         }
 
-        // Phase 3: Buttons appear (text stays)
+        // bring in the buttons below the final line
         yield return FadeCanvasGroup(buttonsGroup, 0f, 1f, buttonsFadeIn);
 
-        // Enable interaction
+        // pause and show cursor so the player can choose
         Time.timeScale = 0f;
         Cursor.visible = true;
         Cursor.lockState = CursorLockMode.None;
@@ -205,6 +187,7 @@ public class VictoryScreenUI : MonoBehaviour
 
     IEnumerator FadeAudio()
     {
+        // lower the global volume over the darken duration
         float startVol = AudioListener.volume;
         float t = 0f;
         while (t < darkenDuration)
@@ -215,10 +198,9 @@ public class VictoryScreenUI : MonoBehaviour
         }
     }
 
-    // ── Button callbacks ───────────────────────────────────────────────────────
-
     void OnRetryClicked()
     {
+        // restore defaults and reload the gameplay scene
         Time.timeScale = 1f;
         AudioListener.volume = 1f;
         Cursor.visible = false;
@@ -235,6 +217,7 @@ public class VictoryScreenUI : MonoBehaviour
 
     void OnTitleClicked()
     {
+        // go back to the title screen
         Time.timeScale = 1f;
         AudioListener.volume = 1f;
         isShowing = false;
@@ -243,31 +226,32 @@ public class VictoryScreenUI : MonoBehaviour
         if (GameManager.Instance != null)
             GameManager.Instance.SetState(GameState.MainMenu);
 
-        SceneManager.LoadScene(0); // intro scene
+        // scene 0 is the intro/title
+        SceneManager.LoadScene(0);
     }
-
-    // ── Player locking ─────────────────────────────────────────────────────────
 
     void LockPlayer(bool locked)
     {
+        // try the game manager first to find the whale
         GameObject whale = GameManager.Instance != null ? GameManager.Instance.playerWhale : null;
         if (whale == null)
         {
+            // fallback to scan the scene for the whale movement component
             var mov = FindFirstObjectByType<WhaleMovement>();
             if (mov != null) whale = mov.gameObject;
         }
         if (whale == null) return;
 
+        // lock/unlock movement and input
         var movement = whale.GetComponent<WhaleMovement>();
         if (movement != null) movement.movementLocked = locked;
         var input = whale.GetComponent<WhaleInput>();
         if (input != null) input.enabled = !locked;
     }
 
-    // ── Animation ──────────────────────────────────────────────────────────────
-
     IEnumerator FadeCanvasGroup(CanvasGroup cg, float from, float to, float dur)
     {
+        // ease out for fading in, ease in for fading out
         float t = 0f;
         while (t < dur)
         {
@@ -282,17 +266,16 @@ public class VictoryScreenUI : MonoBehaviour
     static float EaseOutCubic(float x) => 1f - Mathf.Pow(1f - x, 3f);
     static float EaseInCubic(float x)  => x * x * x;
 
-    // ── Input handling ─────────────────────────────────────────────────────────
-
     void Update()
     {
         if (!isShowing) return;
 
-        // Wait until the buttons are actually visible
+        // don't accept input until the buttons are visible
         if (buttonsGroup == null || buttonsGroup.alpha < 0.5f) return;
 
         if (Keyboard.current == null) return;
 
+        // R to retry, T for title screen
         if (Keyboard.current.rKey.wasPressedThisFrame)
         {
             OnRetryClicked();
@@ -303,10 +286,9 @@ public class VictoryScreenUI : MonoBehaviour
         }
     }
 
-    // ── UI construction ────────────────────────────────────────────────────────
-
     void BuildUI()
     {
+        // create root canvas that gets destroyed on scene load
         var canvasGO = new GameObject("_VictoryCanvas", typeof(RectTransform));
 
         canvas = canvasGO.AddComponent<Canvas>();
@@ -320,12 +302,13 @@ public class VictoryScreenUI : MonoBehaviour
 
         canvasGO.AddComponent<GraphicRaycaster>();
 
+        // start fully transparent and non-interactable
         canvasGroup = canvasGO.AddComponent<CanvasGroup>();
         canvasGroup.alpha          = 0f;
         canvasGroup.interactable   = false;
         canvasGroup.blocksRaycasts = false;
 
-        // ── Deep ocean overlay ──
+        // blue overlay
         var overlayGO = new GameObject("Overlay");
         overlayGO.transform.SetParent(canvasGO.transform, false);
         overlayImage = overlayGO.AddComponent<Image>();
@@ -333,7 +316,7 @@ public class VictoryScreenUI : MonoBehaviour
         overlayImage.raycastTarget = false;
         StretchFull(overlayGO);
 
-        // ── Single centred text area ──
+        // one centred text area for all lines
         var textGO = new GameObject("TextContainer", typeof(RectTransform));
         textGO.transform.SetParent(canvasGO.transform, false);
 
@@ -346,6 +329,7 @@ public class VictoryScreenUI : MonoBehaviour
         tcRect.offsetMin = Vector2.zero;
         tcRect.offsetMax = Vector2.zero;
 
+        // the text element that gets reused for each line
         var lineGO = new GameObject("NarrativeText");
         lineGO.transform.SetParent(textGO.transform, false);
 
@@ -359,20 +343,21 @@ public class VictoryScreenUI : MonoBehaviour
         lineTMP.textWrappingMode   = TextWrappingModes.Normal;
         lineTMP.raycastTarget      = false;
 
-        // Drop shadow
+        // drop shadow for readability against dark background
         lineTMP.fontMaterial.EnableKeyword("UNDERLAY_ON");
         lineTMP.fontMaterial.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.35f));
         lineTMP.fontMaterial.SetFloat("_UnderlayOffsetX", 1f);
         lineTMP.fontMaterial.SetFloat("_UnderlayOffsetY", -1f);
         lineTMP.fontMaterial.SetFloat("_UnderlaySoftness", 0.4f);
 
+        // stretch text to fill container
         var lRect = lineGO.GetComponent<RectTransform>();
         lRect.anchorMin = Vector2.zero;
         lRect.anchorMax = Vector2.one;
         lRect.offsetMin = Vector2.zero;
         lRect.offsetMax = Vector2.zero;
 
-        // ── Buttons container (below the text) ──
+        // buttons container at the bottom of the screen
         var buttonsGO = new GameObject("Buttons", typeof(RectTransform));
         buttonsGO.transform.SetParent(canvasGO.transform, false);
 
@@ -385,6 +370,7 @@ public class VictoryScreenUI : MonoBehaviour
         buttonsRect.offsetMin = Vector2.zero;
         buttonsRect.offsetMax = Vector2.zero;
 
+        // stack the button prompts vertically
         var buttonsLayout = buttonsGO.AddComponent<VerticalLayoutGroup>();
         buttonsLayout.childAlignment         = TextAnchor.MiddleCenter;
         buttonsLayout.spacing                = 12f;
@@ -393,7 +379,7 @@ public class VictoryScreenUI : MonoBehaviour
         buttonsLayout.childForceExpandWidth  = true;
         buttonsLayout.childForceExpandHeight = false;
 
-        // Matching the loss screen button labels exactly
+        // retry and title prompts with a spacer
         CreateTextPrompt(buttonsGO.transform, "[R]  Retry Migration");
 
         var spacer = new GameObject("Spacer");
@@ -406,6 +392,7 @@ public class VictoryScreenUI : MonoBehaviour
 
     void CreateTextPrompt(Transform parent, string label)
     {
+        // text only button prompt
         var go = new GameObject("Prompt");
         go.transform.SetParent(parent, false);
 
@@ -425,6 +412,7 @@ public class VictoryScreenUI : MonoBehaviour
 
     void StretchFull(GameObject go)
     {
+        // stretch a rect transform to fill parent
         var rect = go.GetComponent<RectTransform>();
         if (rect == null) rect = go.AddComponent<RectTransform>();
         rect.anchorMin = Vector2.zero;
