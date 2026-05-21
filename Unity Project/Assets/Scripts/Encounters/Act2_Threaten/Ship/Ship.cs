@@ -13,6 +13,20 @@ public class Ship : MonoBehaviour
     public float minHearingDistance = 20f;
     public float maxVolume = 1f;
 
+    [Header("Info Popup")]
+    public bool showInfoPopup = true;
+    public string infoEncounterID = "cargo_ship";
+    public string infoDisplayName = "Cargo Ship";
+    [TextArea(2, 4)]
+    public string infoDescription = "A large cargo ship is passing through the migration route.";
+    [TextArea(3, 8)]
+    public string infoEducationalFact = "Large vessels add underwater noise that can mask whale calls, disrupt communication, and contribute to stress.";
+    [TextArea(2, 5)]
+    public string infoDataSource = "NOAA Fisheries: Understanding Sound in the Ocean; Marine Mammal Acoustics";
+
+    [Tooltip("Popup-only range. Does not change ship audio, pod disturbance, or baby separation ranges.")]
+    public float infoPopupRange = 260f;
+
     [Header("Pod Disturbance")]
     public bool affectsPodDisturbance = true;
 
@@ -37,6 +51,7 @@ public class Ship : MonoBehaviour
     public float podDisturbanceLevel = 0.6f;
 
     private bool podDisturbanceActive = false;
+    private bool infoPopupActive = false;
 
     private float timer = 0f;
     private AudioSource shipAudio;
@@ -99,11 +114,13 @@ public class Ship : MonoBehaviour
     void OnDisable()
     {
         ClearPodDisturbance();
+        ClearInfoPopup();
     }
 
     void OnDestroy()
     {
         ClearPodDisturbance();
+        ClearInfoPopup();
     }
 
     void ClearPodDisturbance()
@@ -147,15 +164,20 @@ public class Ship : MonoBehaviour
 
     void UpdatePodDisturbance()
     {
-        if (!affectsPodDisturbance)
-            return;
-
-        if (PodManager.Instance == null || playerWhale == null)
+        if (playerWhale == null)
             return;
 
         float distance = Vector3.Distance(transform.position, playerWhale.position);
 
         bool playerInShipRange = distance <= maxHearingDistance;
+        bool playerInPopupRange = distance <= Mathf.Max(maxHearingDistance, infoPopupRange);
+        UpdateInfoPopup(playerInPopupRange);
+
+        if (!affectsPodDisturbance)
+            return;
+
+        if (PodManager.Instance == null)
+            return;
 
         if (playerInShipRange && !podDisturbanceActive)
         {
@@ -167,6 +189,31 @@ public class Ship : MonoBehaviour
             PodManager.Instance.RemoveDisturbanceSource(this);
             podDisturbanceActive = false;
         }
+    }
+
+    void UpdateInfoPopup(bool playerInShipRange)
+    {
+        if (!showInfoPopup)
+            return;
+
+        if (playerInShipRange && !infoPopupActive)
+        {
+            EncounterInfoPopupEvents.Show(infoEncounterID, infoDisplayName, infoDescription, infoEducationalFact, infoDataSource, true);
+            infoPopupActive = true;
+        }
+        else if (!playerInShipRange && infoPopupActive)
+        {
+            ClearInfoPopup();
+        }
+    }
+
+    void ClearInfoPopup()
+    {
+        if (!infoPopupActive)
+            return;
+
+        EncounterInfoPopupEvents.Hide(infoEncounterID);
+        infoPopupActive = false;
     }
 
     void UpdateBabySeparation()

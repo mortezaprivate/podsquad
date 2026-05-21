@@ -38,7 +38,22 @@ public class TrappedWhaleEncounter : MonoBehaviour
     public float distressCallRange = 120f;
     public bool playerInDistressRange;
 
+    [Header("Info Popup")]
+    public bool showInfoPopup = true;
+    public string infoEncounterID = "trapped_whale";
+    public string infoDisplayName = "Trapped Whale";
+    [TextArea(2, 4)]
+    public string infoDescription = "A whale is trapped in netting and calling for help.";
+    [TextArea(3, 8)]
+    public string infoEducationalFact = "Entangled whales can carry gear for days to years, interfering with swimming, feeding, breathing, and safe migration.";
+    [TextArea(2, 5)]
+    public string infoDataSource = "NOAA Fisheries: Large Whale Entanglement Response";
+
+    [Tooltip("Popup-only range. Does not change distress-call priority or rescue interaction ranges.")]
+    public float infoPopupRange = 170f;
+
     private bool priorityEventActive;
+    private bool infoPopupActive;
 
     private NPCWhaleWildMovement wildMovement;
     private NPCWhaleFollower follower;
@@ -191,6 +206,8 @@ public class TrappedWhaleEncounter : MonoBehaviour
             });
         }
 
+        HideInfoPopup();
+
         if (helpCallRoutine != null)
             StopCoroutine(helpCallRoutine);
 
@@ -227,6 +244,12 @@ public class TrappedWhaleEncounter : MonoBehaviour
         float distanceToPlayer = Vector3.Distance(transform.position, playerWhale.position);
         playerInDistressRange = distanceToPlayer <= distressCallRange;
 
+        bool playerInPopupRange = distanceToPlayer <= Mathf.Max(distressCallRange, infoPopupRange);
+        if (playerInPopupRange)
+            ShowInfoPopup();
+        else
+            HideInfoPopup();
+
         if (playerInDistressRange && !priorityEventActive)
         {
             priorityEventActive = true;
@@ -247,5 +270,33 @@ public class TrappedWhaleEncounter : MonoBehaviour
                 trappedWhale = this
             });
         }
+    }
+
+    void OnDisable()
+    {
+        HideInfoPopup();
+    }
+
+    void OnDestroy()
+    {
+        HideInfoPopup();
+    }
+
+    void ShowInfoPopup()
+    {
+        if (!showInfoPopup || infoPopupActive)
+            return;
+
+        EncounterInfoPopupEvents.Show(infoEncounterID, infoDisplayName, infoDescription, infoEducationalFact, infoDataSource, true);
+        infoPopupActive = true;
+    }
+
+    void HideInfoPopup()
+    {
+        if (!infoPopupActive)
+            return;
+
+        EncounterInfoPopupEvents.Hide(infoEncounterID);
+        infoPopupActive = false;
     }
 }
