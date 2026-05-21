@@ -85,6 +85,8 @@ def get_plastic_data():
                 "type": plastic.get("Type") or "",
                 "polymer_type": plastic.get("PolymerType") or ""
             })
+    
+    print(f"Number of plastics: {len(items)}. Example: {items[0]}")
 
     return jsonify({"items": items, "count": len(items)})
 
@@ -119,8 +121,9 @@ def get_ocean_conditions():
         "pressure": latest_data['press']
     }
 
+    print(result)
+
     return jsonify(result)
-    
 
 if __name__ == "__main__":
     app.run(debug=False)
