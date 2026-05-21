@@ -125,6 +125,8 @@ These third-party asset folders are present in `Unity Project/Assets/`:
 | Wooden Pallets | `Assets/Prefabs/Plastics/pallet` | https://www.cgtrader.com/free-3d-models/industrial/industrial-part/free-wooden-pallets-one-full-and-two-broken |
 | Fishes, Tutles, and Coral | `Assets/Prefabs/Fish` and `Assets/Prefabs/Environment`  | https://rkuhlf-assets.itch.io/aquatic-animal-models |
 | Oil Rig | `Assets/Prefabs/OilRig`  | https://www.cgtrader.com/free-3d-models/industrial/industrial-machine/drilling-rig-unit |
+| Cargo Ship | `Assets/Prefabs`  | https://www.cgtrader.com/free-3d-models/watercraft/other/boats-db796996-1477-4b6e-848a-11a92d688845 |
+| Fishing Boat | `Assets/Prefabs`  | https://assetstore.unity.com/packages/3d/vehicles/sea/boats-polypack-189866 |
 
 All third-party assets listed above are have royalty free licences allowed to be used in this project with assets from the official Unity Asset Store following the Standard Unity Asset Store EULA. 
 
