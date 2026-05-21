@@ -54,8 +54,6 @@ public class WhaleHealth : MonoBehaviour
         // Record time when damage was taken
         lastDamageTime = Time.time;
 
-        ShowFirstDamagePopup();
-
         currentHealth -= damage;
 
         // Prevent health from dropping below 0
@@ -124,6 +122,8 @@ public class WhaleHealth : MonoBehaviour
                 {
                     screenFlash.Pulse(1f);
                 }
+
+                ShowFirstDamagePopup();
 
                 // Play audio
                 TryPlayPlasticHitClip();
