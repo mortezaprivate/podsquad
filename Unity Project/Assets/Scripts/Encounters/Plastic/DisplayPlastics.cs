@@ -77,7 +77,6 @@ public class DisplayPlastics : MonoBehaviour
         if (regionManager != null && regionManager.CurrentIndex >= 0)
             regionIndex = regionManager.CurrentIndex + 1;
 
-        FetchCurrentRegionPlastics();
     }
 
     void HandleRegionChanged(RegionDefinition region)
