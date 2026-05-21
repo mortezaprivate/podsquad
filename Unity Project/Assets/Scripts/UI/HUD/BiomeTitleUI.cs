@@ -1,56 +1,37 @@
+/* shows a biome title card when the player enters a new region */
 using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>
-/// Peak-style biome title card. Subscribes to RegionManager.OnRegionChanged
-/// and displays the region's displayName as large, centred white text that
-/// fades in, holds, then fades out.
-///
-/// Scene Setup:
-///   Attach this to any persistent GameObject (e.g. GameManager).
-///   No Canvas or TextMeshPro setup needed — everything is created at runtime.
-/// </summary>
 public class BiomeTitleUI : MonoBehaviour
 {
     [Header("Animation Timing")]
-    [Tooltip("Seconds to fade the title in.")]
     public float fadeInDuration  = 0.8f;
-
-    [Tooltip("Seconds the title stays fully visible.")]
     public float holdDuration    = 2.5f;
-
-    [Tooltip("Seconds to fade the title out.")]
     public float fadeOutDuration = 1.2f;
 
     [Header("Appearance")]
-    [Tooltip("Font size for the zone name.")]
     public float titleFontSize = 96f;
-
-    [Tooltip("Letter spacing for the title (em units × 100). Adds the wide, cinematic feel.")]
     public float titleLetterSpacing = 18f;
-
-    [Tooltip("Title text color.")]
     public Color titleColor = Color.white;
 
-    // ── Private ────────────────────────────────────────────────────────────────
-
+    // references built on run
     Canvas       canvas;
     CanvasGroup  canvasGroup;
     TextMeshProUGUI titleTMP;
     Coroutine    activeRoutine;
 
-    // ── Lifecycle ──────────────────────────────────────────────────────────────
-
     void Awake()
     {
         BuildUI();
+        // start transparent so nothing shows until a region changes
         canvasGroup.alpha = 0f;
     }
 
     void OnEnable()
     {
+        // listen for region changes so we can pop a title card
         RegionManager.OnRegionChanged += OnRegionChanged;
         Debug.Log("[BiomeTitleUI] Subscribed to RegionManager.OnRegionChanged");
     }
@@ -60,30 +41,24 @@ public class BiomeTitleUI : MonoBehaviour
         RegionManager.OnRegionChanged -= OnRegionChanged;
     }
 
-    // ── Event handler ──────────────────────────────────────────────────────────
-
     void OnRegionChanged(RegionDefinition region)
     {
         Debug.Log($"[BiomeTitleUI] OnRegionChanged fired! region={(region != null ? region.displayName : "NULL")}");
         if (region == null) return;
 
-        // Don't show biome titles during intro/menu — only during gameplay
+        // skip showing titles if not playing
         if (GameManager.Instance != null && GameManager.Instance.state != GameState.Playing)
             return;
 
         ShowTitle(region.displayName);
     }
 
-    // ── Public API ─────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Show a title card. Can be called directly for testing/cutscenes.
-    /// If a card is already showing it will be interrupted and replaced.
-    /// </summary>
+    // start title card
     public void ShowTitle(string text)
     {
         if (string.IsNullOrEmpty(text)) return;
 
+        // if a card is playing, kill and start fresh
         if (activeRoutine != null)
             StopCoroutine(activeRoutine);
 
@@ -91,11 +66,9 @@ public class BiomeTitleUI : MonoBehaviour
         activeRoutine = StartCoroutine(AnimateCard());
     }
 
-    // ── Animation ──────────────────────────────────────────────────────────────
-
     IEnumerator AnimateCard()
     {
-        // Fade in (ease-out: fast start, slow finish)
+        // fade in with curve
         float t = 0f;
         while (t < fadeInDuration)
         {
@@ -106,10 +79,10 @@ public class BiomeTitleUI : MonoBehaviour
         }
         canvasGroup.alpha = 1f;
 
-        // Hold
+        // hold the title on screen for a moment
         yield return new WaitForSeconds(holdDuration);
 
-        // Fade out (ease-in: slow start, fast finish)
+        // fade out 
         t = 0f;
         while (t < fadeOutDuration)
         {
@@ -122,22 +95,19 @@ public class BiomeTitleUI : MonoBehaviour
         activeRoutine = null;
     }
 
-    // ── Easing helpers ─────────────────────────────────────────────────────────
-
     static float EaseOutCubic(float x) => 1f - Mathf.Pow(1f - x, 3f);
     static float EaseInCubic(float x)  => x * x * x;
 
-    // ── UI construction ────────────────────────────────────────────────────────
-
+    // builds UI on run
     void BuildUI()
     {
-        // ── Canvas ──
+        // create an overlay canvas for the title
         var canvasGO = new GameObject("_BiomeTitleCanvas");
         canvasGO.transform.SetParent(transform, false);
 
         canvas = canvasGO.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 200;   // above most HUD elements
+        canvas.sortingOrder = 200;   // sit above most HUD stuff
 
         var scaler = canvasGO.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -150,7 +120,6 @@ public class BiomeTitleUI : MonoBehaviour
         canvasGroup.interactable   = false;
         canvasGroup.blocksRaycasts = false;
 
-        // ── Title text ──
         var titleGO = new GameObject("TitleText");
         titleGO.transform.SetParent(canvasGO.transform, false);
 
@@ -163,14 +132,12 @@ public class BiomeTitleUI : MonoBehaviour
         titleTMP.characterSpacing = titleLetterSpacing;
         titleTMP.textWrappingMode = TextWrappingModes.NoWrap;
 
-        // Optional: add a subtle drop shadow for readability over any backdrop
         titleTMP.fontMaterial.EnableKeyword("UNDERLAY_ON");
         titleTMP.fontMaterial.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.35f));
         titleTMP.fontMaterial.SetFloat("_UnderlayOffsetX", 1f);
         titleTMP.fontMaterial.SetFloat("_UnderlayOffsetY", -1f);
         titleTMP.fontMaterial.SetFloat("_UnderlaySoftness", 0.3f);
-
-        // Stretch to fill the canvas and centre vertically
+        
         var rect = titleGO.GetComponent<RectTransform>();
         rect.anchorMin = new Vector2(0f, 0f);
         rect.anchorMax = new Vector2(1f, 1f);

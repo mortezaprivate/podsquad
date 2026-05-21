@@ -1,3 +1,4 @@
+/* manages underwater fog and camera settings based on how deep the whale is */
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,9 +11,7 @@ public class UnderwaterDepth : MonoBehaviour
     [SerializeField] private Transform whale;
 
     [Header("View Distance")]
-    [Tooltip("Camera far clip while above water. Objects beyond this distance are not rendered.")]
     [SerializeField] private float surfaceFarClip = 900f;
-    [Tooltip("Camera far clip while underwater. Keep this near the distance where underwater fog becomes opaque.")]
     [SerializeField] private float underwaterFarClip = 420f;
 
     [Header("Surface Fog")]
@@ -24,7 +23,6 @@ public class UnderwaterDepth : MonoBehaviour
     [SerializeField] private Color deepFogColor = new Color(0.01f, 0.02f, 0.04f, 1f);
     [SerializeField] private float shallowFogDensity = 0.012f;
     [SerializeField] private float deepFogDensity = 0.022f;
-    [Tooltip("Should match OceanSeabed.depthEnd (absolute value) so fog grades all the way to the deepest point")]
     [SerializeField] private float maxDepth = 220f;
 
     [Header("Post Processing Volume")]
@@ -37,6 +35,7 @@ public class UnderwaterDepth : MonoBehaviour
     private Transform cam;
     private Camera mainCam;
     private bool isUnderwater;
+    // stash the original camera settings so we can restore them when surfacing
     private CameraClearFlags originalClearFlags;
     private Color originalBackgroundColor;
     private Color originalFogColor;
@@ -46,24 +45,21 @@ public class UnderwaterDepth : MonoBehaviour
     {
         mainCam = Camera.main;
         cam = mainCam.transform;
+
+        // save the defaults
         originalClearFlags = mainCam.clearFlags;
         originalBackgroundColor = mainCam.backgroundColor;
         originalFogColor = RenderSettings.fogColor;
         originalFarClip = mainCam.farClipPlane;
 
-        // Enable surface fog on start
+        // start surface fog
         RenderSettings.fog = true;
         RenderSettings.fogColor = surfaceFogColor;
         RenderSettings.fogDensity = surfaceFogDensity;
         mainCam.farClipPlane = surfaceFarClip;
     }
 
-    // ── Public bridge for EnvironmentVisuals ──────────────────────────────────
-    /// <summary>
-    /// Called by EnvironmentVisuals to push new fog colours during environment
-    /// transitions. The existing Update() loop will pick up the new values on
-    /// the next frame automatically.
-    /// </summary>
+    // lets EnvironmentVisuals push fog colors during region transitions
     public void SetFogColors(Color shallow, Color deep, Color surface)
     {
         SetFogSettings(shallow, deep, surface, surfaceFogDensity, shallowFogDensity, deepFogDensity);
@@ -85,8 +81,7 @@ public class UnderwaterDepth : MonoBehaviour
         shallowFogDensity = shallowDensity;
         deepFogDensity = deepDensity;
 
-        // If we're currently above water, apply the surface colour immediately
-        // so the change isn't deferred until the next Update.
+        // if above water, apply the surface fog immediately
         if (!isUnderwater)
         {
             RenderSettings.fogColor = surfaceFogColor;
@@ -94,6 +89,7 @@ public class UnderwaterDepth : MonoBehaviour
         }
     }
 
+    // change how far you can see underwater
     public void SetUnderwaterViewDistance(float farClip)
     {
         underwaterFarClip = farClip;
@@ -106,11 +102,12 @@ public class UnderwaterDepth : MonoBehaviour
     {
         if (cam == null) return;
 
-        // Use whale position for depth if assigned, otherwise fall back to camera
+        // use the whale's depth if available, otherwise fall back to the camera
         Transform depthTarget = whale != null ? whale : cam;
 
         bool shouldBeUnderwater = cam.position.y < waterLevel;
 
+        // detect the transition between above and below water
         if (shouldBeUnderwater != isUnderwater)
         {
             isUnderwater = shouldBeUnderwater;
@@ -137,17 +134,20 @@ public class UnderwaterDepth : MonoBehaviour
 
         if (isUnderwater)
         {
+            // blend fog color and density based on how deep
             float depth = Mathf.Clamp01((waterLevel - depthTarget.position.y) / maxDepth);
             Color fogColor = Color.Lerp(shallowFogColor, deepFogColor, depth);
             float fogDensity = Mathf.Lerp(shallowFogDensity, deepFogDensity, depth);
             RenderSettings.fogColor = fogColor;
             RenderSettings.fogDensity = fogDensity;
+            // match the camera background to fog
             mainCam.backgroundColor = fogColor;
         }
     }
 
     private void OnDestroy()
     {
+        // put the far clip back to what it was before
         if (mainCam != null)
             mainCam.farClipPlane = originalFarClip;
     }

@@ -1,20 +1,15 @@
-
+/* converts distortion level into ripple parameters  (radius, wobble, and fragmentation) */
 using UnityEngine;
 
-/// <summary>
-/// Translates the current GameState distortion level into ripple behaviour.
-/// GameStateManager owns the actual environment values.
-/// WhaleRippleController just provides visual/ripple parameters for other scripts.
-/// </summary>
 public class WhaleRippleController : MonoBehaviour
 {
     public static WhaleRippleController Instance { get; private set; }
 
     [Header("Preview Only")]
-    [Tooltip("Live distortion value read from GameStateManager. Do not edit here.")]
     [Range(0f, 1f)]
     [SerializeField] private float previewDistortionLevel;
 
+    // reads the distortion level from game state
     public float DistortionLevel
     {
         get
@@ -28,9 +23,7 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
-    // ── Derived ripple parameters ──────────────────────────────────────────
-
-    // How far the ring expands before fading (world units)
+    // how far the ripple ring expands before fading out
     public float RippleMaxRadius
     {
         get
@@ -39,8 +32,7 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
-    // Perlin noise offset applied to each ring vertex.
-    // 0 = perfectly smooth ring; 1 = maximum squiggle/distortion.
+    // noise offset on ring vertices
     public float DistortionStrength
     {
         get
@@ -49,8 +41,7 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
-    // Proportion of the ring arc hidden as gaps.
-    // 0 = full circle; 1 = almost fully broken.
+    // how much of the ring arc gets chopped into gaps
     public float Fragmentation
     {
         get
@@ -59,7 +50,7 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
-    // Seconds for a single ripple ring to finish expanding.
+    // how long a single ripple takes to expand
     public float RippleDuration
     {
         get
@@ -68,10 +59,9 @@ public class WhaleRippleController : MonoBehaviour
         }
     }
 
-    // ── Lifecycle ──────────────────────────────────────────────────────────
-
     private void Awake()
     {
+        // singleton setup as only one ripple controller should exist
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -83,8 +73,7 @@ public class WhaleRippleController : MonoBehaviour
 
     private void Update()
     {
-        // Lets you see the live value in the Inspector during Play Mode.
+        // mirror live distortion value into the inspector to see
         previewDistortionLevel = DistortionLevel;
     }
 }
-

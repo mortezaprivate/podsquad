@@ -1,24 +1,14 @@
+/* controls overlay you toggle with tab — also shows a persistent "Tab — Controls" hint during gameplay */
 using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>
-/// Controls overlay toggled via Tab. A persistent "Tab — Controls" hint
-/// is always visible on the left side during gameplay.
-///
-/// Scene Setup:
-///   Attach to GameManager. No Canvas or prefab setup needed.
-/// </summary>
 public class IntroOverlayUI : MonoBehaviour
 {
     [Header("Timing")]
-
-    [Tooltip("Seconds to fade in.")]
     public float fadeInDuration = 0.15f;
-
-    [Tooltip("Seconds to fade out.")]
     public float fadeOutDuration = 0.1f;
 
     [Header("Toggle")]
@@ -37,21 +27,17 @@ public class IntroOverlayUI : MonoBehaviour
     public Color dashColor        = new Color(1f, 1f, 1f, 0.45f);
     public Color actionColor      = new Color(1f, 1f, 1f, 0.7f);
 
-    // ── Private ────────────────────────────────────────────────────────────────
-
     Canvas      canvas;
     CanvasGroup canvasGroup;
 
     GameObject  controlsPanelGO;
 
-    // Permanent small hint always visible during gameplay
+    // persistent tab for control hint text
     GameObject     persistentHintGO;
     CanvasGroup    persistentHintCG;
 
     bool isVisible = false;
     Coroutine fadeRoutine;
-
-    // ── Lifecycle ──────────────────────────────────────────────────────────────
 
     void Start()
     {
@@ -59,7 +45,7 @@ public class IntroOverlayUI : MonoBehaviour
         canvasGroup.alpha = 0f;
         isVisible = false;
 
-        // Persistent hint starts hidden, fades in with gameplay
+        // keep the persistent hint invisible until gameplay starts
         if (persistentHintCG != null) persistentHintCG.alpha = 0f;
 
         StartCoroutine(WaitForGameplayThenShowPersistentHint());
@@ -69,7 +55,7 @@ public class IntroOverlayUI : MonoBehaviour
     {
         if (Keyboard.current == null) return;
 
-        // Only allow toggle during gameplay
+        // only let the player toggle controls during actual gameplay
         if (GameManager.Instance != null && GameManager.Instance.state != GameState.Playing)
             return;
 
@@ -82,9 +68,7 @@ public class IntroOverlayUI : MonoBehaviour
         }
     }
 
-    // ── Show / Hide ────────────────────────────────────────────────────────────
-
-    /// <summary>Show the full controls panel.</summary>
+    // opens the full controls panel
     public void ShowControls()
     {
         if (isVisible) return;
@@ -92,7 +76,7 @@ public class IntroOverlayUI : MonoBehaviour
 
         if (controlsPanelGO != null) controlsPanelGO.SetActive(true);
 
-        // Dim persistent hint while full panel is open
+        // dim persistent hint while big panel is open
         if (persistentHintCG != null) persistentHintCG.alpha = 0.15f;
 
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
@@ -104,26 +88,24 @@ public class IntroOverlayUI : MonoBehaviour
         if (!isVisible) return;
         isVisible = false;
 
-        // Restore persistent hint visibility
+        // bring the persistent hint back when closing the panel
         if (persistentHintCG != null) persistentHintCG.alpha = 0.35f;
 
         if (fadeRoutine != null) StopCoroutine(fadeRoutine);
         fadeRoutine = StartCoroutine(FadeTo(0f, fadeOutDuration));
     }
 
-    // ── Animation ──────────────────────────────────────────────────────────────
-
+    // waits for gameplay to begin, then fades in the persistent hint
     IEnumerator WaitForGameplayThenShowPersistentHint()
     {
-        // Wait until gameplay has started
         while (GameManager.Instance == null || GameManager.Instance.state != GameState.Playing)
             yield return null;
 
-        // Fade in the persistent hint once gameplay begins
         if (persistentHintCG != null)
             StartCoroutine(FadeCanvasGroup(persistentHintCG, 0f, 0.35f, 1f));
     }
 
+    // lerps the overlay alpha to the target value
     IEnumerator FadeTo(float targetAlpha, float duration)
     {
         float startAlpha = canvasGroup.alpha;
@@ -138,6 +120,7 @@ public class IntroOverlayUI : MonoBehaviour
         canvasGroup.alpha = targetAlpha;
     }
 
+    // canvas group fade
     IEnumerator FadeCanvasGroup(CanvasGroup cg, float from, float to, float duration)
     {
         float t = 0f;
@@ -150,8 +133,7 @@ public class IntroOverlayUI : MonoBehaviour
         cg.alpha = to;
     }
 
-    // ── UI Construction ────────────────────────────────────────────────────────
-
+    // makes the UI hierarchy on run
     void BuildUI()
     {
         var canvasGO = new GameObject("_ControlsOverlayCanvas");
@@ -172,7 +154,7 @@ public class IntroOverlayUI : MonoBehaviour
         canvasGroup.interactable   = false;
         canvasGroup.blocksRaycasts = false;
 
-        // ── Full controls panel ──
+        // build the controls panel (anchored to left side of screen)
         controlsPanelGO = new GameObject("ControlsPanel");
         controlsPanelGO.transform.SetParent(canvasGO.transform, false);
 
@@ -191,7 +173,7 @@ public class IntroOverlayUI : MonoBehaviour
         panelLayout.childForceExpandWidth  = true;
         panelLayout.childForceExpandHeight = false;
 
-        // Control lines
+        // keybinds
         CreateControlLine(controlsPanelGO.transform, "WASD",  "Swim");
         CreateControlLine(controlsPanelGO.transform, "Mouse", "move cursor");
         CreateControlLine(controlsPanelGO.transform, "E",     "Call");
@@ -202,31 +184,31 @@ public class IntroOverlayUI : MonoBehaviour
         CreateControlLine(controlsPanelGO.transform, "M",     "Expand map");
 
 
-        // Spacer
+        // gap before the goal text
         var spacer = new GameObject("Spacer");
         spacer.transform.SetParent(controlsPanelGO.transform, false);
         spacer.AddComponent<RectTransform>();
         spacer.AddComponent<LayoutElement>().preferredHeight = 12f;
 
-        // Goal text
+        // motivational goal text at the bottom
         CreateSimpleTextLine(controlsPanelGO.transform, goalText,
             goalFontSize, goalColor, FontStyles.Italic, TextAlignmentOptions.Left);
 
-        controlsPanelGO.SetActive(false); // starts hidden
+        controlsPanelGO.SetActive(false); // hidden by default
 
-        // ── Persistent "Tab — Controls" hint (always visible during gameplay) ──
+        // build persistent hint on its own canvas
         BuildPersistentHint();
     }
 
     void BuildPersistentHint()
     {
-        // Separate canvas so the overlay's CanvasGroup (alpha 0) doesn't hide this
+        // separate canvas so the main overlay's alpha=0 doesn't hide this
         var hintCanvasGO = new GameObject("_PersistentTabHintCanvas");
         hintCanvasGO.transform.SetParent(transform, false);
 
         var hintCanvas = hintCanvasGO.AddComponent<Canvas>();
         hintCanvas.renderMode  = RenderMode.ScreenSpaceOverlay;
-        hintCanvas.sortingOrder = 189; // just below the controls overlay (190)
+        hintCanvas.sortingOrder = 189; // just below the controls overlay
 
         var scaler = hintCanvasGO.AddComponent<CanvasScaler>();
         scaler.uiScaleMode        = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -243,12 +225,13 @@ public class IntroOverlayUI : MonoBehaviour
         rect.anchoredPosition = new Vector2(20f, 210f);
         rect.sizeDelta = new Vector2(220f, 30f);
 
-        // Own CanvasGroup for independent fade control
+        // own canvas group for independent fade
         persistentHintCG = hintCanvasGO.AddComponent<CanvasGroup>();
         persistentHintCG.interactable   = false;
         persistentHintCG.blocksRaycasts = false;
-        persistentHintCG.alpha          = 0f; // faded in by WaitForGameplayThenShowPersistentHint
+        persistentHintCG.alpha          = 0f; // faded in later once gameplay starts
 
+        // build the rich text
         var tmp = persistentHintGO.AddComponent<TextMeshProUGUI>();
         string kHex = ColorUtility.ToHtmlStringRGBA(keyColor);
         string aHex = ColorUtility.ToHtmlStringRGBA(actionColor);
@@ -266,8 +249,7 @@ public class IntroOverlayUI : MonoBehaviour
         ApplyDropShadow(tmp);
     }
 
-    // ── Helpers ─────────────────────────────────────────────────────────────────
-
+    // creates a single key for action line in the controls panel
     void CreateControlLine(Transform parent, string key, string action)
     {
         var go = new GameObject("Control");
@@ -294,6 +276,7 @@ public class IntroOverlayUI : MonoBehaviour
         layoutElement.preferredHeight = controlsFontSize * 1.5f;
     }
 
+    // creates a styled text line (used for goal text)
     void CreateSimpleTextLine(Transform parent, string text, float fontSize, Color color,
                               FontStyles style, TextAlignmentOptions align)
     {
@@ -316,6 +299,7 @@ public class IntroOverlayUI : MonoBehaviour
         layoutElement.preferredHeight = fontSize * 1.5f;
     }
 
+    // add a shadow for readability
     void ApplyDropShadow(TextMeshProUGUI tmp)
     {
         tmp.fontMaterial.EnableKeyword("UNDERLAY_ON");
