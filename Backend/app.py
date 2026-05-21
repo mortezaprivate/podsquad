@@ -1,17 +1,14 @@
-import os
 import requests
 from supabase import create_client
-from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
-load_dotenv()
 
-url = os.environ.get("SUPABASE_URL")
-key = os.environ.get("SUPABASE_KEY")
+URL = "https://qkgukmbovskynftkgshj.supabase.co"
+KEY = "sb_publishable_8vsddGq4cJx5ub_IS0Bo0w_mdc99KII"
 
-supabase = create_client(url, key)
+supabase = create_client(URL, KEY)
 
 REGION_INFO = {
     'Region_1': {
