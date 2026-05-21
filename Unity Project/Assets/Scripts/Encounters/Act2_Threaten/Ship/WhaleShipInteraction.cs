@@ -7,6 +7,8 @@ public class WhaleShipInteraction : MonoBehaviour
     [Tooltip("Stops the reaction if no wave trigger has touched the whale for this long. Prevents stuck wiggle when a wave is destroyed before OnTriggerExit.")]
     public float waveContactGracePeriod = 0.35f;
 
+    private bool hasShownWaveDamagePopup = false;
+
     private WhaleReactionController reaction;
     private float lastWaveContactTime = float.NegativeInfinity;
     public float waveDamage = 1.5f;
@@ -67,10 +69,18 @@ public class WhaleShipInteraction : MonoBehaviour
     {
         lastWaveContactTime = Time.time;
         reaction?.StartContinuousReaction();
-        // warningUI?.ShowWarning("WARNING! Ship and its wave is damaging your health - swim away!"); // red flash to begin
-        NotificationPopupController.Instance.Show(
-            "The ship and its wave is hurting you - swim away!",
-            1f
-        );
+
+        if (!hasShownWaveDamagePopup)
+        {
+            hasShownWaveDamagePopup = true;
+
+            if (NotificationPopupController.Instance != null)
+            {
+                NotificationPopupController.Instance.Show(
+                    "The waves from the ship are hurting you! Swim away!",
+                    6f
+                );
+            }
+        }
     }
 }

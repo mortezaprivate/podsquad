@@ -177,14 +177,14 @@ public class IntroOverlayUI : MonoBehaviour
         controlsPanelGO.transform.SetParent(canvasGO.transform, false);
 
         var panelRect = controlsPanelGO.AddComponent<RectTransform>();
-        panelRect.anchorMin = new Vector2(1f, 0.5f);
-        panelRect.anchorMax = new Vector2(1f, 0.5f);
-        panelRect.pivot     = new Vector2(1f, 0.5f);
-        panelRect.anchoredPosition = new Vector2(-30f, -40f);
+        panelRect.anchorMin = new Vector2(0f, 0.5f);
+        panelRect.anchorMax = new Vector2(0f, 0.5f);
+        panelRect.pivot     = new Vector2(0f, 0.5f);
+        panelRect.anchoredPosition = new Vector2(32f, -40f);
         panelRect.sizeDelta = new Vector2(350f, 400f);
 
         var panelLayout = controlsPanelGO.AddComponent<VerticalLayoutGroup>();
-        panelLayout.childAlignment         = TextAnchor.MiddleRight;
+        panelLayout.childAlignment         = TextAnchor.MiddleLeft;
         panelLayout.spacing                = 6f;
         panelLayout.childControlWidth      = true;
         panelLayout.childControlHeight     = true;
@@ -210,7 +210,7 @@ public class IntroOverlayUI : MonoBehaviour
 
         // Goal text
         CreateSimpleTextLine(controlsPanelGO.transform, goalText,
-            goalFontSize, goalColor, FontStyles.Italic, TextAlignmentOptions.Right);
+            goalFontSize, goalColor, FontStyles.Italic, TextAlignmentOptions.Left);
 
         controlsPanelGO.SetActive(false); // starts hidden
 
@@ -240,7 +240,7 @@ public class IntroOverlayUI : MonoBehaviour
         rect.anchorMin = new Vector2(0f, 0.5f);
         rect.anchorMax = new Vector2(0f, 0.5f);
         rect.pivot     = new Vector2(0f, 0.5f);
-        rect.anchoredPosition = new Vector2(20f, 0f);
+        rect.anchoredPosition = new Vector2(20f, 210f);
         rect.sizeDelta = new Vector2(220f, 30f);
 
         // Own CanvasGroup for independent fade control
@@ -282,7 +282,7 @@ public class IntroOverlayUI : MonoBehaviour
                    $"<color=#{dshHex}>—</color>  " +
                    $"<color=#{actionHex}>{action}</color>";
         tmp.fontSize  = controlsFontSize;
-        tmp.alignment = TextAlignmentOptions.Right;
+        tmp.alignment = TextAlignmentOptions.Left;
         tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.richText = true;
         tmp.characterSpacing = 4f;

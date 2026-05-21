@@ -16,9 +16,15 @@ public class EncounterInfoPopupUI : MonoBehaviour
     public float expandDuration = 0.18f;
 
     [Header("Layout")]
-    public Vector2 collapsedSize = new Vector2(430f, 64f);
-    public Vector2 expandedSize = new Vector2(430f, 320f);
-    public Vector2 anchoredPosition = new Vector2(-48f, 62f);
+    public Vector2 collapsedSize = new Vector2(460f, 64f);
+    public Vector2 expandedSize = new Vector2(460f, 350f);
+    public Vector2 anchoredPosition = new Vector2(-48f, -100f);
+
+    [Tooltip("Caps expanded popup copy so event facts stay close to the Whale Watchers text length.")]
+    public int maxBodyCharacters = 340;
+
+    [Tooltip("Caps citation length before it is appended to the popup.")]
+    public int maxSourceCharacters = 80;
 
     [Header("Trigger Settings (Optional)")]
     [Tooltip("If true, this component will act as a trigger zone itself. Requires a Trigger Collider.")]
@@ -244,10 +250,13 @@ public class EncounterInfoPopupUI : MonoBehaviour
         if (!string.IsNullOrWhiteSpace(escapedDesc) && escapedDesc != escapedFact)
             text = escapedDesc + "\n\n" + escapedFact;
 
+        text = LimitText(text, maxBodyCharacters);
+
         if (!string.IsNullOrWhiteSpace(src))
         {
+            string sourceText = LimitText(EscapeRichText(src), maxSourceCharacters);
             text += "\n\n<size=16><color=#B6C5C9>Source: ";
-            text += EscapeRichText(src);
+            text += sourceText;
             text += "</color></size>";
         }
 
@@ -368,6 +377,21 @@ public class EncounterInfoPopupUI : MonoBehaviour
             .Replace(">", "&gt;");
     }
 
+    string LimitText(string value, int maxCharacters)
+    {
+        if (string.IsNullOrWhiteSpace(value) || maxCharacters <= 0 || value.Length <= maxCharacters)
+            return value;
+
+        int end = Mathf.Clamp(maxCharacters - 1, 0, value.Length);
+        while (end > 0 && !char.IsWhiteSpace(value[end - 1]))
+            end--;
+
+        if (end < maxCharacters * 0.65f)
+            end = Mathf.Clamp(maxCharacters - 1, 0, value.Length);
+
+        return value.Substring(0, end).TrimEnd() + "...";
+    }
+
     void BuildUI()
     {
         panelSprite = CreateRoundedSprite(48, 48, 7f, Color.white);
@@ -456,7 +480,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
         titleRect.anchorMin = new Vector2(0f, 0f);
         titleRect.anchorMax = new Vector2(1f, 1f);
         titleRect.offsetMin = new Vector2(56f, 0f);
-        titleRect.offsetMax = new Vector2(-138f, 0f);
+        titleRect.offsetMax = new Vector2(-148f, 0f);
         titleTMP = titleGO.AddComponent<TextMeshProUGUI>();
         titleTMP.fontSize = 25f;
         titleTMP.fontStyle = FontStyles.Bold;
@@ -490,7 +514,7 @@ public class EncounterInfoPopupUI : MonoBehaviour
         outerRect.anchorMax = new Vector2(1f, 0.5f);
         outerRect.pivot = new Vector2(1f, 0.5f);
         outerRect.anchoredPosition = new Vector2(-4f, 0f);
-        outerRect.sizeDelta = new Vector2(124f, 40f);
+        outerRect.sizeDelta = new Vector2(134f, 40f);
         var outerImage = keyOuter.AddComponent<Image>();
         outerImage.sprite = panelSprite;
         outerImage.type = Image.Type.Sliced;
@@ -571,8 +595,11 @@ public class EncounterInfoPopupUI : MonoBehaviour
         textRect.offsetMax = new Vector2(-22f, -20f);
 
         bodyTMP = textGO.AddComponent<TextMeshProUGUI>();
-        bodyTMP.fontSize = 20f;
-        bodyTMP.lineSpacing = 8f;
+        bodyTMP.fontSize = 18f;
+        bodyTMP.enableAutoSizing = true;
+        bodyTMP.fontSizeMin = 15f;
+        bodyTMP.fontSizeMax = 18f;
+        bodyTMP.lineSpacing = 5f;
         bodyTMP.color = new Color(0.89f, 0.96f, 0.98f, 1f);
         bodyTMP.alignment = TextAlignmentOptions.TopLeft;
         bodyTMP.textWrappingMode = TextWrappingModes.Normal;

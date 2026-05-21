@@ -5,8 +5,8 @@ using UnityEngine;
 public class BubblePathGuide : MonoBehaviour
 {
     [Header("Volume")]
-    public Vector3 volumeSize = new Vector3(12f, 4f, 28f);
-    public Vector3 localDirection = Vector3.forward;
+    public Vector3 volumeSize = new Vector3(12f, 180f, 28f);
+    public Vector3 localDirection = Vector3.back;
 
     [Header("Bubbles")]
     public Material bubbleMaterial;

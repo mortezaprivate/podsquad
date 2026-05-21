@@ -670,9 +670,9 @@ ParticleSystem:
     boxThickness: {x: 0, y: 0, z: 0}
     radiusThickness: 1
     donutRadius: 0.2
-    m_Position: {x: -0, y: -0, z: -14}
+    m_Position: {x: -0, y: -0, z: 14}
     m_Rotation: {x: 0, y: 0, z: 0}
-    m_Scale: {x: 12, y: 6.75, z: 28}
+    m_Scale: {x: 12, y: 180, z: 28}
     placementMode: 0
     m_MeshMaterialIndex: 0
     m_MeshNormalOffset: 0
@@ -1619,8 +1619,8 @@ ParticleSystem:
     z:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 22
-      minScalar: 18
+      scalar: -22
+      minScalar: -18
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -4909,8 +4909,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b6ba54c880224f70a65ce6295fecba3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BubblePathGuide
-  volumeSize: {x: 12, y: 6.75, z: 28}
-  localDirection: {x: 0, y: 0, z: 1}
+  volumeSize: {x: 12, y: 180, z: 28}
+  localDirection: {x: 0, y: 0, z: -1}
   bubbleMaterial: {fileID: 2100000, guid: c7e94270dc044435bb2a74732fee011f, type: 2}
   trailMaterial: {fileID: 2100000, guid: c6808fa1a421c40ceb2b75c12a740726, type: 2}
   bubbleRate: 22

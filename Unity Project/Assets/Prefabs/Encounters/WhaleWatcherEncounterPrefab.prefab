@@ -48,13 +48,16 @@ MonoBehaviour:
   playerWhale: {fileID: 0}
   swimmerDuration: 10
   boatLeaveDelay: 4
-  boatSpeed: 3.2
+  boatSpeed: 4.2
   boatHoverHeight: 0.3
-  boatSpawnDistance: 42
-  diagonalBoatSpawnDistance: 54
+  boatSpawnDistance: 46
+  boatSpawnForwardDistance: 90
+  diagonalBoatSpawnDistance: 64
+  diagonalBoatSpawnForwardDistance: 118
   boatFollowDuration: 12
-  boatFollowDistance: 28
-  diagonalBoatFollowDistance: 36
+  boatFollowDistance: 30
+  sideBoatFollowForwardDistance: 34
+  diagonalBoatFollowDistance: 48
   boatFollowLerp: 0.85
   boatFadeInDuration: 1.6
   oceanSpawnMargin: 18
@@ -65,7 +68,12 @@ MonoBehaviour:
   swimmerSinkSpeed: 1.2
   swimmerSpreadRadius: 3
   swimmerSpeedPenalty: 0.5
-  calfDiveTriggerDistance: 32
+  playerDiveTriggerDistance: 58
+  playerDiveDepth: 2.8
+  playerDiveDuration: 3.25
+  playerDiveCooldown: 6
+  playerDiveBlendSpeed: 2.2
+  calfDiveTriggerDistance: 58
   calfDiveDepth: 5
   calfDiveDuration: 4
   boatNoiseClip: {fileID: 8300000, guid: a93bd6ea3dbe967439410a5cf3f7d521, type: 3}
@@ -78,4 +86,4 @@ MonoBehaviour:
   watcherBoatNoiseLevel: 0.3
   affectsPodDisturbance: 1
   podDisturbanceLevel: 0.3
-  podDisturbanceRange: 70
+  podDisturbanceRange: 95

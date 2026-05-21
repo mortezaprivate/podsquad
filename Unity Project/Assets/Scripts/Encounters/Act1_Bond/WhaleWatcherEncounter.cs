@@ -8,10 +8,11 @@ using UnityEngine.Audio;
 /// Flow:
 ///   1. Two boats spawn on the ocean surface, one from the left and one ahead
 ///   2. Boats slowly follow the player for a short observation pass
-///   3. Swimmer presence applies speed reduction (disrupts resting)
+///   3. Close watcher vessels nudge the player/calf into a short disturbance dive
 ///   4. Swimmers drop into the water at staggered intervals
-///   5. Swimmers return to boats, boats motor away
-///   6. Fact card: calf pods dive more within 300m, swimmers cut resting 50%
+///   5. Swimmer presence applies speed reduction (disrupts resting)
+///   6. Swimmers return to boats, boats motor away
+///   7. Fact card: pods dive more within 300m, swimmers cut resting 50%
 ///
 /// This is a story beat — first introduction to human interaction.
 /// Not dangerous, but unsettling.
@@ -26,9 +27,15 @@ public class WhaleWatcherEncounter : BaseEncounterController
     public float boatSpeed = 1.2f;
     public float boatHoverHeight = 0.3f;
     public float boatSpawnDistance = 35f;
+    [Tooltip("How far ahead of the player the side watcher boat starts.")]
+    public float boatSpawnForwardDistance = 72f;
     public float diagonalBoatSpawnDistance = 46f;
+    [Tooltip("How far ahead of the player the diagonal watcher boat starts.")]
+    public float diagonalBoatSpawnForwardDistance = 96f;
     public float boatFollowDuration = 10f;
     public float boatFollowDistance = 20f;
+    [Tooltip("How far ahead of the player the side watcher boat tries to hold during observation.")]
+    public float sideBoatFollowForwardDistance = 24f;
     public float diagonalBoatFollowDistance = 30f;
     public float boatFollowLerp = 0.65f;
     public float boatFadeInDuration = 1.4f;
@@ -43,9 +50,24 @@ public class WhaleWatcherEncounter : BaseEncounterController
     public float swimmerSpreadRadius = 3f;
     public float swimmerSpeedPenalty = 0.5f;
 
-    [Header("Calf Response")]
+    [Header("Whale Response")]
+    [Tooltip("Watcher boat distance from the player that triggers a short disturbance dive.")]
+    public float playerDiveTriggerDistance = 52f;
+
+    [Tooltip("Temporary extra depth applied to the player whale while watcher boats are close.")]
+    public float playerDiveDepth = 2.8f;
+
+    [Tooltip("Seconds the player whale stays deeper before returning to normal control.")]
+    public float playerDiveDuration = 3.25f;
+
+    [Tooltip("Minimum seconds between player whale disturbance dives.")]
+    public float playerDiveCooldown = 6f;
+
+    [Tooltip("How quickly the player whale moves into and out of the disturbance dive.")]
+    public float playerDiveBlendSpeed = 2.2f;
+
     [Tooltip("Watcher boat distance from the player/calf that makes the calf dive.")]
-    public float calfDiveTriggerDistance = 32f;
+    public float calfDiveTriggerDistance = 52f;
 
     [Tooltip("Temporary extra depth applied to the calf while watcher boats are close.")]
     public float calfDiveDepth = 5f;
@@ -82,6 +104,10 @@ public class WhaleWatcherEncounter : BaseEncounterController
     int swimmersDropped;
     float dropTimer;
     bool calfDiveTriggered;
+    float playerDiveTimer;
+    float playerDiveCooldownTimer;
+    float currentPlayerDiveOffset;
+    float targetPlayerDiveOffset;
     BabyWhaleFollower calfWhale;
     Vector3 boatFollowForward = Vector3.forward;
     Vector3 boatFollowRight = Vector3.right;
@@ -116,6 +142,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
         CreateSharedMaterials();
         ResolveCalfWhale();
         calfDiveTriggered = false;
+        ResetPlayerDiveResponse();
         SpawnBoats();
         phase = WatcherPhase.BoatsFadingIn;
         timer = Mathf.Max(0f, boatFadeInDuration);
@@ -127,6 +154,8 @@ public class WhaleWatcherEncounter : BaseEncounterController
     {
         UpdateWatcherBoatNoise();
         UpdatePodDisturbance();
+        UpdateVesselDiveResponse();
+        UpdatePlayerDiveOffset();
 
         timer -= Time.deltaTime;
 
@@ -144,7 +173,6 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
             case WatcherPhase.BoatsFollowing:
                 FollowBoats();
-                UpdateCalfDiveResponse();
                 if (timer <= 0f)
                 {
                     phase = WatcherPhase.DroppingSwimmers;
@@ -158,7 +186,6 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
             case WatcherPhase.DroppingSwimmers:
                 FollowBoats();
-                UpdateCalfDiveResponse();
                 dropTimer -= Time.deltaTime;
                 if (dropTimer <= 0f && swimmersDropped < swimmerCount)
                 {
@@ -180,7 +207,6 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
             case WatcherPhase.SwimmersInWater:
                 FollowBoats();
-                UpdateCalfDiveResponse();
                 UpdateSwimmersSink();
                 AnimateSwimmers();
                 if (timer <= 0f)
@@ -194,7 +220,6 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
             case WatcherPhase.SwimmersReturning:
                 FollowBoats();
-                UpdateCalfDiveResponse();
                 RaiseSwimmers();
                 if (timer <= 0f)
                 {
@@ -231,6 +256,7 @@ public class WhaleWatcherEncounter : BaseEncounterController
 
         if (calfWhale != null)
             calfWhale.ClearDisturbanceDive();
+        ClearPlayerDiveResponse(true);
         DestroySwimmers();
         DestroyBoats();
         CleanupMaterials();
@@ -292,14 +318,14 @@ public class WhaleWatcherEncounter : BaseEncounterController
         CreateBoatAgent(
             "WatcherBoat_Side",
             playerPos,
-            (-right * boatSpawnDistance) + (-forward * 8f),
+            (-right * boatSpawnDistance) + (forward * boatSpawnForwardDistance),
             sideOffset: -boatFollowDistance,
-            forwardOffset: -8f);
+            forwardOffset: sideBoatFollowForwardDistance);
 
         CreateBoatAgent(
             "WatcherBoat_DiagonalAhead",
             playerPos,
-            (right * diagonalBoatSpawnDistance * 0.55f) + (forward * diagonalBoatSpawnDistance),
+            (right * diagonalBoatSpawnDistance * 0.55f) + (forward * diagonalBoatSpawnForwardDistance),
             sideOffset: boatFollowDistance * 0.85f,
             forwardOffset: diagonalBoatFollowDistance);
     }
@@ -501,6 +527,92 @@ public class WhaleWatcherEncounter : BaseEncounterController
         }
 
         calfWhale = FindAnyObjectByType<BabyWhaleFollower>();
+    }
+
+    void UpdateVesselDiveResponse()
+    {
+        if (phase == WatcherPhase.BoatLeaving || phase == WatcherPhase.Done)
+            return;
+
+        UpdatePlayerDiveResponse();
+        UpdateCalfDiveResponse();
+    }
+
+    void UpdatePlayerDiveResponse()
+    {
+        if (playerWhale == null)
+            return;
+
+        if (playerDiveCooldownTimer > 0f)
+            playerDiveCooldownTimer -= Time.deltaTime;
+
+        if (playerDiveCooldownTimer > 0f)
+            return;
+
+        float triggerDistanceSqr = playerDiveTriggerDistance * playerDiveTriggerDistance;
+        Vector3 playerPos = playerWhale.transform.position;
+
+        foreach (var agent in boats)
+        {
+            if (agent == null || agent.root == null)
+                continue;
+
+            if (HorizontalSqrDistance(agent.root.transform.position, playerPos) <= triggerDistanceSqr)
+            {
+                TriggerPlayerDiveResponse();
+                return;
+            }
+        }
+    }
+
+    void TriggerPlayerDiveResponse()
+    {
+        targetPlayerDiveOffset = -Mathf.Abs(playerDiveDepth);
+        playerDiveTimer = Mathf.Max(0f, playerDiveDuration);
+        playerDiveCooldownTimer = Mathf.Max(playerDiveCooldown, playerDiveDuration);
+        Debug.Log("[WhaleWatcher] Player whale is diving deeper in response to nearby watcher boats.");
+    }
+
+    void UpdatePlayerDiveOffset()
+    {
+        if (playerWhale == null)
+            return;
+
+        if (playerDiveTimer > 0f)
+        {
+            playerDiveTimer -= Time.deltaTime;
+        }
+        else
+        {
+            targetPlayerDiveOffset = 0f;
+        }
+
+        float previousOffset = currentPlayerDiveOffset;
+        currentPlayerDiveOffset = Mathf.Lerp(
+            currentPlayerDiveOffset,
+            targetPlayerDiveOffset,
+            playerDiveBlendSpeed * Time.deltaTime
+        );
+
+        float delta = currentPlayerDiveOffset - previousOffset;
+        if (Mathf.Abs(delta) > 0.0001f)
+            playerWhale.transform.position += Vector3.up * delta;
+    }
+
+    void ResetPlayerDiveResponse()
+    {
+        playerDiveTimer = 0f;
+        playerDiveCooldownTimer = 0f;
+        currentPlayerDiveOffset = 0f;
+        targetPlayerDiveOffset = 0f;
+    }
+
+    void ClearPlayerDiveResponse(bool restorePosition)
+    {
+        if (restorePosition && playerWhale != null && Mathf.Abs(currentPlayerDiveOffset) > 0.0001f)
+            playerWhale.transform.position += Vector3.up * -currentPlayerDiveOffset;
+
+        ResetPlayerDiveResponse();
     }
 
     void UpdateCalfDiveResponse()

@@ -1,17 +1,13 @@
-import os
 import requests
 from supabase import create_client
-from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
-load_dotenv()
+SUPABASE_URL = "https://qkgukmbovskynftkgshj.supabase.co"
+SUPABASE_KEY = "sb_publishable_8vsddGq4cJx5ub_IS0Bo0w_mdc99KII"
 
-url = os.environ.get("SUPABASE_URL")
-key = os.environ.get("SUPABASE_KEY")
-
-supabase = create_client(url, key)
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 REGION_INFO = {
     'Region_1': {
@@ -55,6 +51,7 @@ REGION_INFO = {
 @app.route('/getPlasticData', methods=['GET'])
 def get_plastic_data():
 
+    # Obtain region info
     region_number = request.args.get('region', default=1, type=int)
     region_data = REGION_INFO.get(f"Region_{region_number}")
 
@@ -74,36 +71,39 @@ def get_plastic_data():
     '"PlasticData"(Length, Colour, Type, PolymerType)').lt("StartLatitude", start_latitude).gt("EndLatitude", end_latitude).gt("StartLongitude", start_longitude).lt("EndLongitude", end_longitude).execute()
 
     items = []
-    for metadata in response.data or []:
-        plastic_data = metadata.get("PlasticData") or []
+    for data in response.data or []:
+        plastic_data = data.get("PlasticData") or []
+
+        # If data contains multiple plastics
         if isinstance(plastic_data, dict):
             plastic_data = [plastic_data]
 
-        for plastic in plastic_data:
+        # Append plastic data
+        for plastic in plastic_data or []:
             items.append({
-                "metadata_id": metadata.get("ID"),
+                "metadata_id": data.get("ID"),
                 "type": plastic.get("Type") or "",
-                "polymer_type": plastic.get("PolymerType") or "",
-                "length": plastic.get("Length") or 0,
-                "colour": plastic.get("Colour") or ""
+                "polymer_type": plastic.get("PolymerType") or ""
             })
 
     return jsonify({"items": items, "count": len(items)})
 
-@app.route('/getOceanConditions')
+@app.route('/getOceanConditions', methods=['GET'])
 def get_ocean_conditions():
+
+    # Obtain region info
     region_number = request.args.get('region', default=1, type=int)
     region_data = REGION_INFO.get(f"Region_{region_number}")
-    if region_data is None:
-        return jsonify({"error": f"Region_{region_number} does not exist"}), 400
 
     bom_url = region_data["wind"]
     print(f"Fetching ocean conditions for Region_{region_number}: {bom_url}")
 
+    # Used to send request to BOM
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     }
 
+    # Obtain data
     response = requests.get(bom_url, headers=headers)
     data = response.json()
 
@@ -123,4 +123,4 @@ def get_ocean_conditions():
     
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Audio;
 
 public class WhaleHealth : MonoBehaviour
 {
@@ -13,6 +14,12 @@ public class WhaleHealth : MonoBehaviour
     private float lastDamageTime = -100f;
     public Image healthBarUI;
     private float maxBarWidth;
+
+    public AudioClip[] hitWhaleClips;
+    public AudioClip[] plasticHitClips;
+    public AudioMixerGroup soundFXMixerGroup;
+
+    private bool hasShownFirstDamagePopup = false;
 
     private GameManager gameManager;
 
@@ -115,6 +122,11 @@ public class WhaleHealth : MonoBehaviour
                 {
                     screenFlash.Pulse(1f);
                 }
+
+                ShowFirstDamagePopup();
+
+                // Play audio
+                TryPlayPlasticHitClip();
             }
         }
     }
@@ -139,5 +151,46 @@ public class WhaleHealth : MonoBehaviour
             gameManager.SetState(GameState.GameOver);
             Debug.Log("Whale has died from sonar!");
         }
+    }
+
+    private void ShowFirstDamagePopup()
+    {
+        if (hasShownFirstDamagePopup)
+            return;
+
+        hasShownFirstDamagePopup = true;
+
+        if (NotificationPopupController.Instance != null)
+        {
+            NotificationPopupController.Instance.Show(
+                "You are hurt! Avoid rubbish, ships and other hazards to survive.",
+                3f
+            );
+        }
+    }
+
+    private void TryPlayPlasticHitClip()
+    {
+        if (plasticHitClips == null || plasticHitClips.Length == 0)
+            return;
+
+        if (SoundFXManager.instance == null)
+        {
+            Debug.LogWarning("No SoundFXManager instance found. Cannot play hit whale clip.");
+            return;
+        }
+
+        // play plastic sound
+        SoundFXManager.instance.PlayRandomSoundFXClipWithFade(plasticHitClips, transform, 0.7f, 0.05f, 0.2f, null, soundFXMixerGroup);
+
+        
+        // play whale hurt 30% chance by default
+        if (Random.value > 0.4f)
+            return;
+
+        if (hitWhaleClips == null || hitWhaleClips.Length == 0)
+            return;
+
+        SoundFXManager.instance.PlayWhaleCall(hitWhaleClips, transform, 0.8f, 0f, 0.15f);
     }
 }

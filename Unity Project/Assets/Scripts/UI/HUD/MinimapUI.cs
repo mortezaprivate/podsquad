@@ -89,6 +89,7 @@ public class MinimapUI : MonoBehaviour
 
     TMPro.TextMeshProUGUI[] regionLabels;
     RectTransform[] regionLabelRTs;
+    Canvas[] regionLabelCanvases;
 
     [Header("Panel Lock-to-Region")]
     [Tooltip("Resize the minimap panel so its aspect ratio matches one region tile. " +
@@ -747,6 +748,7 @@ public class MinimapUI : MonoBehaviour
         int count = Mathf.Max(1, totalRegions);
         regionLabels = new TMPro.TextMeshProUGUI[count];
         regionLabelRTs = new RectTransform[count];
+        regionLabelCanvases = new Canvas[count];
 
         for (int i = 0; i < count; i++)
         {
@@ -760,6 +762,9 @@ public class MinimapUI : MonoBehaviour
             var bg = go.AddComponent<UnityEngine.UI.Image>();
             bg.color = regionLabelBgColor;
             bg.raycastTarget = false;
+
+            var labelCanvas = go.AddComponent<Canvas>();
+            labelCanvas.overrideSorting = false;
 
             var textGO = new GameObject("Text", typeof(RectTransform));
             textGO.transform.SetParent(go.transform, false);
@@ -781,6 +786,7 @@ public class MinimapUI : MonoBehaviour
 
             regionLabelRTs[i] = labelRT;
             regionLabels[i] = label;
+            regionLabelCanvases[i] = labelCanvas;
         }
 
         UpdateRegionLabelTexts();
@@ -819,6 +825,13 @@ public class MinimapUI : MonoBehaviour
             bool visible = expanded || i == currentRegionIndex;
             rt.gameObject.SetActive(visible);
             if (!visible) continue;
+
+            if (regionLabelCanvases != null && i < regionLabelCanvases.Length && regionLabelCanvases[i] != null)
+            {
+                regionLabelCanvases[i].overrideSorting = expanded;
+                if (expanded)
+                    regionLabelCanvases[i].sortingOrder = expandedSortingOrder + 1;
+            }
 
             if (expanded)
             {

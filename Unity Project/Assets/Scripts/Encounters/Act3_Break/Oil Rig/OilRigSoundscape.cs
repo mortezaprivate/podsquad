@@ -59,6 +59,18 @@ public class OilRigSoundscape : MonoBehaviour
     public float drillingFadeInTime = 0.05f;
     public float drillingFadeOutTime = 0.25f;
 
+    [Header("Oil Rig Damage")]
+    public Collider damageZoneCollider;
+    public float oilRigDamage = 10f;
+
+    [Header("Screen Feedback")]
+    public SonarDamageScreenFlash screenFlash;
+
+    private bool playerInsideDamageZone = false;
+    private WhaleHealth playerHealth;
+
+    private bool hasShownFirstOilRigHitNotification = false;
+
     private Coroutine drillingPulseRoutine;
 
     private AudioSource ambientSource;
@@ -250,5 +262,73 @@ public class OilRigSoundscape : MonoBehaviour
                 shakeDuration
             );
         }
+
+        // Damage player
+        if (PlayerIsInsideDamageZone())
+        {
+            WhaleHealth health = playerWhale.GetComponent<WhaleHealth>();
+
+            if (health != null)
+            {
+                health.TakeDamage(oilRigDamage);
+
+                ShowFirstOilRigHitNotification();
+
+                if (screenFlash != null)
+                {
+                    screenFlash.Pulse(0.3f);
+                }
+            }
+        }
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Player"))
+            return;
+
+        playerInsideDamageZone = true;
+        playerHealth = other.GetComponent<WhaleHealth>();
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (!other.CompareTag("Player"))
+            return;
+
+        playerInsideDamageZone = false;
+        playerHealth = null;
+    }
+
+    private bool PlayerIsInsideDamageZone()
+    {
+        if (damageZoneCollider == null || playerWhale == null)
+            return false;
+
+        Vector3 closestPoint = damageZoneCollider.ClosestPoint(playerWhale.position);
+
+        // If ClosestPoint is the same as the whale position, the whale is inside the collider
+        return Vector3.Distance(closestPoint, playerWhale.position) < 0.01f;
+    }
+
+    private void ShowFirstOilRigHitNotification()
+    {
+        if (hasShownFirstOilRigHitNotification)
+            return;
+
+        hasShownFirstOilRigHitNotification = true;
+
+        if (NotificationPopupController.Instance != null)
+        {
+            NotificationPopupController.Instance.Show(
+                "You are too close to the oil rig! You're getting hurt!",
+                3f
+            );
+        }
+        else
+        {
+            Debug.LogWarning("No NotificationPopupController instance found.");
+        }
+
     }
 }
