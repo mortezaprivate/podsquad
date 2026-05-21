@@ -109,11 +109,9 @@ Direct Unity package dependencies are declared in `Unity Project/Packages/manife
 
 Unity built-in modules such as audio, physics, terrain, UIElements, video, XR, and UnityWebRequest are also declared in the manifest. Additional transitive packages are listed in `Unity Project/Packages/packages-lock.json`.
 
-### Third-party Unity Assets 
+### Third-party Unity Assets and Audio
 
-These third-party asset folders are present in `Unity Project/Assets/`:
-
-| Asset | Local path | Source |
+| Asset and Audio | Local path | Source |
 | --- | --- | --- |
 | Boats - PolyPack by Alstra Infinite | `Assets/Alstra Infinite/Boats LowPoly/` | https://alstrainfinite.itch.io/boats |
 | SimplePoly City - Low Poly Assets by VenCreations | `Assets/SimplePoly City - Low Poly Assets/` | https://marketplace.unity.com/packages/3d/environments/simplepoly-city-low-poly-assets-58899 |
@@ -127,10 +125,10 @@ These third-party asset folders are present in `Unity Project/Assets/`:
 | Oil Rig | `Assets/Prefabs/OilRig`  | https://www.cgtrader.com/free-3d-models/industrial/industrial-machine/drilling-rig-unit |
 | Cargo Ship | `Assets/Prefabs`  | https://www.cgtrader.com/free-3d-models/watercraft/other/boats-db796996-1477-4b6e-848a-11a92d688845 |
 | Fishing Boat | `Assets/Prefabs`  | https://assetstore.unity.com/packages/3d/vehicles/sea/boats-polypack-189866 |
+| Whale Sounds | `Assets/Audio/Interactions`  | https://whaletrust.org/song-sound-2/ |
+| All Other Sounds | `Assets/Audio`  | https://elements.envato.com/?srsltid=AfmBOopNgnw65fVJ65l4yz2hHco0H0sLZQnC_DRHEVSBTcvW8VMDtBvZ |
 
 All third-party assets listed above are have royalty free licences allowed to be used in this project with assets from the official Unity Asset Store following the Standard Unity Asset Store EULA. 
-
-The repository also contains model, texture, and audio assets under paths such as `Assets/Audio/` and `Assets/ShipModels/`, and the root-level `submarine.blend` files. Some of these do not include source URLs or license files in the repository, so verify ownership/licensing before redistribution.
 
 
 ## Data Dependencies
