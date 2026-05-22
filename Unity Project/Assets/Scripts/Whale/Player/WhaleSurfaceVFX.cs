@@ -261,6 +261,7 @@ public class WhaleSurfaceVFX : MonoBehaviour
         velocity.enabled = true;
         velocity.space = ParticleSystemSimulationSpace.World;
         velocity.x = new ParticleSystem.MinMaxCurve(-0.32f, 0.32f);
+        velocity.y = new ParticleSystem.MinMaxCurve(0f, 0f);
         velocity.z = new ParticleSystem.MinMaxCurve(-0.24f, 0.24f);
 
         var size = wakeFoamParticles.sizeOverLifetime;
