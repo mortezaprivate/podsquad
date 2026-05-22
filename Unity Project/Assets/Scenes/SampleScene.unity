@@ -1780,11 +1780,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 499bac157310d4b559c82a63f849839c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EncounterPopupTrigger
-  encounterID: FishingTriggerZone
-  displayName: FishingTriggerZone
-  description: Test
-  educationalFact: Fun facts xD
-  dataSource: 
+  encounterID: fishing_event
+  displayName: Fishing Grounds
+  description: Fishing boats are dropping nets through the migration path.
+  educationalFact: Fishing gear entanglement can restrict movement, cause injury, and force whales to spend more energy swimming.
+  dataSource: 'NOAA Fisheries: Entanglement of Marine Life; West Coast Large Whale Entanglement'
   isForced: 0
   playerWhaleOverride: {fileID: 0}
   allowRepeat: 1

@@ -156,3 +156,29 @@ Bureau of Meteorology data services overview: https://www.bom.gov.au/catalogue/d
 - `Backend/requirements.txt` includes the main backend runtime libraries: Flask, Requests, and Supabase.
 - Unity calls the backend at `http://127.0.0.1:5000`. If the backend is not running, the plastic and ocean-condition UI will log connection errors.
 - Source/licensing information for some media assets is not documented in the repository. Confirm asset permissions before public release.
+
+
+## Pop-up information Information Sources:
+
+Sources used for all encounter info pop-ups:
+
+### Cargo Ship
+- NOAA Fisheries: Understanding Sound in the Ocean
+- NOAA Fisheries: Marine Mammal Acoustics
+
+### Fishing Grounds
+- NOAA Fisheries: Entanglement of Marine Life: Risks and Response
+- NOAA Fisheries: West Coast Large Whale Entanglement Response Program
+
+### Trapped Whale
+- NOAA Fisheries: Large Whale Entanglement Response
+- NOAA Fisheries: Entanglement of Marine Life: Risks and Response
+
+### Submarine Sonar
+- NOAA Ocean Service: What is sonar?
+- NOAA Fisheries: Understanding Sound in the Ocean
+- NOAA Fisheries: Marine Mammal Acoustics
+
+### Whale Watchers
+- Corkeron, P. J. 1995: Humpback whales in Hervey Bay, Queensland: behaviour and responses to whale-watching vessels
+- Stack et al. 2021: The Behavioural Impacts of Commercial Swimming With Whale Tours on Humpback Whales in Hervey Bay, Australia

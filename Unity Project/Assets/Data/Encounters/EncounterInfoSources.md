@@ -1,6 +1,6 @@
 # Encounter Info Popup Sources
 
-Accessed: 2026-05-21
+Accessed: 2026-05-22
 
 This file tracks the sources behind the short informational popup copy used by encounter scripts and EncounterDefinition assets.
 
