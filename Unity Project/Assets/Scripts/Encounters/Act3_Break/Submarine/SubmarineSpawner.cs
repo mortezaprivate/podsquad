@@ -1,35 +1,42 @@
 using UnityEngine;
 
+/* Spawns a submarine prefab once at a designated spawn point. */
 public class SubmarineSpawner : MonoBehaviour
 {
 
+    // Submarine prefab to spawn.
     public GameObject submarinePrefab;
+
+    // Location and rotation used for spawning.
     public Transform spawnPoint;
+
+    // Tracks whether the submarine has already been spawned.
     bool hasSpawned = false;
 
     // Ship activeShip;
 
-    /* We need to make sure that we actually spawn a submarine at some point */
+    /* Spawns the submarine if it has not already been created. */
     public void SpawnSubmarine()
     {
-       if (hasSpawned) return; 
+        if (hasSpawned) return;
 
-       Instantiate(submarinePrefab, spawnPoint.position, spawnPoint.rotation);
-       hasSpawned = true;
+        Instantiate(submarinePrefab, spawnPoint.position, spawnPoint.rotation);
 
-       Debug.Log("Ship spawned");
-        
+        hasSpawned = true;
+
+        Debug.Log("Ship spawned");
+
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    /* Runs once when the spawner is created. */
     void Start()
     {
-        
+
     }
 
-    // Update is called once per frame
+    /* Runs once per frame. */
     void Update()
     {
-        
+
     }
 }

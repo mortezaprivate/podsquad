@@ -2,16 +2,24 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
+/* Displays a red screen flash pulse when the player takes sonar or rig damage. */
 public class SonarDamageScreenFlash : MonoBehaviour
 {
+    // Image used for the screen flash overlay.
     public Image flashImage;
 
     [Header("Pulse Settings")]
+
+    // Total duration of the flash pulse.
     public float pulseDuration = 0.35f;
+
+    // Maximum opacity of the flash.
     public float maxAlpha = 0.45f;
 
+    // Active pulse coroutine.
     private Coroutine pulseRoutine;
 
+    /* Finds the flash image and initializes it as transparent. */
     private void Awake()
     {
         if (flashImage == null)
@@ -30,6 +38,7 @@ public class SonarDamageScreenFlash : MonoBehaviour
         SetAlpha(0f);
     }
 
+    /* Starts a screen flash pulse based on damage severity. */
     public void Pulse(float severity)
     {
         severity = Mathf.Clamp01(severity);
@@ -42,12 +51,14 @@ public class SonarDamageScreenFlash : MonoBehaviour
             return;
         }
 
+        // Restart any active pulse before starting a new one.
         if (pulseRoutine != null)
             StopCoroutine(pulseRoutine);
 
         pulseRoutine = StartCoroutine(DoPulse(severity));
     }
 
+    /* Performs the flash rise and fade animation. */
     private IEnumerator DoPulse(float severity)
     {
         float targetAlpha = Mathf.Lerp(0.15f, maxAlpha, severity);
@@ -57,6 +68,7 @@ public class SonarDamageScreenFlash : MonoBehaviour
 
         float elapsed = 0f;
 
+        // Fade in to target alpha.
         while (elapsed < riseDuration)
         {
             elapsed += Time.deltaTime;
@@ -69,6 +81,7 @@ public class SonarDamageScreenFlash : MonoBehaviour
 
         elapsed = 0f;
 
+        // Fade out back to transparent.
         while (elapsed < fadeDuration)
         {
             elapsed += Time.deltaTime;
@@ -80,9 +93,11 @@ public class SonarDamageScreenFlash : MonoBehaviour
         }
 
         SetAlpha(0f);
+
         pulseRoutine = null;
     }
 
+    /* Sets the flash image colour and alpha. */
     private void SetAlpha(float alpha)
     {
         if (flashImage == null)
@@ -90,7 +105,7 @@ public class SonarDamageScreenFlash : MonoBehaviour
 
         Color c = flashImage.color;
 
-        // Force it to be red, but preserve alpha from the pulse.
+        // Force red colour while preserving the provided alpha value.
         c.r = 1f;
         c.g = 0f;
         c.b = 0f;
