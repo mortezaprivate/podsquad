@@ -158,27 +158,20 @@ Bureau of Meteorology data services overview: https://www.bom.gov.au/catalogue/d
 - Source/licensing information for some media assets is not documented in the repository. Confirm asset permissions before public release.
 
 
-## Pop-up information Information Sources:
+## Pop-up Information Sources
 
-Sources used for all encounter info pop-ups:
+Sources used for the encounter info pop-ups:
 
-### Cargo Ship
-- NOAA Fisheries: Understanding Sound in the Ocean
-- NOAA Fisheries: Marine Mammal Acoustics
-
-### Fishing Grounds
-- NOAA Fisheries: Entanglement of Marine Life: Risks and Response
-- NOAA Fisheries: West Coast Large Whale Entanglement Response Program
-
-### Trapped Whale
-- NOAA Fisheries: Large Whale Entanglement Response
-- NOAA Fisheries: Entanglement of Marine Life: Risks and Response
-
-### Submarine Sonar
-- NOAA Ocean Service: What is sonar?
-- NOAA Fisheries: Understanding Sound in the Ocean
-- NOAA Fisheries: Marine Mammal Acoustics
-
-### Whale Watchers
-- Corkeron, P. J. 1995: Humpback whales in Hervey Bay, Queensland: behaviour and responses to whale-watching vessels
-- Stack et al. 2021: The Behavioural Impacts of Commercial Swimming With Whale Tours on Humpback Whales in Hervey Bay, Australia
+| Pop-up | Citation | Link |
+| --- | --- | --- |
+| Cargo Ship | NOAA Fisheries. (n.d.). *Understanding Sound in the Ocean*. | https://www.fisheries.noaa.gov/insight/understanding-sound-ocean |
+| Cargo Ship | NOAA Fisheries. (2025). *Marine Mammal Acoustics*. | https://www.fisheries.noaa.gov/new-england-mid-atlantic/science-data/marine-mammal-acoustics |
+| Fishing Grounds | NOAA Fisheries. (n.d.). *Entanglement of Marine Life: Risks and Response*. | https://www.fisheries.noaa.gov/insight/entanglement-marine-life-risks-and-response |
+| Fishing Grounds | NOAA Fisheries. (2025). *West Coast Large Whale Entanglement Response Program*. | https://www.fisheries.noaa.gov/west-coast/marine-mammal-protection/west-coast-large-whale-entanglement-response-program |
+| Trapped Whale | NOAA Fisheries. (2026). *Large Whale Entanglement Response*. | https://www.fisheries.noaa.gov/national/marine-life-distress/large-whale-entanglement-response |
+| Trapped Whale | NOAA Fisheries. (n.d.). *Entanglement of Marine Life: Risks and Response*. | https://www.fisheries.noaa.gov/insight/entanglement-marine-life-risks-and-response |
+| Submarine Sonar | NOAA Ocean Service. (2024). *What is sonar?* | https://oceanservice.noaa.gov/facts/sonar.html |
+| Submarine Sonar | NOAA Fisheries. (n.d.). *Understanding Sound in the Ocean*. | https://www.fisheries.noaa.gov/insight/understanding-sound-ocean |
+| Submarine Sonar | NOAA Fisheries. (2025). *Marine Mammal Acoustics*. | https://www.fisheries.noaa.gov/new-england-mid-atlantic/science-data/marine-mammal-acoustics |
+| Whale Watchers | Corkeron, P. J. (1995). Humpback whales (*Megaptera novaeangliae*) in Hervey Bay, Queensland: behaviour and responses to whale-watching vessels. *Canadian Journal of Zoology, 73*, 1290-1299. | https://doi.org/10.1139/z95-153 |
+| Whale Watchers | Stack, S. H., et al. (2021). The behavioural impacts of commercial swimming with whale tours on humpback whales (*Megaptera novaeangliae*) in Hervey Bay, Australia. *Frontiers in Marine Science, 8*, 696136. | https://doi.org/10.3389/fmars.2021.696136 |
