@@ -72,11 +72,12 @@ public class RegionManager : MonoBehaviour
         if (keyboard == null)
             return;
 
-        if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame) TeleportPlayerToRegion(0);
-        if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) TeleportPlayerToRegion(1);
-        if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) TeleportPlayerToRegion(2);
-        if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) TeleportPlayerToRegion(3);
-        if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame) TeleportPlayerToRegion(4);
+        // Development region teleport is disabled for shipping builds.
+        // if (keyboard.digit1Key.wasPressedThisFrame || keyboard.numpad1Key.wasPressedThisFrame) TeleportPlayerToRegion(0);
+        // if (keyboard.digit2Key.wasPressedThisFrame || keyboard.numpad2Key.wasPressedThisFrame) TeleportPlayerToRegion(1);
+        // if (keyboard.digit3Key.wasPressedThisFrame || keyboard.numpad3Key.wasPressedThisFrame) TeleportPlayerToRegion(2);
+        // if (keyboard.digit4Key.wasPressedThisFrame || keyboard.numpad4Key.wasPressedThisFrame) TeleportPlayerToRegion(3);
+        // if (keyboard.digit5Key.wasPressedThisFrame || keyboard.numpad5Key.wasPressedThisFrame) TeleportPlayerToRegion(4);
     }
 
 #if UNITY_EDITOR
